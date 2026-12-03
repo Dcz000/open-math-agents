@@ -404,27 +404,6 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n → (3 * n : ℤ) - 2 - a n ∈ ({0, 1
   push_cast
   omega
 
-/-- Control: a(k) = m + 1 when position m + 1 of the nu-image of iter 3 (51 letters) is a 1. -/
-theorem a_eq (k m : ℕ) (hm : m + 1 ≤ ((iter 3).flatMap nu).length)
-    (h1 : (((iter 3).flatMap nu).take m).count 1 + 1 = k)
-    (h2 : ((iter 3).flatMap nu).getD m 0 = 1) : a k = m + 1 := by
-  have hp : 1 ≤ m + 1 ∧ V (m + 1) = 1 := by
-    refine ⟨by omega, ?_⟩
-    rw [agreeV 3 (m + 1) (by omega) hm, Nat.add_sub_cancel]
-    exact h2
-  have hc := count_eqV 3 m (by omega)
-  unfold a
-  rw [pred_eq, ← h1, Nat.add_sub_cancel, ← hc]
-  exact Nat.nth_count hp
-
-/-- Controls: a(1..8) = 1, 3, 7, 9, 13, 16, 19, 21, the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 7 ∧ a 4 = 9 ∧ a 5 = 13 ∧ a 6 = 16 ∧ a 7 = 19 ∧ a 8 = 21 :=
-  ⟨a_eq 1 0 (by decide) (by decide) (by decide), a_eq 2 2 (by decide) (by decide) (by decide),
-    a_eq 3 6 (by decide) (by decide) (by decide), a_eq 4 8 (by decide) (by decide) (by decide),
-    a_eq 5 12 (by decide) (by decide) (by decide), a_eq 6 15 (by decide) (by decide) (by decide),
-    a_eq 7 18 (by decide) (by decide) (by decide),
-    a_eq 8 20 (by decide) (by decide) (by decide)⟩
-
 end OMA.S_oeis_a285353
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285353.main :=

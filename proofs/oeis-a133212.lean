@@ -10,23 +10,7 @@ def T (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ j ∈ range (n + 1), (n.choose j 
 def c (j : ℕ) : ℤ := if 4 ∣ j then 1 else 0
 
 lemma TS (f : ℕ → ℤ) (n : ℕ) : T f (n + 1) = T f n + T (fun j => f (j + 1)) n := by
-  have A : ∑ j ∈ range (n + 1 + 1), ((n + 1).choose j : ℤ) * f j
-      = ∑ j ∈ range (n + 1), ((n + 1).choose (j + 1) : ℤ) * f (j + 1) + f 0 := by
-    rw [sum_range_succ']; simp
-  have B : ∑ j ∈ range (n + 1), (n.choose j : ℤ) * f j
-      = ∑ j ∈ range n, (n.choose (j + 1) : ℤ) * f (j + 1) + f 0 := by
-    rw [sum_range_succ']; simp
-  have C : ∑ j ∈ range (n + 1), (n.choose (j + 1) : ℤ) * f (j + 1)
-      = ∑ j ∈ range n, (n.choose (j + 1) : ℤ) * f (j + 1) := by
-    rw [sum_range_succ]; simp
-  have D : ∑ j ∈ range (n + 1), ((n + 1).choose (j + 1) : ℤ) * f (j + 1)
-      = ∑ j ∈ range (n + 1), (n.choose j : ℤ) * f (j + 1)
-        + ∑ j ∈ range (n + 1), (n.choose (j + 1) : ℤ) * f (j + 1) := by
-    rw [← sum_add_distrib]
-    exact sum_congr rfl fun j _ => by rw [Nat.choose_succ_succ]; push_cast; ring
-  unfold T
-  beta_reduce
-  linarith
+  simpa [T, Nat.add_assoc] using Finset.sum_choose_succ_mul (fun i _ => f i) n
 
 lemma K : ∀ n : ℕ, a (n + 1) = 2 * T c (n + 4) ∧ a (n + 2) = 2 * T c (n + 5)
     ∧ a (n + 3) = 2 * T c (n + 6) := by

@@ -240,54 +240,6 @@ lemma padic_list_prod {α : Type*} (p : ℕ) [hp : Fact p.Prime] (L : List α) (
     simp only [List.map_cons, List.prod_cons, List.sum_cons]
     rw [padicValNat.mul (hf x) (by simp [List.prod_eq_zero_iff, hf]), ih]
 
-lemma mixed_dvd (A B : List ℕ) (PN PD : List (ℕ × ℕ))
-    (h : ∀ p k : ℕ, p.Prime → 1 ≤ k →
-      (B.map (fun x => x / p ^ k)).sum + (PD.map (fun x => cntp x.1 x.2 (p ^ k))).sum ≤
-        (A.map (fun x => x / p ^ k)).sum + (PN.map (fun x => cntp x.1 x.2 (p ^ k))).sum) :
-    (B.map Nat.factorial).prod * (PD.map (fun x => prog x.1 x.2)).prod ∣
-      (A.map Nat.factorial).prod * (PN.map (fun x => prog x.1 x.2)).prod := by
-  classical
-  have nzF : ∀ L : List ℕ, (L.map Nat.factorial).prod ≠ 0 := fun L => by
-    simp [List.prod_eq_zero_iff, Nat.factorial_ne_zero]
-  have nzP : ∀ L : List (ℕ × ℕ), (L.map (fun x => prog x.1 x.2)).prod ≠ 0 := fun L => by
-    simp [List.prod_eq_zero_iff, prog_ne_zero]
-  apply (Nat.factorization_prime_le_iff_dvd (mul_ne_zero (nzF B) (nzP PD))
-    (mul_ne_zero (nzF A) (nzP PN))).mp
-  intro p hp
-  letI : Fact p.Prime := ⟨hp⟩
-  rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp,
-    padicValNat.mul (nzF B) (nzP PD), padicValNat.mul (nzF A) (nzP PN),
-    padic_list_prod p B _ Nat.factorial_ne_zero, padic_list_prod p PD _ (fun x => prog_ne_zero _ _),
-    padic_list_prod p A _ Nat.factorial_ne_zero, padic_list_prod p PN _ (fun x => prog_ne_zero _ _)]
-  set K := (A ++ B).sum + ((PN ++ PD).map (fun x => x.1 + 4 * x.2)).sum + 1 with hK
-  have vf (L : List ℕ) (hL : ∀ x ∈ L, x ∈ A ++ B) :
-      (L.map (fun x => padicValNat p x.factorial)).sum =
-        ∑ k ∈ Finset.Ico 1 K, (L.map (fun x => x / p ^ k)).sum := by
-    rw [← list_sum_swap]
-    congr 1
-    apply List.map_congr_left
-    intro x hx
-    apply padicValNat_factorial
-    have := List.le_sum_of_mem (hL x hx)
-    exact lt_of_le_of_lt (p.log_le_self x) (by omega)
-  have vp (L : List (ℕ × ℕ)) (hL : ∀ x ∈ L, x ∈ PN ++ PD) :
-      (L.map (fun x => padicValNat p (prog x.1 x.2))).sum =
-        ∑ k ∈ Finset.Ico 1 K, (L.map (fun x => cntp x.1 x.2 (p ^ k))).sum := by
-    rw [← list_sum_swap]
-    congr 1
-    apply List.map_congr_left
-    intro x hx
-    apply padic_prog
-    have : x.1 + 4 * x.2 ≤ ((PN ++ PD).map (fun x => x.1 + 4 * x.2)).sum :=
-      List.le_sum_of_mem (List.mem_map.mpr ⟨x, hL x hx, rfl⟩)
-    omega
-  rw [vf B (fun x hx => List.mem_append_right A hx), vf A (fun x hx => List.mem_append_left B hx),
-    vp PD (fun x hx => List.mem_append_right PN hx), vp PN (fun x hx => List.mem_append_left PD hx),
-    ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum
-  intro k hk
-  exact h p k hp (Finset.mem_Ico.mp hk).1
-
 lemma rcount (lo r : ℕ) (hr : r < 4) (k : ℕ) :
     ((Finset.Ioc lo (lo + k)).filter (fun l => l % 4 = r)).card =
       (lo + k + 4 - r) / 4 - (lo + 4 - r) / 4 := by
@@ -350,12 +302,6 @@ lemma cnt_closed (al c be n q : ℕ) (hq : 0 < q) (hqD : q % 4 = 1 ∨ q % 4 = 3
   have hle : al * n / q ≤ be * n / q := Nat.div_le_div_right (by omega)
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
   rw [key, hk, rcount _ _ (Nat.mod_lt _ (by norm_num)) k]
-
-lemma cnt_zero (a m k : ℕ) (hk : 1 ≤ k) (ha : a % 2 ≠ 0) : cntp a m (2 ^ k) = 0 := by
-  rw [cntp, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  intro j _ hj
-  have : 2 ∣ a + 4 * (j + 1) := (dvd_pow_self 2 (by omega)).trans hj
-  omega
 
 lemma pow_mod_D (p k : ℕ) (hp : p.Prime) (hp0 : p ≠ 2) : (p ^ k) % 4 = 1 ∨ (p ^ k) % 4 = 3 := by
   have h : ¬ 2 ∣ p ^ k := by

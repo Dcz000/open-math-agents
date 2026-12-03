@@ -27,8 +27,6 @@ open Finset
 
 /- Once the exponent of z is given, a dyadic interval allows only one
 power of 2 multiplying it. -/
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem fixed_odd_power {a b c k : ℕ}
     (ha : 2^k ≤ 2^a*c) (ha' : 2^a*c < 2^(k+1))
     (hb : 2^k ≤ 2^b*c) (hb' : 2^b*c < 2^(k+1)) : a=b := by
@@ -39,8 +37,6 @@ theorem fixed_odd_power {a b c k : ℕ}
     nlinarith
   exact Nat.le_antisymm (upper b a hb ha') (upper a b ha hb')
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem shell_card {z b k : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (Q : Finset ℕ)
     (shape : ∀ q ∈ Q, ∃ i j : ℕ, q+1=2^i*z^j)
     (lo : ∀ q ∈ Q, 2^k ≤ q+1) (hi : ∀ q ∈ Q, q+1 < 2^(k+1)) :
@@ -78,8 +74,6 @@ theorem shell_card {z b k : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (Q : Finset ℕ)
   nlinarith only [scaled,rem]
 
 /- The reciprocal mass in one shell. -/
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem shell_weight {z b k : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (Q : Finset ℕ)
     (shape : ∀ q ∈ Q, ∃ i j : ℕ, q+1=2^i*z^j)
     (lo : ∀ q ∈ Q, 2^k ≤ q+1) (hi : ∀ q ∈ Q, q+1 < 2^(k+1)) :
@@ -100,8 +94,6 @@ theorem shell_weight {z b k : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (Q : Finset ℕ
 
 
 /- Exact geometric majorant; the estimate is uniform in the upper shell. -/
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem dyadic_partial {z b : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (l k : ℕ) (Q : Finset ℕ)
     (shape : ∀ q ∈ Q, ∃ i j : ℕ, q+1=2^i*z^j)
     (lo : ∀ q ∈ Q, 2^k ≤ q+1) (hi : ∀ q ∈ Q, q+1 < 2^(k+l)) :
@@ -132,8 +124,6 @@ theorem dyadic_partial {z b : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (l k : ℕ) (Q 
     field_simp
     ring
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem dyadic_tail {z b : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (k : ℕ) (Q : Finset ℕ)
     (shape : ∀ q ∈ Q, ∃ i j : ℕ, q+1=2^i*z^j) (lo : ∀ q ∈ Q, 2^k ≤ q+1) :
     (b:ℚ)*(∑ q ∈ Q, 1/((q:ℚ)+1)) ≤ 2*((k:ℚ)+b+1)/2^k := by
@@ -144,8 +134,6 @@ theorem dyadic_tail {z b : ℕ} (hb : 0 < b) (hz : 2^b ≤ z) (k : ℕ) (Q : Fin
   omega
 
 /- Union bound for products, with no assumption that the total is small. -/
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem union_product (Q : Finset ℕ) (u : ℕ → ℚ) (bounds : ∀ q ∈ Q, 0 ≤ u q ∧ u q ≤ 1) :
     1-(∑ q ∈ Q, u q) ≤ ∏ q ∈ Q, (1-u q) := by
   induction Q using Finset.induction_on with
@@ -157,8 +145,6 @@ theorem union_product (Q : Finset ℕ) (u : ℕ → ℚ) (bounds : ∀ q ∈ Q, 
     simp only [sum_insert nq,prod_insert nq]
     nlinarith only [small,mul_nonneg zero pos]
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem mass257 (K : ℕ) (Q : Finset ℕ)
     (shape : ∀ q ∈ Q, ∃ i j : ℕ, q+1=2^i*257^j)
     (lo : ∀ q ∈ Q, 2^K ≤ q+1) (oddSize : ∀ q ∈ Q, 2 ≤ q)
@@ -210,8 +196,6 @@ namespace UnitaryLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (path_bound exists_child two_mul_le B_step B_anti B_nonneg one_add_le_B)
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem two_prime_shape (n : ℕ) (hn : 0 < n)
     (h : ∀ p, p.Prime → p ∣ n → p=2 ∨ p=257) : ∃ i j : ℕ, n=2^i*257^j := by
   induction n using Nat.strong_induction_on with
@@ -232,8 +216,6 @@ theorem two_prime_shape (n : ℕ) (hn : 0 < n)
 
 /- Unknown primes lie on disjoint paths. Each path either reaches a free
 small prime or terminates at a dyadically sparse, 257-smooth successor. -/
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem frontier (P S F : Finset ℕ) (N K : ℕ)
     (hP : ∀ q ∈ P, q.Prime ∧ q≠2)
     (closure : ∀ c, c.Prime → c≠2 → c≠257 → ∀ q ∈ P, c ∣ q+1 → c ∈ P)
@@ -316,8 +298,6 @@ namespace UnitaryLeaves
 open Finset
 
 def wt (T : Finset ℕ) : ℚ := ∏ q ∈ T, (1+1/(q:ℚ))
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 lemma wt_mono {S T : Finset ℕ} (h : S ⊆ T) : wt S ≤ wt T := by
   exact Finset.prod_le_prod_of_subset_of_one_le h (fun _ _ => by positivity)
     (fun x _ _ => le_add_of_nonneg_right (by positivity))
@@ -330,8 +310,6 @@ structure Kernel (P : Finset ℕ) : Prop where
   lower : 2 ≤ (1+(1:ℚ)/2^256)^2 * wt P
   upper : wt P < 2
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem incompatible {P W : Finset ℕ} (C : Kernel P) (hw : W ⊆ P)
     (check : 2 ≤ wt W) : False := (not_le_of_gt C.upper) (check.trans (wt_mono hw))
 
@@ -340,8 +318,6 @@ end UnitaryLeaves
 /- A finite upper certificate with a variable prime cutoff. -/
 namespace UnitaryLeaves
 open Finset
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem total_bound {P G F : Finset ℕ} (C : Kernel P) (N K : ℕ)
     (hN : 2 ≤ N) (hK : 2^K ≤ N+1) (good : (K:ℚ)+9 < 2*2^K)
     (all : ∀ q ∈ P, q ≤ N → q ∈ G)
@@ -372,8 +348,6 @@ namespace UnitaryLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts kernel_balance_one prime_dvd_prime_pow)
 -- From reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem simple_of_unique_repeated {n z : ℕ} (hn : n ≠ 0)
     (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) :
     z ∣ n ∧ ∀ r ∈ n.primeFactors, r ≠ 2 → r ≠ z → n.factorization r = 1 := by
@@ -390,8 +364,6 @@ theorem simple_of_unique_repeated {n z : ℕ} (hn : n ≠ 0)
 
 def simple257 (n : ℕ) := (n.primeFactors.erase 2).filter (fun r => ¬r ∈ ({257}:Finset ℕ))
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem rat_balance (P : Finset ℕ) (a e : ℕ) (hp : ∀ p ∈ P, p.Prime ∧ p≠2)
     (E : (2^a+1)*(1+257^e)*(∏ p ∈ P, (p+1))=2^(a+1)*257^e*∏ p ∈ P,p) :
     (1+1/(2:ℚ)^a)*(1+1/(257:ℚ)^e)*wt P=2 := by
@@ -500,8 +472,6 @@ def subProdsLe (N : ℕ) : List ℕ → List ℕ
   | [] => [1]
   | c :: t => subProdsLe N t ++ ((subProdsLe N t).map (fun d => c * d)).filter (fun d => decide (d ≤ N))
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) → ∀ d : ℕ, d ∣ l.prod → d ≤ N →
     d ∈ subProdsLe N l
   | [], _, d, hd, _ => by
@@ -523,8 +493,6 @@ theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) �
       rw [mul_comm] at hd
       exact Or.inl (mem_subProdsLe N t ht d (Nat.Coprime.dvd_of_dvd_mul_right hcop hd) hdN)
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d)
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
@@ -542,8 +510,6 @@ end UnitaryLeaves
 namespace UnitaryLeaves
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (two_mul_le)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem cover_of_sieve {P : Finset ℕ} (C : Kernel P) (U F X Y : List ℕ)
     (B I J L : ℕ) (boundI : B+1 < 2^I) (boundJ : B+1 < 257^J)
     (base : ∀ q ∈ X, q ∈ U) (forbid : ∀ q ∈ Y, q ∉ P)
@@ -597,8 +563,6 @@ theorem cover_of_sieve {P : Finset ℕ} (C : Kernel P) (U F X Y : List ℕ)
 
 def compositeWitness (f : List ℕ) (q : ℕ) : Bool :=
   f.any fun r => decide (1<r ∧ r<q) && (q%r==0)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 lemma composite_excludes {q : ℕ} {f : List ℕ} (hp : q.Prime) (h : compositeWitness f q=true) : False := by
   obtain ⟨r,_,hr⟩:=List.any_eq_true.mp h
   simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at hr
@@ -610,8 +574,6 @@ def validRow (U Y f : List ℕ) (B I J L d : ℕ) : Bool :=
     let q:=2^i*257^j*d-1
     if q≤B ∧ L<q ∧ q≠257 ∧ q ∉ Y ∧ q ∉ U then compositeWitness f q else true
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem validRows_sound {U F X Y f : List ℕ} {B I J L : ℕ}
     (chk : (subProdsLe (B+1) F).all (validRow U Y f B I J L)=true) :
     ∀ d ∈ subProdsLe (B+1) F, ∀ i<I, ∀ j<J,
@@ -631,407 +593,167 @@ namespace UnitaryLeaves.Eleven
 open Finset
 def allPrimes : List ℕ := [3,7,11,13,31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003]
 def freePrimes : List ℕ := [7,11,13,31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps0 : subProdsLe 4097 [] = [1] := rfl
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps1 : subProdsLe 4097 [4003] = [1,4003] := by
   rw [subProdsLe,ps0]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps2 : subProdsLe 4097 [3967,4003] = [1,4003,3967] := by
   rw [subProdsLe,ps1]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps3 : subProdsLe 4097 [3583,3967,4003] = [1,4003,3967,3583] := by
   rw [subProdsLe,ps2]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps4 : subProdsLe 4097 [3463,3583,3967,4003] = [1,4003,3967,3583,3463] := by
   rw [subProdsLe,ps3]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps5 : subProdsLe 4097 [3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301] := by
   rw [subProdsLe,ps4]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps6 : subProdsLe 4097 [3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121] := by
   rw [subProdsLe,ps5]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps7 : subProdsLe 4097 [2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683] := by
   rw [subProdsLe,ps6]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps8 : subProdsLe 4097 [2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677] := by
   rw [subProdsLe,ps7]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps9 : subProdsLe 4097 [2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287] := by
   rw [subProdsLe,ps8]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps10 : subProdsLe 4097 [1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951] := by
   rw [subProdsLe,ps9]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps11 : subProdsLe 4097 [1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783] := by
   rw [subProdsLe,ps10]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps12 : subProdsLe 4097 [1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777] := by
   rw [subProdsLe,ps11]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps13 : subProdsLe 4097 [1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663] := by
   rw [subProdsLe,ps12]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps14 : subProdsLe 4097 [1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453] := by
   rw [subProdsLe,ps13]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps15 : subProdsLe 4097 [1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447] := by
   rw [subProdsLe,ps14]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps16 : subProdsLe 4097 [1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231] := by
   rw [subProdsLe,ps15]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps17 : subProdsLe 4097 [1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201] := by
   rw [subProdsLe,ps16]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps18 : subProdsLe 4097 [1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117] := by
   rw [subProdsLe,ps17]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps19 : subProdsLe 4097 [991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991] := by
   rw [subProdsLe,ps18]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps20 : subProdsLe 4097 [853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853] := by
   rw [subProdsLe,ps19]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps21 : subProdsLe 4097 [823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823] := by
   rw [subProdsLe,ps20]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps22 : subProdsLe 4097 [727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727] := by
   rw [subProdsLe,ps21]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps23 : subProdsLe 4097 [613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613] := by
   rw [subProdsLe,ps22]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps24 : subProdsLe 4097 [601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601] := by
   rw [subProdsLe,ps23]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps25 : subProdsLe 4097 [571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571] := by
   rw [subProdsLe,ps24]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps26 : subProdsLe 4097 [487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487] := by
   rw [subProdsLe,ps25]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps27 : subProdsLe 4097 [433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433] := by
   rw [subProdsLe,ps26]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps28 : subProdsLe 4097 [307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307] := by
   rw [subProdsLe,ps27]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps29 : subProdsLe 4097 [223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223] := by
   rw [subProdsLe,ps28]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps30 : subProdsLe 4097 [181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181] := by
   rw [subProdsLe,ps29]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps31 : subProdsLe 4097 [127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127] := by
   rw [subProdsLe,ps30]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps32 : subProdsLe 4097 [103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103] := by
   rw [subProdsLe,ps31]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps33 : subProdsLe 4097 [61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61] := by
   rw [subProdsLe,ps32]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps34 : subProdsLe 4097 [43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61,43,2623] := by
   rw [subProdsLe,ps33]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps35 : subProdsLe 4097 [31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61,43,2623,31,3937,3193,1891,1333] := by
   rw [subProdsLe,ps34]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps36 : subProdsLe 4097 [13,31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61,43,2623,31,3937,3193,1891,1333,13,3991,2899,2353,1651,1339,793,559,403] := by
   rw [subProdsLe,ps35]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps37 : subProdsLe 4097 [11,13,31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61,43,2623,31,3937,3193,1891,1333,13,3991,2899,2353,1651,1339,793,559,403,11,3377,2453,1991,1397,1133,671,473,341,143] := by
   rw [subProdsLe,ps36]; decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem ps38 : subProdsLe 4097 [7,11,13,31,43,61,103,127,181,223,307,433,487,571,601,613,727,823,853,991,1117,1201,1231,1447,1453,1663,1777,1783,1951,2287,2677,2683,3121,3301,3463,3583,3967,4003] = [1,4003,3967,3583,3463,3301,3121,2683,2677,2287,1951,1783,1777,1663,1453,1447,1231,1201,1117,991,853,823,727,613,601,571,487,433,307,223,181,127,103,61,43,2623,31,3937,3193,1891,1333,13,3991,2899,2353,1651,1339,793,559,403,11,3377,2453,1991,1397,1133,671,473,341,143,7,3997,3409,3031,2149,1561,1267,889,721,427,301,217,91,3913,2821,77,3311,2387,1001] := by
   rw [subProdsLe,ps37]; decide +kernel
 private def fc : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,41,47]
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1 : validRow allPrimes [] fc 4096 13 2 2 1=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd4003 : validRow allPrimes [] fc 4096 13 2 2 4003=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3967 : validRow allPrimes [] fc 4096 13 2 2 3967=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3583 : validRow allPrimes [] fc 4096 13 2 2 3583=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3463 : validRow allPrimes [] fc 4096 13 2 2 3463=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3301 : validRow allPrimes [] fc 4096 13 2 2 3301=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3121 : validRow allPrimes [] fc 4096 13 2 2 3121=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2683 : validRow allPrimes [] fc 4096 13 2 2 2683=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2677 : validRow allPrimes [] fc 4096 13 2 2 2677=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2287 : validRow allPrimes [] fc 4096 13 2 2 2287=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1951 : validRow allPrimes [] fc 4096 13 2 2 1951=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1783 : validRow allPrimes [] fc 4096 13 2 2 1783=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1777 : validRow allPrimes [] fc 4096 13 2 2 1777=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1663 : validRow allPrimes [] fc 4096 13 2 2 1663=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1453 : validRow allPrimes [] fc 4096 13 2 2 1453=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1447 : validRow allPrimes [] fc 4096 13 2 2 1447=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1231 : validRow allPrimes [] fc 4096 13 2 2 1231=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1201 : validRow allPrimes [] fc 4096 13 2 2 1201=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1117 : validRow allPrimes [] fc 4096 13 2 2 1117=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd991 : validRow allPrimes [] fc 4096 13 2 2 991=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd853 : validRow allPrimes [] fc 4096 13 2 2 853=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd823 : validRow allPrimes [] fc 4096 13 2 2 823=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd727 : validRow allPrimes [] fc 4096 13 2 2 727=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd613 : validRow allPrimes [] fc 4096 13 2 2 613=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd601 : validRow allPrimes [] fc 4096 13 2 2 601=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd571 : validRow allPrimes [] fc 4096 13 2 2 571=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd487 : validRow allPrimes [] fc 4096 13 2 2 487=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd433 : validRow allPrimes [] fc 4096 13 2 2 433=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd307 : validRow allPrimes [] fc 4096 13 2 2 307=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd223 : validRow allPrimes [] fc 4096 13 2 2 223=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd181 : validRow allPrimes [] fc 4096 13 2 2 181=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd127 : validRow allPrimes [] fc 4096 13 2 2 127=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd103 : validRow allPrimes [] fc 4096 13 2 2 103=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd61 : validRow allPrimes [] fc 4096 13 2 2 61=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd43 : validRow allPrimes [] fc 4096 13 2 2 43=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2623 : validRow allPrimes [] fc 4096 13 2 2 2623=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd31 : validRow allPrimes [] fc 4096 13 2 2 31=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3937 : validRow allPrimes [] fc 4096 13 2 2 3937=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3193 : validRow allPrimes [] fc 4096 13 2 2 3193=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1891 : validRow allPrimes [] fc 4096 13 2 2 1891=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1333 : validRow allPrimes [] fc 4096 13 2 2 1333=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd13 : validRow allPrimes [] fc 4096 13 2 2 13=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3991 : validRow allPrimes [] fc 4096 13 2 2 3991=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2899 : validRow allPrimes [] fc 4096 13 2 2 2899=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2353 : validRow allPrimes [] fc 4096 13 2 2 2353=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1651 : validRow allPrimes [] fc 4096 13 2 2 1651=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1339 : validRow allPrimes [] fc 4096 13 2 2 1339=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd793 : validRow allPrimes [] fc 4096 13 2 2 793=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd559 : validRow allPrimes [] fc 4096 13 2 2 559=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd403 : validRow allPrimes [] fc 4096 13 2 2 403=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd11 : validRow allPrimes [] fc 4096 13 2 2 11=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3377 : validRow allPrimes [] fc 4096 13 2 2 3377=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2453 : validRow allPrimes [] fc 4096 13 2 2 2453=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1991 : validRow allPrimes [] fc 4096 13 2 2 1991=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1397 : validRow allPrimes [] fc 4096 13 2 2 1397=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1133 : validRow allPrimes [] fc 4096 13 2 2 1133=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd671 : validRow allPrimes [] fc 4096 13 2 2 671=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd473 : validRow allPrimes [] fc 4096 13 2 2 473=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd341 : validRow allPrimes [] fc 4096 13 2 2 341=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd143 : validRow allPrimes [] fc 4096 13 2 2 143=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd7 : validRow allPrimes [] fc 4096 13 2 2 7=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3997 : validRow allPrimes [] fc 4096 13 2 2 3997=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3409 : validRow allPrimes [] fc 4096 13 2 2 3409=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3031 : validRow allPrimes [] fc 4096 13 2 2 3031=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2149 : validRow allPrimes [] fc 4096 13 2 2 2149=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1561 : validRow allPrimes [] fc 4096 13 2 2 1561=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1267 : validRow allPrimes [] fc 4096 13 2 2 1267=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd889 : validRow allPrimes [] fc 4096 13 2 2 889=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd721 : validRow allPrimes [] fc 4096 13 2 2 721=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd427 : validRow allPrimes [] fc 4096 13 2 2 427=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd301 : validRow allPrimes [] fc 4096 13 2 2 301=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd217 : validRow allPrimes [] fc 4096 13 2 2 217=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd91 : validRow allPrimes [] fc 4096 13 2 2 91=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3913 : validRow allPrimes [] fc 4096 13 2 2 3913=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2821 : validRow allPrimes [] fc 4096 13 2 2 2821=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd77 : validRow allPrimes [] fc 4096 13 2 2 77=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd3311 : validRow allPrimes [] fc 4096 13 2 2 3311=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd2387 : validRow allPrimes [] fc 4096 13 2 2 2387=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem sd1001 : validRow allPrimes [] fc 4096 13 2 2 1001=true := by decide +kernel
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 private theorem checked : (subProdsLe 4097 freePrimes).all (validRow allPrimes [] fc 4096 13 2 2)=true := by
   rw [freePrimes,ps38]
   simp only [List.all_cons,List.all_nil,sd1,sd4003,sd3967,sd3583,sd3463,sd3301,sd3121,sd2683,sd2677,sd2287,sd1951,sd1783,sd1777,sd1663,sd1453,sd1447,sd1231,sd1201,sd1117,sd991,sd853,sd823,sd727,sd613,sd601,sd571,sd487,sd433,sd307,sd223,sd181,sd127,sd103,sd61,sd43,sd2623,sd31,sd3937,sd3193,sd1891,sd1333,sd13,sd3991,sd2899,sd2353,sd1651,sd1339,sd793,sd559,sd403,sd11,sd3377,sd2453,sd1991,sd1397,sd1133,sd671,sd473,sd341,sd143,sd7,sd3997,sd3409,sd3031,sd2149,sd1561,sd1267,sd889,sd721,sd427,sd301,sd217,sd91,sd3913,sd2821,sd77,sd3311,sd2387,sd1001,Bool.and_self]
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem cover {P : Finset ℕ} (C : Kernel P) (p11 : 11 ∈ P) : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes := by
   apply cover_of_sieve C allPrimes freePrimes [3,11] [] 4096 13 2 2 (by decide) (by decide)
   · decide +kernel
@@ -1056,8 +778,6 @@ end UnitaryLeaves.Eleven
 namespace UnitaryLeaves.Eleven
 open Finset
 def nodes (l : List ℕ) (h : l.Nodup) : Finset ℕ := ⟨l,h⟩
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 lemma mem_nodes {l : List ℕ} {h : l.Nodup} {q : ℕ} : q ∈ nodes l h ↔ q ∈ l := Iff.rfl
 private def set0 : Finset ℕ := nodes [3,7,11,13,31,43,61,103,127,487,571,823,991,1117,1663,1951,2287,2683,3301,3967] (by decide +kernel)
 private def set1 : Finset ℕ := nodes [11,13,31,43,61,103,127,487,571,823,991,1117,1663,1951,2287,2683,3301,3967] (by decide +kernel)
@@ -1065,8 +785,6 @@ private def set2 : Finset ℕ := nodes [3,7,11,31,43,61,127,223,307,433,487,601,
 private def set3 : Finset ℕ := nodes [7,11,31,43,61,127,223,307,433,487,601,613,853,991,1201,1231,1777,1783,1951,2683,3463,3583,3967] (by decide +kernel)
 private def set4 : Finset ℕ := nodes [3,11,31,43,61,127,487,991,1951,2683,3967] (by decide +kernel)
 private def set5 : Finset ℕ := nodes [11,31,43,61,127,487,991,1951,2683,3967] (by decide +kernel)
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem c3 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes) (p3 : 3 ∈ P) (p7 : 7 ∈ P) (p11 : 11 ∈ P) (p13 : 13 ∈ P) : False := by
   have n181 (p181 : 181 ∈ P) : False := by
     have bad := C.unique 7 (by norm_num) (by decide) (by decide) 181 p181 13 p13 (by decide) (by decide)
@@ -1211,8 +929,6 @@ theorem c3 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q �
     · decide
   · decide +kernel
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem c4 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes) (p3 : 3 ∈ P) (p7 : 7 ∈ P) (p11 : 11 ∈ P) (n13 : 13 ∉ P) : False := by
   have n103 (p103 : 103 ∈ P) : False := by
     have p13 := C.closure 13 (by norm_num) (by decide) (by decide) 103 p103 (by decide)
@@ -1337,16 +1053,12 @@ theorem c4 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q �
     · decide
   · decide +kernel
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem c2 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes) (p3 : 3 ∈ P) (p7 : 7 ∈ P) (p11 : 11 ∈ P) : False := by
   by_cases p13 : 13 ∈ P
   · have _root_mem := p13
     exact c3 C cv p3 p7 p11 p13
   · exact c4 C cv p3 p7 p11 p13
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem c5 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes) (p3 : 3 ∈ P) (p11 : 11 ∈ P) (n7 : 7 ∉ P) : False := by
   have n13 (p13 : 13 ∈ P) : False := by
     have p7 := C.closure 7 (by norm_num) (by decide) (by decide) 13 p13 (by decide)
@@ -1521,8 +1233,6 @@ theorem c5 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q �
     · decide
   · decide +kernel
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem c1 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q ∈ allPrimes) (p3 : 3 ∈ P) (p11 : 11 ∈ P) : False := by
   by_cases p7 : 7 ∈ P
   · have _root_mem := p7
@@ -1530,8 +1240,6 @@ theorem c1 {P : Finset ℕ} (C : Kernel P) (cv : ∀ q ∈ P, q ≤ 4096 → q �
   · exact c5 C cv p3 p11 p7
 end UnitaryLeaves.Eleven
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1.H2 := by
   refine ⟨255,fun n perf rep _ even div11 => ?_⟩
   by_contra! high

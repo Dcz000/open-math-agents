@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R1
 import Mathlib
-
 namespace Erdos101erdos101R2H1R3H2R2H2R1H1
 open EuclideanGeometry
 open scoped Classical
@@ -28,12 +27,6 @@ private lemma vertical_line_eq {p q : ℝ²} (hpq : p ≠ q) (h0 : p 0 = q 0) :
         PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
       change (u 1 - p 1) / (q 1 - p 1) * (q 1 - p 1) + p 1 = u 1
       rw [div_mul_cancel₀ _ h1]; ring
-private lemma line_eq_of_four {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²} (hp : p ∈ L) (hq : q ∈ L) (hpq : p ≠ q) :
-    line[ℝ, p, q] = L := by
-  obtain ⟨⟨_, _, _, _, _, rfl⟩, _⟩ := hL
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq
-
 private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
@@ -42,10 +35,8 @@ private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   rw [← Set.ncard_coe_finset, he]
   exact hL.2
 end Erdos101erdos101R2H1R3H2R2H2R1H1
-
 open EuclideanGeometry
 open scoped Classical
-
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R2_H2_R1.H1 := by
   intro S T₁ hInj hPts
   let Td := T₁.filter (fun e => (e.1 : ℝ²) 0 = (e.2.1 : ℝ²) 0)

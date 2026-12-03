@@ -269,21 +269,7 @@ theorem prefix_sum (d : ℕ → ℕ) (n : ℕ) :
   | zero => simp [digitPrefix]
   | succ n ih => simpa [digitPrefix, List.range_succ, Finset.sum_range_succ] using ih
 
-theorem prefix_take (d : ℕ → ℕ) {k n : ℕ} (h : k ≤ n) :
-    (digitPrefix d n).take k = digitPrefix d k := by
-  rw [digitPrefix, ← List.map_take]
-  congr 1
-  simp [h]
 
-theorem all_prefixes (n : ℕ) : lucasTotal n ≤ fibonacciTotal n := by
-  have hb := block_dom n
-  rw [← zBlock_eq, lBlock] at hb
-  have hp := hb.pref (n+1)
-  have hn : n+1 ≤ lucas (n+2) := by have := lucas_lb n; omega
-  rw [prefix_take _ hn, prefix_take _ hn, prefix_sum, prefix_sum] at hp
-  exact hp
-
-/-- Every Lucas number L(j+2) yields equality one index earlier. -/
 theorem tie_at_lucas (j : ℕ) :
     lucasTotal (lucas (j+2)-1) = fibonacciTotal (lucas (j+2)-1) := by
   have h := (block_dom j).total
@@ -291,13 +277,6 @@ theorem tie_at_lucas (j : ℕ) :
   have ht : lucas (j+2)-1+1 = lucas (j+2) := by have := lucas_pos (j+2); omega
   simpa only [lucasTotal,fibonacciTotal,ht,ld,zd] using h.symm
 
-theorem kimberling :
-    (∀ n : ℕ, lucasTotal n ≤ fibonacciTotal n) ∧
-    Set.Infinite {n : ℕ | 0 < n ∧ lucasTotal n = fibonacciTotal n} := by
-  refine ⟨all_prefixes, Set.infinite_of_forall_exists_gt ?_⟩
-  intro a
-  have := lucas_lb a
-  exact ⟨lucas (a+2)-1, ⟨by omega, tie_at_lucas a⟩, by omega⟩
 
 open KimberlingOrdered OMA.S_oeis_a214980
 

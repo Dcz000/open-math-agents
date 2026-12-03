@@ -433,50 +433,6 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n → a (a n) = n := by
 
 /-! ### Controls from the entry: a(1) = 1, a(2) = 4, a(4) = 2 -/
 
-lemma pf2 : (2 : ℕ).primeFactors = {2} := Nat.Prime.primeFactors Nat.prime_two
-
-lemma pf3 : (3 : ℕ).primeFactors = {3} := Nat.Prime.primeFactors Nat.prime_three
-
-lemma pf4 : (4 : ℕ).primeFactors = {2} := by
-  rw [show (4 : ℕ) = 2 ^ 2 by norm_num, Nat.primeFactors_prime_pow (by norm_num) Nat.prime_two]
-
-lemma a005361_two : a005361 2 = 1 := by
-  simp [a005361, pf2, Nat.Prime.factorization_self Nat.prime_two]
-
-lemma a005361_four : a005361 4 = 2 := by
-  rw [a005361, pf4, Finset.prod_singleton, show (4 : ℕ) = 2 ^ 2 by norm_num,
-    Nat.Prime.factorization_pow Nat.prime_two]
-  simp
-
-lemma nxt_two : nxt 2 = 4 := by
-  apply le_antisymm (nxt_le (by norm_num) (by rw [pf4, pf2]))
-  have hm := nxt_mem (le_refl 2)
-  by_contra h
-  have h3 : nxt 2 = 3 := by omega
-  have := hm.2
-  rw [h3, pf3, pf2] at this
-  simp at this
-
-lemma prv_four : prv 4 = 2 := by
-  unfold prv
-  rw [Nat.findGreatest_eq_iff]
-  refine ⟨by norm_num, fun _ => by rw [pf2, pf4], ?_⟩
-  intro k hk1 hk2 hk3
-  have : k = 3 := by omega
-  subst this
-  rw [pf3, pf4] at hk3
-  simp at hk3
-
-lemma controls : a 1 = 1 ∧ a 2 = 4 ∧ a 4 = 2 := by
-  refine ⟨by rw [a], ?_, ?_⟩
-  · rw [a_eq_Phi 2 (by norm_num)]
-    unfold Phi
-    rw [if_neg (by norm_num), if_pos (by rw [a005361_two]; decide), nxt_two]
-  · rw [a_eq_Phi 4 (by norm_num)]
-    unfold Phi
-    rw [if_neg (by norm_num), if_neg (by rw [a005361_four]; decide), prv_four,
-      if_pos ⟨by norm_num, by rw [a005361_two]; decide⟩]
-
 end OMA.S_oeis_a253288
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a253288.main :=

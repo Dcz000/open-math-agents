@@ -147,41 +147,8 @@ lemma split_count (w : List Bool) (bit : Bool) (n : ℕ)
       obtain ⟨u,v, hu, hv⟩ := ih n hn (by omega)
       exact ⟨x::u, v, by simp [hu], by simpa [hx] using hv⟩
 
-lemma split_unique (bit : Bool) (u v u' v' : List Bool)
-    (he : u ++ bit :: v = u' ++ bit :: v')
-    (hc : u.count bit = u'.count bit) : u.length = u'.length := by
-  rcases List.append_eq_append_iff.mp he with ⟨w, rfl, hw⟩ | ⟨w, rfl, hw⟩
-  · cases w with
-    | nil => simp
-    | cons x xs =>
-      simp only [List.cons_append, List.cons.injEq] at hw
-      rcases hw with ⟨rfl, _⟩
-      simp at hc
-  · cases w with
-    | nil => simp
-    | cons x xs =>
-      simp only [List.cons_append, List.cons.injEq] at hw
-      rcases hw with ⟨rfl, _⟩
-      simp at hc
 
-lemma occurs_le_unique {odd bit : Bool} {n p q k j : ℕ}
-    (hkj : k ≤ j) {u v u' v' : List Bool}
-    (hk : stage odd k = u ++ bit :: v) (hj : stage odd j = u' ++ bit :: v')
-    (hn : n = u.count bit + 1) (hn' : n = u'.count bit + 1)
-    (hp : p = u.length + 1) (hq : q = u'.length + 1) : p = q := by
-  obtain ⟨w, hw⟩ := stage_mono odd hkj
-  rw [hk, hj, List.append_assoc] at hw
-  change u ++ bit :: (v ++ w) = u' ++ bit :: v' at hw
-  have hl := split_unique bit u (v ++ w) u' v' hw (by omega)
-  omega
 
-lemma occurs_unique {odd bit : Bool} {n p q : ℕ}
-    (hp : Occurs odd bit n p) (hq : Occurs odd bit n q) : p = q := by
-  obtain ⟨k,u,v,hk,hn,hp⟩ := hp
-  obtain ⟨j,u',v',hj,hn',hq⟩ := hq
-  rcases le_total k j with h | h
-  · exact occurs_le_unique h hk hj hn hn' hp hq
-  · exact (occurs_le_unique h hj hk hn' hn hq hp).symm
 
 lemma occurs_exists (odd bit : Bool) {n : ℕ} (hn : 0 < n) :
     ∃ p, Occurs odd bit n p := by
@@ -193,10 +160,6 @@ lemma position_occurs (odd bit : Bool) {n : ℕ} (hn : 0 < n) :
     Occurs odd bit n (position odd bit n) :=
   Nat.sInf_mem (occurs_exists odd bit hn)
 
-lemma ratio_of_occurs {odd bit : Bool} {n p : ℕ} (hn : 0 < n)
-    (h : Occurs odd bit n p) : ratio odd bit n = (p : ℝ)/n := by
-  have hp := occurs_unique (position_occurs odd bit hn) h
-  simp [ratio, hp]
 
 def hit (bit x : Bool) : ℕ := if x = bit then 1 else 0
 
@@ -361,15 +324,7 @@ lemma even_zero_bounds (n : ℕ) (hn : 1 ≤ n) :
       (checked_bound false false (-10) 13 7 0 (by decide) (by decide)
         (by intro x; cases x <;> decide) hn)
 
-def witnessCheck (odd bit : Bool) (k n p : ℕ) : Prop :=
-  let w := block (2*k) (seed odd)
-  let u := w.take (p-1)
-  w = u ++ bit :: w.drop p ∧ n = u.count bit + 1 ∧ p = u.length + 1
 
-lemma witness (odd bit : Bool) (k n p : ℕ) (h : witnessCheck odd bit k n p) :
-    Occurs odd bit n p := by
-  unfold witnessCheck at h
-  exact ⟨k, _, _, stage_block odd k |>.trans h.1, h.2⟩
 
 lemma root_exists :
     ∃ l : ℝ, 176929/100000 ≤ l ∧ l ≤ 176930/100000 ∧ l^3 = 2*l+2 := by
@@ -383,14 +338,6 @@ lemma root_exists :
 
 noncomputable def slope (l : ℝ) : ℝ := (3+4*l+2*l^2)/(1+l)
 
-lemma slope_formula {l : ℝ} (hl : 1 < l) (he : l^3 = 2*l+2) :
-    slope l = (4+4*l^2+7*l)/(l^2+l) := by
-  have h₀ : l ≠ 0 := by linarith
-  have h₁ : 1+l ≠ 0 := by linarith
-  have ha : l * (3+4*l+2*l^2) = 4+4*l^2+7*l := by linear_combination 2*he
-  have hb : l^2+l = l*(1+l) := by ring
-  rw [slope, hb, ← ha]
-  field_simp
 
 lemma slope_range {l : ℝ} (hlo : 176929/100000 ≤ l) (hhi : l ≤ 176930/100000) :
     5899/1000 < slope l ∧ slope l < 5900/1000 := by

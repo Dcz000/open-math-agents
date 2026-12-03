@@ -1,356 +1,324 @@
 import OMAStatements.S_oeis_a328685
 import Mathlib
-
 open OMA.S_oeis_a328685
 
-theorem a328_sumIco (p q : ℕ) (h : p ≤ q) (α β : ℤ) :
-    2 * ∑ k ∈ Finset.Ico p q, (α + β * k) =
-      2 * ((q : ℤ) - p) * α + β * ((q : ℤ) * (q - 1) - p * (p - 1)) := by
-  induction q, h using Nat.le_induction with
-  | base => simp
-  | succ q hq ih =>
-    rw [Finset.sum_Ico_succ_top hq, mul_add, ih]
-    push_cast; ring
+/- Proves the generating function, recurrence, and asymptotic conjectures of
+Colin Barker and Stefano Spezia for OEIS A328685, using the published
+numerical table definition in A309038. This does not assert a separate
+geometric extremality theorem. The argument sums the four linear pieces,
+then computes the quartic expression in each residue class modulo four. -/
 
-def a328_T' (n a b c k : ℕ) : ℤ :=
-  if k ≤ a then 2 * (2*(n : ℤ) + k)
-  else if k ≤ a + b then 2 * (2*(n : ℤ) + a)
-  else if k ≤ a + b + c then
-    2 * (2*((n : ℤ) + a) + b - k)
-  else 2 * (2*((n : ℤ) + b - k) + 3*a + c)
+namespace A328685Proof
 
-theorem a328_T_eq (n k : ℕ) : T n k = a328_T' n (h1 n) (h2 n) (h3 n) k := by
-  unfold T a328_T'; rfl
+lemma sum_lin (n : ℕ) (a b : ℤ) :
+    ∑ j ∈ Finset.range n, (a + 2*b*j) = n*a + b*n*((n : ℤ)-1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
 
-theorem a328_sum (n a b c N : ℕ) (h : a + b + c ≤ N) :
-    2 * ∑ k ∈ Finset.range (N + 1), a328_T' n a b c k =
-      (2 * ((a + 1 : ℕ) : ℤ) * (4 * n) + 2 * (((a + 1 : ℕ) : ℤ) * a)) +
-      (2 * (b : ℤ) * (2 * (2 * n + a))) +
-      (2 * (c : ℤ) * (2 * (2 * ((n : ℤ) + a) + b)) +
-        (-2) * (((a + b + c + 1 : ℕ) : ℤ) * (a + b + c) - ((a + b + 1 : ℕ) : ℤ) * (a + b))) +
-      (2 * (((N + 1 : ℕ) : ℤ) - (a + b + c + 1 : ℕ)) * (2 * (2 * ((n : ℤ) + b) + 3 * a + c) - 0) +
-        (-4) * (((N + 1 : ℕ) : ℤ) * N - ((a + b + c + 1 : ℕ) : ℤ) * (a + b + c))) := by
-  rw [Finset.range_eq_Ico,
-    ← Finset.sum_Ico_consecutive _ (Nat.zero_le (a + 1)) (by omega : a + 1 ≤ N + 1),
-    ← Finset.sum_Ico_consecutive _ (by omega : a + 1 ≤ a + b + 1) (by omega : a + b + 1 ≤ N + 1),
-    ← Finset.sum_Ico_consecutive _ (by omega : a + b + 1 ≤ a + b + c + 1)
-      (by omega : a + b + c + 1 ≤ N + 1)]
-  have e1 : ∑ k ∈ Finset.Ico 0 (a + 1), a328_T' n a b c k =
-      ∑ k ∈ Finset.Ico 0 (a + 1), ((4 * (n : ℤ)) + 2 * k) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_Ico] at hk
-    rw [a328_T', if_pos (by omega)]; ring
-  have e2 : ∑ k ∈ Finset.Ico (a + 1) (a + b + 1), a328_T' n a b c k =
-      ∑ k ∈ Finset.Ico (a + 1) (a + b + 1), ((2 * (2 * (n : ℤ) + a)) + 0 * k) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_Ico] at hk
-    rw [a328_T', if_neg (by omega), if_pos (by omega)]; ring
-  have e3 : ∑ k ∈ Finset.Ico (a + b + 1) (a + b + c + 1), a328_T' n a b c k =
-      ∑ k ∈ Finset.Ico (a + b + 1) (a + b + c + 1), ((2 * (2 * ((n : ℤ) + a) + b)) + (-2) * k) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_Ico] at hk
-    rw [a328_T', if_neg (by omega), if_neg (by omega), if_pos (by omega)]; ring
-  have e4 : ∑ k ∈ Finset.Ico (a + b + c + 1) (N + 1), a328_T' n a b c k =
-      ∑ k ∈ Finset.Ico (a + b + c + 1) (N + 1),
-        ((2 * (2 * ((n : ℤ) + b) + 3 * a + c) - 0) + (-4) * k) := by
-    refine Finset.sum_congr rfl (fun k hk => ?_)
-    rw [Finset.mem_Ico] at hk
-    rw [a328_T', if_neg (by omega), if_neg (by omega), if_neg (by omega)]; ring
-  rw [e1, e2, e3, e4]
-  have q1 := a328_sumIco 0 (a + 1) (by omega) (4 * (n : ℤ)) 2
-  have q2 := a328_sumIco (a + 1) (a + b + 1) (by omega) (2 * (2 * (n : ℤ) + a)) 0
-  have q3 := a328_sumIco (a + b + 1) (a + b + c + 1) (by omega) (2 * (2 * ((n : ℤ) + a) + b)) (-2)
-  have q4 := a328_sumIco (a + b + c + 1) (N + 1) (by omega)
-    (2 * (2 * ((n : ℤ) + b) + 3 * a + c) - 0) (-4)
-  push_cast at q1 q2 q3 q4 ⊢
-  linear_combination q1 + q2 + q3 + q4
-
-theorem a328_cs (n : ℕ) (r : ℕ) (hr : n % 4 = r) :
-    c n = (if r % 2 = 0 then 1 else -1) ∧
-      s n = (if r = 1 then 1 else if r = 3 then -1 else 0) := by
-  unfold c s
-  have : n % 2 = r % 2 := by omega
-  rw [this, hr]; exact ⟨rfl, rfl⟩
-
-theorem a328_toNat (z : ℤ) (q : ℤ) (hz : z = 8 * q) (hq : 0 ≤ q) : ((z / 8).toNat : ℤ) = q := by
-  rw [hz, Int.mul_ediv_cancel_left _ (by norm_num), Int.toNat_of_nonneg hq]
-
-theorem a328_main (n : ℕ) (hn : 5 ≤ n) :
-    a n = let m : ℤ := (n / 4 : ℕ)
-      if n % 4 = 0 then 160*m^4 + 224*m^3 - 152*m^2 + 168*m - 96
-      else if n % 4 = 1 then 160*m^4 + 384*m^3 + 96*m^2 + 104*m - 28
-      else if n % 4 = 2 then 160*m^4 + 544*m^3 + 424*m^2 + 264*m - 12
-      else 160*m^4 + 704*m^3 + 928*m^2 + 552*m + 120 := by
-  have hn2 : ¬ n ≤ 2 := by omega
-  have hn4 : ¬ n ≤ 4 := by omega
-  have hn1 : n ≠ 1 := by omega
-  have hn4' : n ≠ 4 := by omega
-  set m := n / 4 with hm
-  have hnm : n = 4 * m + n % 4 := by omega
-  have hr : n % 4 < 4 := Nat.mod_lt _ (by norm_num)
-  obtain ⟨hc, hs⟩ := a328_cs n (n % 4) rfl
-  -- values of h2, h3, h4 as integers
-  have H4 : (h4 n : ℤ) = 4 * (m : ℤ) ^ 2 + (6 + 2 * (n % 4 : ℕ)) * m - (if n % 4 = 0 then 4
-      else if n % 4 = 1 then 3 else if n % 4 = 2 then 0 else -5) := by
-    unfold h4; rw [if_neg hn2]
-    apply a328_toNat
-    · rw [hc, hs]
-      have hnz : (n : ℤ) = 4 * m + ((n % 4 : ℕ) : ℤ) := by exact_mod_cast hnm
-      rw [hnz]
-      interval_cases h : n % 4 <;> simp <;> ring
-    · interval_cases h : n % 4 <;> simp <;> nlinarith
-  have hnz : (n : ℤ) = 4 * m + ((n % 4 : ℕ) : ℤ) := by exact_mod_cast hnm
-  have H2 : (h2 n : ℤ) = 4 * (m : ℤ) ^ 2 + (2 * (n % 4 : ℕ) - 10) * m + (if n % 4 = 0 then 12
-      else if n % 4 = 1 then 4 else if n % 4 = 2 then 8 else 0) := by
-    unfold h2; rw [if_neg hn4]
-    apply a328_toNat
-    · rw [hc, hs, hnz]
-      interval_cases h : n % 4 <;> simp <;> ring
-    · have hm1 : 1 ≤ m := by omega
-      have hm2 : n % 4 = 0 → 2 ≤ m := by omega
-      interval_cases h : n % 4 <;> simp <;> nlinarith
-  have H3 : (h3 n : ℤ) = if n % 4 = 1 then 4 else 0 := by
-    unfold h3
-    rw [if_neg hn4', if_neg hn1, hc, hs]
-    interval_cases h : n % 4 <;> simp
-  have hsum : h2 n + h3 n + h4 n ≤ n ^ 2 := by
-    have : ((h2 n + h3 n + h4 n : ℕ) : ℤ) ≤ ((n ^ 2 : ℕ) : ℤ) := by
-      push_cast
-      rw [H2, H3, H4, hnz]
-      have hm1 : 1 ≤ m := by omega
-      interval_cases h : n % 4 <;> simp <;> nlinarith
-    exact_mod_cast this
-  have H1 : (h1 n : ℤ) = (n : ℤ) ^ 2 - (h2 n + h3 n + h4 n) := by
-    unfold h1; push_cast [Nat.cast_sub hsum]; ring
-  have habc : h1 n + h2 n + h3 n ≤ n ^ 2 := by unfold h1; omega
-  have key := a328_sum n (h1 n) (h2 n) (h3 n) (n ^ 2) habc
-  have ha : a n = ∑ k ∈ Finset.range (n ^ 2 + 1), a328_T' n (h1 n) (h2 n) (h3 n) k := by
-    unfold a; exact Finset.sum_congr rfl (fun k _ => a328_T_eq n k)
-  rw [← ha] at key
-  push_cast at key
-  rw [H1, H2, H3, H4] at key
-  rw [hnz] at key
-  show a n = _
-  have hm1 : 1 ≤ m := by omega
-  interval_cases h : n % 4 <;> simp at key ⊢ <;>
-    apply mul_left_cancel₀ (two_ne_zero : (2:ℤ) ≠ 0) <;> linear_combination key
-
-def a328_P (r : ℕ) (m : ℤ) : ℤ :=
-  if r = 0 then 160*m^4 + 224*m^3 - 152*m^2 + 168*m - 96
-  else if r = 1 then 160*m^4 + 384*m^3 + 96*m^2 + 104*m - 28
-  else if r = 2 then 160*m^4 + 544*m^3 + 424*m^2 + 264*m - 12
-  else 160*m^4 + 704*m^3 + 928*m^2 + 552*m + 120
-
-theorem a328_aval (m r : ℕ) (hr : r < 4) (h5 : 5 ≤ 4 * m + r) :
-    a (4 * m + r) = a328_P r (m : ℤ) := by
-  rw [a328_main _ h5]
-  have e1 : (4 * m + r) / 4 = m := by omega
-  have e2 : (4 * m + r) % 4 = r := by omega
-  simp only [e1, e2, a328_P]
-
-theorem a328_rec : ∀ n : ℕ, 18 < n → a n =
-      2*a (n-1)-a (n-2)+3*a (n-4)-6*a (n-5)+3*a (n-6)-
-      3*a (n-8)+6*a (n-9)-3*a (n-10)+a (n-12)-2*a (n-13)+a (n-14) := by
-  intro n hn
-  obtain ⟨M, r, hr, rfl⟩ : ∃ M r, r < 4 ∧ n = 4 * (M + 4) + r := ⟨n / 4 - 4, n % 4, Nat.mod_lt _ (by norm_num), by omega⟩
-  obtain rfl | rfl | rfl | rfl : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
-  · -- r = 0
-    rw [(show 4 * (M + 4) + 0 - 1 = 4 * (M + 3) + 3 by omega),
-      (show 4 * (M + 4) + 0 - 2 = 4 * (M + 3) + 2 by omega),
-      (show 4 * (M + 4) + 0 - 4 = 4 * (M + 3) + 0 by omega),
-      (show 4 * (M + 4) + 0 - 5 = 4 * (M + 2) + 3 by omega),
-      (show 4 * (M + 4) + 0 - 6 = 4 * (M + 2) + 2 by omega),
-      (show 4 * (M + 4) + 0 - 8 = 4 * (M + 2) + 0 by omega),
-      (show 4 * (M + 4) + 0 - 9 = 4 * (M + 1) + 3 by omega),
-      (show 4 * (M + 4) + 0 - 10 = 4 * (M + 1) + 2 by omega),
-      (show 4 * (M + 4) + 0 - 12 = 4 * (M + 1) + 0 by omega),
-      (show 4 * (M + 4) + 0 - 13 = 4 * (M + 0) + 3 by omega),
-      (show 4 * (M + 4) + 0 - 14 = 4 * (M + 0) + 2 by omega)]
-    rw [a328_aval (M + 4) 0 (by norm_num) (by omega),
-      a328_aval (M + 3) 3 (by norm_num) (by omega),
-      a328_aval (M + 3) 2 (by norm_num) (by omega),
-      a328_aval (M + 3) 0 (by norm_num) (by omega),
-      a328_aval (M + 2) 3 (by norm_num) (by omega),
-      a328_aval (M + 2) 2 (by norm_num) (by omega),
-      a328_aval (M + 2) 0 (by norm_num) (by omega),
-      a328_aval (M + 1) 3 (by norm_num) (by omega),
-      a328_aval (M + 1) 2 (by norm_num) (by omega),
-      a328_aval (M + 1) 0 (by norm_num) (by omega),
-      a328_aval (M + 0) 3 (by norm_num) (by omega),
-      a328_aval (M + 0) 2 (by norm_num) (by omega)]
-    simp only [a328_P]; push_cast; ring
-  · -- r = 1
-    rw [(show 4 * (M + 4) + 1 - 1 = 4 * (M + 4) + 0 by omega),
-      (show 4 * (M + 4) + 1 - 2 = 4 * (M + 3) + 3 by omega),
-      (show 4 * (M + 4) + 1 - 4 = 4 * (M + 3) + 1 by omega),
-      (show 4 * (M + 4) + 1 - 5 = 4 * (M + 3) + 0 by omega),
-      (show 4 * (M + 4) + 1 - 6 = 4 * (M + 2) + 3 by omega),
-      (show 4 * (M + 4) + 1 - 8 = 4 * (M + 2) + 1 by omega),
-      (show 4 * (M + 4) + 1 - 9 = 4 * (M + 2) + 0 by omega),
-      (show 4 * (M + 4) + 1 - 10 = 4 * (M + 1) + 3 by omega),
-      (show 4 * (M + 4) + 1 - 12 = 4 * (M + 1) + 1 by omega),
-      (show 4 * (M + 4) + 1 - 13 = 4 * (M + 1) + 0 by omega),
-      (show 4 * (M + 4) + 1 - 14 = 4 * (M + 0) + 3 by omega)]
-    rw [a328_aval (M + 4) 1 (by norm_num) (by omega),
-      a328_aval (M + 4) 0 (by norm_num) (by omega),
-      a328_aval (M + 3) 3 (by norm_num) (by omega),
-      a328_aval (M + 3) 1 (by norm_num) (by omega),
-      a328_aval (M + 3) 0 (by norm_num) (by omega),
-      a328_aval (M + 2) 3 (by norm_num) (by omega),
-      a328_aval (M + 2) 1 (by norm_num) (by omega),
-      a328_aval (M + 2) 0 (by norm_num) (by omega),
-      a328_aval (M + 1) 3 (by norm_num) (by omega),
-      a328_aval (M + 1) 1 (by norm_num) (by omega),
-      a328_aval (M + 1) 0 (by norm_num) (by omega),
-      a328_aval (M + 0) 3 (by norm_num) (by omega)]
-    simp only [a328_P]; push_cast; ring
-  · -- r = 2
-    rw [(show 4 * (M + 4) + 2 - 1 = 4 * (M + 4) + 1 by omega),
-      (show 4 * (M + 4) + 2 - 2 = 4 * (M + 4) + 0 by omega),
-      (show 4 * (M + 4) + 2 - 4 = 4 * (M + 3) + 2 by omega),
-      (show 4 * (M + 4) + 2 - 5 = 4 * (M + 3) + 1 by omega),
-      (show 4 * (M + 4) + 2 - 6 = 4 * (M + 3) + 0 by omega),
-      (show 4 * (M + 4) + 2 - 8 = 4 * (M + 2) + 2 by omega),
-      (show 4 * (M + 4) + 2 - 9 = 4 * (M + 2) + 1 by omega),
-      (show 4 * (M + 4) + 2 - 10 = 4 * (M + 2) + 0 by omega),
-      (show 4 * (M + 4) + 2 - 12 = 4 * (M + 1) + 2 by omega),
-      (show 4 * (M + 4) + 2 - 13 = 4 * (M + 1) + 1 by omega),
-      (show 4 * (M + 4) + 2 - 14 = 4 * (M + 1) + 0 by omega)]
-    rw [a328_aval (M + 4) 2 (by norm_num) (by omega),
-      a328_aval (M + 4) 1 (by norm_num) (by omega),
-      a328_aval (M + 4) 0 (by norm_num) (by omega),
-      a328_aval (M + 3) 2 (by norm_num) (by omega),
-      a328_aval (M + 3) 1 (by norm_num) (by omega),
-      a328_aval (M + 3) 0 (by norm_num) (by omega),
-      a328_aval (M + 2) 2 (by norm_num) (by omega),
-      a328_aval (M + 2) 1 (by norm_num) (by omega),
-      a328_aval (M + 2) 0 (by norm_num) (by omega),
-      a328_aval (M + 1) 2 (by norm_num) (by omega),
-      a328_aval (M + 1) 1 (by norm_num) (by omega),
-      a328_aval (M + 1) 0 (by norm_num) (by omega)]
-    simp only [a328_P]; push_cast; ring
-  · -- r = 3
-    rw [(show 4 * (M + 4) + 3 - 1 = 4 * (M + 4) + 2 by omega),
-      (show 4 * (M + 4) + 3 - 2 = 4 * (M + 4) + 1 by omega),
-      (show 4 * (M + 4) + 3 - 4 = 4 * (M + 3) + 3 by omega),
-      (show 4 * (M + 4) + 3 - 5 = 4 * (M + 3) + 2 by omega),
-      (show 4 * (M + 4) + 3 - 6 = 4 * (M + 3) + 1 by omega),
-      (show 4 * (M + 4) + 3 - 8 = 4 * (M + 2) + 3 by omega),
-      (show 4 * (M + 4) + 3 - 9 = 4 * (M + 2) + 2 by omega),
-      (show 4 * (M + 4) + 3 - 10 = 4 * (M + 2) + 1 by omega),
-      (show 4 * (M + 4) + 3 - 12 = 4 * (M + 1) + 3 by omega),
-      (show 4 * (M + 4) + 3 - 13 = 4 * (M + 1) + 2 by omega),
-      (show 4 * (M + 4) + 3 - 14 = 4 * (M + 1) + 1 by omega)]
-    rw [a328_aval (M + 4) 3 (by norm_num) (by omega),
-      a328_aval (M + 4) 2 (by norm_num) (by omega),
-      a328_aval (M + 4) 1 (by norm_num) (by omega),
-      a328_aval (M + 3) 3 (by norm_num) (by omega),
-      a328_aval (M + 3) 2 (by norm_num) (by omega),
-      a328_aval (M + 3) 1 (by norm_num) (by omega),
-      a328_aval (M + 2) 3 (by norm_num) (by omega),
-      a328_aval (M + 2) 2 (by norm_num) (by omega),
-      a328_aval (M + 2) 1 (by norm_num) (by omega),
-      a328_aval (M + 1) 3 (by norm_num) (by omega),
-      a328_aval (M + 1) 2 (by norm_num) (by omega),
-      a328_aval (M + 1) 1 (by norm_num) (by omega)]
-    simp only [a328_P]; push_cast; ring
-
-theorem a328_bound (n : ℕ) (hn : 5 ≤ n) : |(a n : ℝ) - 5 * (n : ℝ) ^ 4 / 8| ≤ 20 * (n : ℝ) ^ 3 := by
-  obtain ⟨m, r, hr, rfl⟩ : ∃ m r, r < 4 ∧ n = 4 * m + r :=
-    ⟨n / 4, n % 4, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hm : 1 ≤ m := by omega
-  rw [a328_aval m r hr hn]
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  rw [abs_le]
-  obtain rfl | rfl | rfl | rfl : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
-  all_goals
-    simp only [a328_P]
+lemma area (n : ℕ) (hs : h1 n+h2 n+h3 n+h4 n = n^2) :
+    a n = 4*n + (h1 n : ℤ)*(4*n+h1 n+1) +
+      h2 n*(4*n+2*h1 n) + h3 n*(4*n+2*h1 n-h3 n-1) +
+      h4 n*(4*n+2*h1 n-2*h3 n-2*h4 n-2) := by
+  have e : n^2+1 = 1+h1 n+h2 n+h3 n+h4 n := by omega
+  unfold a
+  rw [e, Finset.sum_range_add, Finset.sum_range_add,
+    Finset.sum_range_add, Finset.sum_range_add]
+  have z : (∑ k ∈ Finset.range 1, T n k) = 4*(n : ℤ) := by simp [T]; ring
+  have hA : (∑ j ∈ Finset.range (h1 n), T n (1+j)) =
+      ∑ j ∈ Finset.range (h1 n), (4*(n : ℤ)+2 + 2*1*j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    simp (disch := omega) only [T, if_pos]
     push_cast
-    constructor <;> nlinarith [pow_pos (by linarith : (0:ℝ) < m) 2, pow_pos (by linarith : (0:ℝ) < m) 3,
-      mul_le_mul_of_nonneg_left hm' (by positivity : (0:ℝ) ≤ (m:ℝ) ^ 2),
-      mul_le_mul_of_nonneg_left hm' (by positivity : (0:ℝ) ≤ (m:ℝ))]
-
-theorem a328_asym : Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (a n : ℝ))
-      (fun n : ℕ => 5*(n : ℝ)^4/8) := by
-  have h1 : (fun n : ℕ => (a n : ℝ) - 5 * (n : ℝ) ^ 4 / 8) =O[Filter.atTop]
-      (fun n : ℕ => (n : ℝ) ^ 3) := by
-    refine Asymptotics.IsBigO.of_bound 20 (Filter.eventually_atTop.2 ⟨5, fun n hn => ?_⟩)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity : (0:ℝ) ≤ (n:ℝ) ^ 3)]
-    exact a328_bound n hn
-  have h2 : (fun n : ℕ => (n : ℝ) ^ 3) =o[Filter.atTop] (fun n : ℕ => (n : ℝ) ^ 4) :=
-    (Asymptotics.isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) (by norm_num : 3 < 4)).comp_tendsto
-      tendsto_natCast_atTop_atTop
-  have h3 : (fun n : ℕ => (n : ℝ) ^ 3) =o[Filter.atTop] (fun n : ℕ => 5 * (n : ℝ) ^ 4 / 8) := by
-    have := h2.const_mul_right' (c := (5 / 8 : ℝ)) (by norm_num)
-    refine this.congr_right (fun n => ?_)
     ring
-  exact h1.trans_isLittleO h3
+  have hB : (∑ j ∈ Finset.range (h2 n), T n (1+h1 n+j)) =
+      ∑ j ∈ Finset.range (h2 n), (4*(n : ℤ)+2*h1 n + 2*0*j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    simp (disch := omega) only [T, if_pos, if_neg]
+    ring
+  have hC : (∑ j ∈ Finset.range (h3 n), T n (1+h1 n+h2 n+j)) =
+      ∑ j ∈ Finset.range (h3 n), (4*(n : ℤ)+2*h1 n-2 + 2*(-1)*j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    simp (disch := omega) only [T, if_pos, if_neg]
+    push_cast
+    ring
+  have hD : (∑ j ∈ Finset.range (h4 n), T n (1+h1 n+h2 n+h3 n+j)) =
+      ∑ j ∈ Finset.range (h4 n), (4*(n : ℤ)+2*h1 n-2*h3 n-4 + 2*(-2)*j) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    simp (disch := omega) only [T, if_pos, if_neg]
+    push_cast
+    ring
+  rw [z,hA,hB,hC,hD]
+  simp only [sum_lin]
+  ring
 
-theorem a328_small : a 0 = 0 ∧ a 1 = 4 ∧ a 2 = 28 ∧ a 3 = 120 ∧ a 4 = 320 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+lemma dt (z : ℤ) (p : ℕ) (h : z = 8*(p : ℤ)) : (z/8).toNat = p := by
+  rw [h]
+  omega
 
-def a328_q (j : ℕ) : ℤ := [1, -2, 1, 0, -3, 6, -3, 0, 3, -6, 3, 0, -1, 2, -1].getD j 0
+lemma h4_0 (m : ℕ) : h4 (4*m+8) = 4*m^2+22*m+24 := by
+  unfold h4 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
 
-def a328_r (j : ℕ) : ℤ :=
-  [0, 4, 20, 68, 108, 184, 208, 216, 112, 116, -28, 20, -68, 16, -24, 48, -56, 32, -16].getD j 0
+lemma h2_0 (m : ℕ) : h2 (4*m+8) = 4*m^2+6*m+8 := by
+  unfold h2 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
 
-def a328_t (k : ℕ) : ℤ :=
-  [0, 4, 28, 120, 320, 716, 1380, 2464, 3984, 6196, 9124, 13128, 18048, 24476, 32244, 42096,
-    53440, 67460, 83604].getD k 0
+lemma h3_0 (m : ℕ) : h3 (4*m+8) = 0 := by
+  unfold h3 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  norm_num <;> rfl
 
-theorem a328_tab (k : ℕ) (hk : k ≤ 18) : a k = a328_t k := by
-  obtain ⟨s1, s2, s3, s4, s5⟩ := a328_small
-  obtain ⟨m, r, hr, rfl⟩ : ∃ m r, r < 4 ∧ k = 4 * m + r :=
-    ⟨k / 4, k % 4, Nat.mod_lt _ (by norm_num), by omega⟩
-  by_cases h5 : 5 ≤ 4 * m + r
-  · rw [a328_aval m r hr h5]
-    have hm : m ≤ 4 := by omega
-    interval_cases m <;> interval_cases r <;> first | omega | (simp [a328_P, a328_t])
-  · have hm : m ≤ 1 := by omega
-    interval_cases m <;> interval_cases r <;> first | omega | (simp_all [a328_t])
+lemma h1_0 (m : ℕ) : h1 (4*m+8) = 8*m^2+36*m+32 := by
+  rw [h1,h2_0,h3_0,h4_0]
+  have h : (4*m+8)^2 = (4*m^2+6*m+8)+(4*m^2+22*m+24)+(8*m^2+36*m+32) := by ring
+  omega
 
-theorem a328_check : ∀ n < 19, (∑ x ∈ Finset.range 15, a328_q x * if x ≤ n then a328_t (n - x) else 0) =
-    ∑ x ∈ Finset.range 19, a328_r x * if n = x then 1 else 0 := by
-  decide +kernel
 
-open PowerSeries in
-theorem a328_gf : (1-X)^5 * (1+X)^3 * (1+X^2)^3 * G =
-      4*X*(1+5*X+17*X^2+27*X^3+46*X^4+52*X^5+54*X^6+
+lemma h4_1 (m : ℕ) : h4 (4*m+9) = 4*m^2+24*m+29 := by
+  unfold h4 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h2_1 (m : ℕ) : h2 (4*m+9) = 4*m^2+8*m+4 := by
+  unfold h2 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h3_1 (m : ℕ) : h3 (4*m+9) = 4 := by
+  unfold h3 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  norm_num <;> rfl
+
+lemma h1_1 (m : ℕ) : h1 (4*m+9) = 8*m^2+40*m+44 := by
+  rw [h1,h2_1,h3_1,h4_1]
+  have h : (4*m+9)^2 = (4*m^2+8*m+4)+(4)+(4*m^2+24*m+29)+(8*m^2+40*m+44) := by ring
+  omega
+
+lemma h4_2 (m : ℕ) : h4 (4*m+10) = 4*m^2+26*m+36 := by
+  unfold h4 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h2_2 (m : ℕ) : h2 (4*m+10) = 4*m^2+10*m+12 := by
+  unfold h2 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h3_2 (m : ℕ) : h3 (4*m+10) = 0 := by
+  unfold h3 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  norm_num <;> rfl
+
+lemma h1_2 (m : ℕ) : h1 (4*m+10) = 8*m^2+44*m+52 := by
+  rw [h1,h2_2,h3_2,h4_2]
+  have h : (4*m+10)^2 = (4*m^2+10*m+12)+(0)+(4*m^2+26*m+36)+(8*m^2+44*m+52) := by ring
+  omega
+
+lemma h4_3 (m : ℕ) : h4 (4*m+11) = 4*m^2+28*m+45 := by
+  unfold h4 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h2_3 (m : ℕ) : h2 (4*m+11) = 4*m^2+12*m+8 := by
+  unfold h2 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  apply dt
+  push_cast
+  ring
+
+lemma h3_3 (m : ℕ) : h3 (4*m+11) = 0 := by
+  unfold h3 c s
+  simp (disch := omega) only [if_neg, if_pos]
+  norm_num <;> rfl
+
+lemma h1_3 (m : ℕ) : h1 (4*m+11) = 8*m^2+48*m+68 := by
+  rw [h1,h2_3,h3_3,h4_3]
+  have h : (4*m+11)^2 = (4*m^2+12*m+8)+(0)+(4*m^2+28*m+45)+(8*m^2+48*m+68) := by ring
+  omega
+
+lemma residue (n : ℕ) (hn : 8 ≤ n) :
+    ∃ m, n = 4*m+8 ∨ n = 4*m+9 ∨ n = 4*m+10 ∨ n = 4*m+11 := by
+  refine ⟨(n-8)/4, ?_⟩
+  omega
+
+lemma total (n : ℕ) : h1 n+h2 n+h3 n+h4 n = n^2 := by
+  by_cases hn : 8 ≤ n
+  · obtain ⟨m, rfl | rfl | rfl | rfl⟩ := residue n hn
+    all_goals simp only [h1_0,h2_0,h3_0,h4_0,h1_1,h2_1,h3_1,h4_1,
+      h1_2,h2_2,h3_2,h4_2,h1_3,h2_3,h3_3,h4_3]
+    all_goals ring
+  · interval_cases n <;> decide
+
+def numerator (n : ℕ) : ℤ :=
+  if n%2=0 then 5*(n:ℤ)^4+28*(n:ℤ)^3-76*(n:ℤ)^2+336*n-768
+  else if n%4=1 then 5*(n:ℤ)^4+28*(n:ℤ)^3-66*(n:ℤ)^2+236*n-427
+  else 5*(n:ℤ)^4+28*(n:ℤ)^3-58*(n:ℤ)^2+156*n-147
+
+lemma scaled (n : ℕ) (hn : 5 ≤ n) : 8*a n = numerator n := by
+  rw [area n (total n)]
+  by_cases hn8 : 8 ≤ n
+  · obtain ⟨m, rfl | rfl | rfl | rfl⟩ := residue n hn8
+    all_goals simp only [h1_0,h2_0,h3_0,h4_0,h1_1,h2_1,h3_1,h4_1,
+      h1_2,h2_2,h3_2,h4_2,h1_3,h2_3,h3_3,h4_3]
+    all_goals unfold numerator
+    all_goals simp (disch := omega) only [if_pos, if_neg]
+    all_goals push_cast; ring
+  · interval_cases n <;> norm_num [h1,h2,h3,h4,c,s,numerator] <;> decide
+
+lemma scaled_recurrence (n : ℕ) (hn : 5 ≤ n) :
+    8 * (a (n+14)-2*a (n+13)+a (n+12)-3*a (n+10)+6*a (n+9)-
+      3*a (n+8)+3*a (n+6)-6*a (n+5)+3*a (n+4)-a (n+2)+2*a (n+1)-a n) =
+    numerator (n+14)-2*numerator (n+13)+numerator (n+12)-3*numerator (n+10)+
+      6*numerator (n+9)-3*numerator (n+8)+3*numerator (n+6)-6*numerator (n+5)+
+      3*numerator (n+4)-numerator (n+2)+2*numerator (n+1)-numerator n := by
+  linear_combination scaled (n+14) (by omega) - 2*scaled (n+13) (by omega) +
+    scaled (n+12) (by omega) - 3*scaled (n+10) (by omega) + 6*scaled (n+9) (by omega) -
+    3*scaled (n+8) (by omega) + 3*scaled (n+6) (by omega) - 6*scaled (n+5) (by omega) +
+    3*scaled (n+4) (by omega) - scaled (n+2) (by omega) + 2*scaled (n+1) (by omega) - scaled n hn
+
+set_option maxHeartbeats 1000000 in
+lemma rec (n : ℕ) (hn : 5 ≤ n) :
+    a (n+14)-2*a (n+13)+a (n+12)-3*a (n+10)+6*a (n+9)-
+      3*a (n+8)+3*a (n+6)-6*a (n+5)+3*a (n+4)-a (n+2)+2*a (n+1)-a n = 0 := by
+  have h := scaled_recurrence n hn
+  have hnmod : n%4 < 4 := Nat.mod_lt n (by decide)
+  have hn2 : n%2 = (n%4)%2 := (Nat.mod_mod_of_dvd n (by decide : 2 ∣ 4)).symm
+  unfold numerator at h
+  interval_cases e : n%4 <;>
+    norm_num [Nat.add_mod, e, hn2, Nat.cast_add] at h <;>
+    ring_nf at h ⊢ <;> linarith
+
+open PowerSeries
+set_option maxHeartbeats 2400000 in
+lemma gf :
+    (1-X)^5*(1+X)^3*(1+X^2)^3*G =
+      (4*X*(1+5*X+17*X^2+27*X^3+46*X^4+52*X^5+54*X^6+
         28*X^7+29*X^8-7*X^9+5*X^10-17*X^11+4*X^12-
-        6*X^13+12*X^14-14*X^15+8*X^16-4*X^17) := by
-  have hD : ((1-X)^5 * (1+X)^3 * (1+X^2)^3 : PowerSeries ℤ) =
-      ∑ j ∈ Finset.range 15, C (a328_q j) * X ^ j := by
-    simp [Finset.sum_range_succ, a328_q]
-    ring
-  have hR : (4*X*(1+5*X+17*X^2+27*X^3+46*X^4+52*X^5+54*X^6+
+        6*X^13+12*X^14-14*X^15+8*X^16-4*X^17) : PowerSeries ℤ) := by
+  have lhs : (1-X)^5*(1+X)^3*(1+X^2)^3*G =
+    G-C 2*(G*X^1)+G*X^2-C 3*(G*X^4)+C 6*(G*X^5)-C 3*(G*X^6)+
+    C 3*(G*X^8)-C 6*(G*X^9)+C 3*(G*X^10)-G*X^12+C 2*(G*X^13)-G*X^14 := by
+    norm_num [map_ofNat]; ring
+  have rhs : (4*X*(1+5*X+17*X^2+27*X^3+46*X^4+52*X^5+54*X^6+
         28*X^7+29*X^8-7*X^9+5*X^10-17*X^11+4*X^12-
         6*X^13+12*X^14-14*X^15+8*X^16-4*X^17) : PowerSeries ℤ) =
-      ∑ j ∈ Finset.range 19, C (a328_r j) * X ^ j := by
-    simp [Finset.sum_range_succ, a328_r]
-    ring
-  rw [hD, hR]
+    C 4*X^1+C 20*X^2+C 68*X^3+C 108*X^4+C 184*X^5+C 208*X^6+
+    C 216*X^7+C 112*X^8+C 116*X^9-C 28*X^10+C 20*X^11-C 68*X^12+
+    C 16*X^13-C 24*X^14+C 48*X^15-C 56*X^16+C 32*X^17-C 16*X^18 := by
+    norm_num [map_ofNat]; ring
+  rw [lhs,rhs]
   ext n
-  rw [Finset.sum_mul, map_sum, map_sum]
-  simp only [mul_assoc, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, G, coeff_mk]
-  rcases Nat.lt_or_ge n 19 with hn | hn
-  · rw [← a328_check n hn]
-    refine Finset.sum_congr rfl (fun x hx => ?_)
-    split_ifs with h
-    · rw [a328_tab (n - x) (by omega)]
-    · rfl
-  · have h0 : ∑ j ∈ Finset.range 19, a328_r j * (if n = j then 1 else 0) = 0 := by
-      refine Finset.sum_eq_zero (fun j hj => ?_)
-      rw [Finset.mem_range] at hj
-      rw [if_neg (by omega), mul_zero]
-    rw [h0]
-    have hrec := a328_rec n (by omega)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, a328_q]
-    simp only [List.getD_cons_succ, List.getD_cons_zero, if_pos (show (0:ℕ) ≤ n by omega)]
-    rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-      if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-      if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-    rw [Nat.sub_zero]
-    linear_combination hrec
+  simp only [map_add,map_sub,coeff_C_mul,coeff_mul_X_pow',G,coeff_mk,coeff_X_pow,coeff_C]
+  by_cases hn : 19 ≤ n
+  · simp (disch := omega) only [if_pos,if_neg]
+    have h := rec (n-14) (by omega)
+    have e1 : n-14+1=n-13 := by omega
+    have e2 : n-14+2=n-12 := by omega
+    have e3 : n-14+3=n-11 := by omega
+    have e4 : n-14+4=n-10 := by omega
+    have e5 : n-14+5=n-9 := by omega
+    have e6 : n-14+6=n-8 := by omega
+    have e7 : n-14+7=n-7 := by omega
+    have e8 : n-14+8=n-6 := by omega
+    have e9 : n-14+9=n-5 := by omega
+    have e10 : n-14+10=n-4 := by omega
+    have e11 : n-14+11=n-3 := by omega
+    have e12 : n-14+12=n-2 := by omega
+    have e13 : n-14+13=n-1 := by omega
+    have e14 : n-14+14=n-0 := by omega
+    simp only [e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,Nat.sub_zero] at h
+    simpa only [mul_zero,add_zero,zero_add,sub_zero] using h
+  · interval_cases n <;>
+      norm_num [area _ (total _),h1,h2,h3,h4,c,s] <;> decide +kernel
+
+set_option maxHeartbeats 1000000 in
+lemma recurrence (n : ℕ) (hn : 18 < n) : a n =
+    2*a (n-1)-a (n-2)+3*a (n-4)-6*a (n-5)+3*a (n-6)-
+    3*a (n-8)+6*a (n-9)-3*a (n-10)+a (n-12)-2*a (n-13)+a (n-14) := by
+  have h := rec (n-14) (by omega)
+  have e1 : n-14+1=n-13 := by omega
+  have e2 : n-14+2=n-12 := by omega
+  have e3 : n-14+3=n-11 := by omega
+  have e4 : n-14+4=n-10 := by omega
+  have e5 : n-14+5=n-9 := by omega
+  have e6 : n-14+6=n-8 := by omega
+  have e7 : n-14+7=n-7 := by omega
+  have e8 : n-14+8=n-6 := by omega
+  have e9 : n-14+9=n-5 := by omega
+  have e10 : n-14+10=n-4 := by omega
+  have e11 : n-14+11=n-3 := by omega
+  have e12 : n-14+12=n-2 := by omega
+  have e13 : n-14+13=n-1 := by omega
+  have e14 : n-14+14=n-0 := by omega
+  simp only [e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,Nat.sub_zero] at h
+  linarith
+
+lemma bounds (n : ℕ) (hn : 8 ≤ n) :
+    5*(n : ℝ)^4 ≤ 8*(a n : ℝ) ∧
+    8*(a n : ℝ) ≤ 5*(n : ℝ)^4 + 400*(n : ℝ)^3 := by
+  have h := scaled n (by omega)
+  have hnR : (8 : ℝ) ≤ n := by exact_mod_cast hn
+  have hp : (0 : ℝ) ≤ n := by positivity
+  have hp2 : (n : ℝ)^2 ≥ 1 := by nlinarith
+  have hp3 : (n : ℝ)^3 ≥ (n : ℝ) := by nlinarith
+  have hp32 : (n : ℝ)^3 ≥ 8*(n : ℝ)^2 := by nlinarith
+  unfold numerator at h
+  split_ifs at h <;>
+    have hh := congrArg (fun z : ℤ => (z : ℝ)) h
+  all_goals push_cast at hh
+  all_goals constructor <;> nlinarith only [hh,hnR,hp,hp2,hp3,hp32]
+
+lemma asymptotic : Asymptotics.IsEquivalent Filter.atTop
+    (fun n : ℕ => (a n : ℝ)) (fun n : ℕ => 5*(n : ℝ)^4/8) := by
+  apply Asymptotics.isEquivalent_of_tendsto_one
+  have low : ∀ᶠ n : ℕ in Filter.atTop, (1 : ℝ) ≤ (a n : ℝ)/(5*(n : ℝ)^4/8) := by
+    filter_upwards [Filter.eventually_ge_atTop 8] with n hn
+    have h := (bounds n hn).1
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    apply (le_div_iff₀ (by positivity : (0 : ℝ) < 5*(n : ℝ)^4/8)).mpr
+    nlinarith
+  have upper : ∀ᶠ n : ℕ in Filter.atTop,
+      (a n : ℝ)/(5*(n : ℝ)^4/8) ≤ 1+80/(n : ℝ) := by
+    filter_upwards [Filter.eventually_ge_atTop 8] with n hn
+    have h := (bounds n hn).2
+    have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    apply (div_le_iff₀ (by positivity : (0 : ℝ) < 5*(n : ℝ)^4/8)).mpr
+    have e : (1+80/(n : ℝ))*(5*(n : ℝ)^4/8) =
+        (5*(n : ℝ)^4+400*(n : ℝ)^3)/8 := by
+      field_simp [ne_of_gt hnpos]
+      <;> ring
+    rw [e]
+    linarith
+  have lim : Filter.Tendsto (fun n : ℕ => (1 : ℝ)+80/(n : ℝ)) Filter.atTop (nhds 1) := by
+    simpa using tendsto_const_nhds.add (tendsto_const_div_atTop_nhds_zero_nat (80 : ℝ))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds lim low upper
+
+end A328685Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a328685.main :=
-  ⟨a328_gf, a328_rec, a328_asym⟩
+  ⟨A328685Proof.gf, A328685Proof.recurrence, A328685Proof.asymptotic⟩

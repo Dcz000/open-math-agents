@@ -1,7 +1,8 @@
 import FormalConjectures.OEIS.«181082»
 
+-- SPDX-License-Identifier: Apache-2.0
+/-! Shortens the existing proof by isolating the only nonzero constant-term summand. -/
 open PowerSeries OeisA181082
 
 theorem OMA.solution : type_of% @OeisA181082.a_0 := by
-  rw [a, hannaExp, coeff_subst' ⟨1, rfl⟩,
-    finsum_eq_single _ 0] <;> simp_all [hannaLog]
+  erw [a, coeff_subst' ⟨1, rfl⟩, finsum_eq_single _ 0] <;> aesop

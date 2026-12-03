@@ -235,38 +235,6 @@ theorem yc1 : ∀ (L : ℕ) (y : ℤ), (yc 1 (L + 1) 0 y : ℤ) = T L (y - 1) + 
     rw [ih, ih, ih, T_succ, T_succ]
     ring_nf
 
-/-- Three strict steps, then free steps. -/
-theorem yc3 : ∀ (L : ℕ) (y : ℤ), (yc 3 (L + 3) 0 y : ℤ) =
-    T L (y - 3) + 3 * T L (y - 1) + 3 * T L (y + 1) + T L (y + 3) := by
-  have b1 : ∀ y, (yc 3 1 0 y : ℤ) = (if y = 1 then 1 else 0) + (if y = -1 then 1 else 0) := by
-    intro y
-    rw [yc_strict 3 0 0 y (by norm_num), yc_zero, yc_zero]
-    push_cast
-    split_ifs <;> omega
-  have b2 : ∀ y, (yc 3 2 0 y : ℤ) =
-      (if y = 2 then 1 else 0) + 2 * (if y = 0 then 1 else 0) + (if y = -2 then 1 else 0) := by
-    intro y
-    rw [yc_strict 3 1 0 y (by norm_num)]
-    push_cast
-    rw [b1, b1]
-    split_ifs <;> omega
-  intro L
-  induction L with
-  | zero =>
-    intro y
-    rw [yc_strict 3 2 0 y (by norm_num)]
-    push_cast
-    rw [b2, b2]
-    simp only [T]
-    split_ifs <;> omega
-  | succ L ih =>
-    intro y
-    rw [show L + 1 + 3 = (L + 3) + 1 by ring, yc_free 3 (L + 3) 0 y (by omega)]
-    push_cast
-    rw [ih, ih, ih, T_succ, T_succ, T_succ, T_succ]
-    ring_nf
-
-
 theorem a_closed (L : ℕ) : a (L + 1) = T L 1 + T L 3 := by
   have hw : walks (L + 1) = Y 1 (L + 1 + 1) 0 2 := by
     ext s

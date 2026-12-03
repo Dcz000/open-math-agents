@@ -45,26 +45,6 @@ theorem div_atTop (k : ℕ) (hk : 0 < k) : Tendsto (fun n : ℕ => n/k) atTop at
   filter_upwards [eventually_ge_atTop (b*k)] with n hn
   exact (Nat.le_div_iff_mul_le hk).mpr hn
 
-theorem inv_factorial_sum : Summable (fun j : ℕ => ((j+1).factorial:ℝ)⁻¹) := by
-  have all : Summable (fun j : ℕ => (j.factorial:ℝ)⁻¹) := by simpa using Real.summable_pow_div_factorial 1
-  exact (summable_nat_add_iff 1).mpr all
-
-theorem tail_factorial {r j : ℕ} (hr : 0 < r) :
-    ((r+j).factorial:ℝ)⁻¹ ≤ (r.factorial:ℝ)⁻¹*(1/2:ℝ)^j := by
-  have bound : r.factorial*2^j ≤ (r+j).factorial := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      change r.factorial*2^(j+1) ≤ ((r+j)+1).factorial
-      rw [Nat.factorial_succ,pow_succ]
-      calc
-        _ = 2*(r.factorial*2^j) := by ring
-        _ ≤ (r+j+1)*(r+j).factorial := Nat.mul_le_mul (by omega) ih
-  have h : (r.factorial:ℝ)*2^j ≤ ((r+j).factorial:ℝ) := by exact_mod_cast bound
-  calc
-    _ ≤ ((r.factorial:ℝ)*2^j)⁻¹ := inv_anti₀ (by positivity) h
-    _ = _ := by simp only [mul_inv_rev,one_div,inv_pow];rw [mul_comm]
-
 end Conjectures.FactorialAverages
 
 /-! # Arithmetic differentiation of primorial-base encodings

@@ -294,19 +294,6 @@ theorem gf : mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 =
       show n - 8 ≠ 0 by omega, coeff_C, if_false]
     linear_combination r
 
-/-- Controls: the entry's terms a(1..12). -/
-theorem controls : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 28 ∧ a 5 = 144 ∧ a 6 = 340 ∧ a 7 = 675 ∧
-    a 8 = 1120 ∧ a 9 = 1675 ∧ a 10 = 2340 ∧ a 11 = 3115 ∧ a 12 = 4000 := by
-  obtain ⟨a1, a2, a3, a4, a5⟩ := small
-  have v : ∀ n N : ℕ, 6 ≤ n → (55 * (n : ℤ) ^ 2 - 380 * n + 640 = N) → a n = N := by
-    intro n N hn h
-    have e : (a n : ℤ) = N := by rw [quadratic n hn, h]
-    exact_mod_cast e
-  exact ⟨a1, a2, a3, a4, a5, v 6 340 le_rfl (by norm_num), v 7 675 (by norm_num) (by norm_num),
-    v 8 1120 (by norm_num) (by norm_num), v 9 1675 (by norm_num) (by norm_num),
-    v 10 2340 (by norm_num) (by norm_num), v 11 3115 (by norm_num) (by norm_num),
-    v 12 4000 (by norm_num) (by norm_num)⟩
-
 /-- Hardin's quadratic and both of Barker's conjectures. -/
 theorem conjecture :
     (∀ n : ℕ, 5 < n → (a n : ℤ) = 55 * n ^ 2 - 380 * n + 640) ∧

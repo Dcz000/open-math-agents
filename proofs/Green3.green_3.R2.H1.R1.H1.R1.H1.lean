@@ -99,18 +99,6 @@ A finite union of closed intervals with a nonempty list is nonempty.
 lemma IsIntervalUnion.nonempty (h : IsIntervalUnion A ivs) (hne : ivs ≠ []) : A.Nonempty := by
   rcases ivs <;> simp_all +decide [ IsIntervalUnion ]
 
-/-
-`A` is contained in `Icc (ivs.head).1 (ivs.getLast).2` (the convex hull of its endpoints).
--/
-lemma IsIntervalUnion.subset_Icc (h : IsIntervalUnion A ivs) (hne : ivs ≠ []) :
-    A ⊆ Icc (sInf A) (sSup A) := by
-  have hcpt : IsCompact A := by
-    obtain ⟨h₁, h₂⟩ := h
-    exact h₂ ▸ Set.Finite.isCompact_biUnion (List.finite_toSet ivs)
-      (fun p hp => CompactIccSpace.isCompact_Icc)
-  intro x hx
-  exact ⟨csInf_le hcpt.bddBelow hx, le_csSup hcpt.bddAbove hx⟩
-
 lemma IsIntervalUnion.isCompact (h : IsIntervalUnion A ivs) : IsCompact A := by
   obtain ⟨h₁, h₂⟩ := h
   exact h₂ ▸ Set.Finite.isCompact_biUnion (List.finite_toSet ivs)
@@ -125,57 +113,6 @@ private def clipPair (l r : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
 private lemma clipPair_valid {l r : ℝ} {p : ℝ × ℝ}
     (hp : clipValid l r p = true) : (clipPair l r p).1 ≤ (clipPair l r p).2 := by
   simp_all +decide [ clipValid, clipPair ]
-
-private lemma clipPair_separated {l r : ℝ} {p q : ℝ × ℝ}
-    (hpq : p.2 < q.1) : (clipPair l r p).2 < (clipPair l r q).1 := by
-  exact lt_of_le_of_lt ( min_le_left _ _ ) ( lt_of_lt_of_le hpq ( le_max_left _ _ ) )
-
-private lemma interval_inter_eq_clip {l r : ℝ} {p : ℝ × ℝ} :
-    Icc p.1 p.2 ∩ Icc l r =
-      if clipValid l r p then Icc (clipPair l r p).1 (clipPair l r p).2 else ∅ := by
-  unfold clipValid clipPair;
-  grind +revert
-
-/-
-Intersecting a finite union of closed intervals with a closed interval again gives a
-finite union of closed intervals.  The component list may be empty.
--/
-lemma IsIntervalUnion.inter_Icc_exists (h : IsIntervalUnion A ivs) (l r : ℝ) :
-    ∃ clipped : List (ℝ × ℝ), IsIntervalUnion (A ∩ Icc l r) clipped := by
-  refine' ⟨ ( ivs.filter ( clipValid l r ) |> List.map ( clipPair l r ) ), _ ⟩
-  constructor
-  · intro p hp
-    simp only [List.mem_map, List.mem_filter] at hp
-    obtain ⟨q, hq, rfl⟩ := hp
-    exact clipPair_valid hq.2
-  · ext x
-    constructor
-    · intro hx
-      have hxA : x ∈ A := hx.1
-      rw [h.2] at hxA
-      simp only [Set.mem_iUnion] at hxA ⊢
-      obtain ⟨p, hp_mem, hpI⟩ := hxA
-      have hp12 : p.1 ≤ p.2 := le_trans hpI.1 hpI.2
-      have hl2 : l ≤ p.2 := le_trans hx.2.1 hpI.2
-      have h1r : p.1 ≤ r := le_trans hpI.1 hx.2.2
-      have hlr : l ≤ r := le_trans hx.2.1 hx.2.2
-      have hv : clipValid l r p = true := by
-        simpa [clipValid] using (le_min (max_le hp12 hl2) (max_le h1r hlr) :
-          max p.1 l ≤ min p.2 r)
-      refine ⟨clipPair l r p, ?_, ?_⟩
-      · exact List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hp_mem, hv⟩, rfl⟩
-      · exact ⟨max_le hpI.1 hx.2.1, le_min hpI.2 hx.2.2⟩
-    · intro hx
-      simp only [Set.mem_iUnion] at hx ⊢
-      obtain ⟨q, hq_mem, hxq⟩ := hx
-      simp only [List.mem_map, List.mem_filter] at hq_mem
-      obtain ⟨p, ⟨hp_mem, hpv⟩, rfl⟩ := hq_mem
-      have hxl : l ≤ x := (le_max_right p.1 l).trans hxq.1
-      have hxr : x ≤ r := hxq.2.trans (min_le_right p.2 r)
-      have hx1 : p.1 ≤ x := (le_max_left p.1 l).trans hxq.1
-      have hx2 : x ≤ p.2 := hxq.2.trans (min_le_left p.2 r)
-      have hxA : x ∈ A := by rw [h.2]; exact Set.mem_iUnion₂.mpr ⟨p, hp_mem, ⟨hx1, hx2⟩⟩
-      exact ⟨hxA, ⟨hxl, hxr⟩⟩
 
 /-!
 # Balanced intervals: the toolbox for Theorem `main2`
@@ -451,26 +388,6 @@ lemma right_endpoint_mem_of_disc (hB : IsClosed B) (hfin : volume B ≠ ⊤) {c 
   linarith [ discOn_le_disc hfin ( show c ≤ e - δ' by linarith [ min_le_right δ ( e - c ) ] ) ]
 
 /-
-If `[e,d]` (a right subinterval) attains the discrepancy `disc B` with a strictly positive
-value, then its left endpoint `e` belongs to the closed set `B`.
--/
-lemma left_endpoint_mem_of_disc (hB : IsClosed B) (hfin : volume B ≠ ⊤) {e d : ℝ}
-    (hed : e ≤ d) (hmax : disc B ≤ discOn B e d) (hpos : 0 < discOn B e d) : e ∈ B := by
-  revert e d;
-  intro e d hed hmax hpos
-  by_contra h_contra
-  have h_not_in_B : e ∉ B := by
-    assumption;
-  -- By definition of `discOn`, we know that `discOn (-B) (-d) (-e) = discOn B e d`.
-  have h_discOn_symm : discOn (-B) (-d) (-e) = discOn B e d := by
-    convert discOn_neg B e d using 1;
-  convert right_endpoint_mem_of_disc ( show IsClosed ( -B ) from hB.neg ) ?_ ( show -d ≤ -e by linarith ) ?_ ?_ using 1 <;> norm_num [ h_discOn_symm ];
-  · assumption;
-  · exact hfin;
-  · rw [ disc_neg ] ; linarith;
-  · linarith
-
-/-
 Difference-set membership from mass bounds (each `≥ half`). If `A`, `B` are closed, `p < q`,
 and `A` has mass `≥ (q-p)/2` on `[p-x, q-x]` while `B` has mass `≥ (q-p)/2` on `[p, q]`, then
 `x ∈ (B ∩ [p,q]) - (A ∩ [p-x, q-x])`. (Proof: translate `A` by `x`; the two translated masses
@@ -719,38 +636,6 @@ lemma main_step_sums_left (hA : IsClosed A) (hB : IsClosed B) (hAfin : volume A 
   ext ; simp +decide [ Set.mem_add, Set.mem_sub ] ; ring;
   exact ⟨ fun ⟨ x, hx, y, hy, hxy ⟩ => ⟨ y, hy, -x, ⟨ by simpa using hx.1, by linarith, by linarith ⟩, by linarith ⟩, fun ⟨ x, hx, y, hy, hxy ⟩ => ⟨ -y, ⟨ by simpa using hy.1, by linarith, by linarith ⟩, x, hx, by linarith ⟩ ⟩
 
-/-
-**Corollary 'main step sums', second part.** If `I = [a,b]` is right balanced w.r.t. `A`,
-`J = [c,d]` right balanced w.r.t. `B`, both nondegenerate, and `d_A(I) ≥ d(B)`, then
-`(A ∩ I) + (B ∩ J) ⊇ [b+d - 2|B ∩ J|, b+d]`.
--/
-lemma main_step_sums_right (hA : IsClosed A) (hB : IsClosed B) (hAfin : volume A ≠ ⊤)
-    (hBfin : volume B ≠ ⊤) {a b c d : ℝ} (hab : a < b) (hcd : c < d)
-    (hI : IsRightBalanced A a b) (hJ : IsRightBalanced B c d)
-    (hdisc : disc B ≤ discOn A a b) :
-    Icc (b + d - 2 * (volume (B ∩ Icc c d)).toReal) (b + d) ⊆
-      (A ∩ Icc a b) + (B ∩ Icc c d) := by
-  -- Reflect the intervals and apply `main_step_sums_left`.
-  have h_reflect : IsLeftBalanced (-A) (-b) (-a) ∧ IsLeftBalanced (-B) (-d) (-c) := by
-    constructor <;> constructor <;> try linarith;
-    · intro x hx₁ hx₂; have := hI.2 ( -x ) ( by linarith ) ( by linarith ) ; simp_all +decide [ discOn_neg ] ;
-      convert this using 1;
-      convert discOn_neg A ( -x ) b using 1 ; ring;
-    · intro x hx₁ hx₂; convert hJ.2 ( -x ) ( by linarith ) ( by linarith ) using 1;
-      convert discOn_neg B ( -x ) d using 1 ; ring;
-  have h_reflect : Icc (-b + -d) (-b + -d + 2 * (volume (-B ∩ Icc (-d) (-c))).toReal) ⊆ (-A ∩ Icc (-b) (-a)) + (-B ∩ Icc (-d) (-c)) := by
-    apply_rules [ main_step_sums_left ] <;> try linarith;
-    any_goals tauto;
-    · exact hA.neg;
-    · exact hB.neg;
-    · simp_all +decide [ MeasureTheory.measureReal_def ];
-    · aesop;
-    · grind +suggestions;
-  intro x hx; specialize h_reflect ( show -x ∈ Icc ( -b + -d ) ( -b + -d + 2 * ( volume ( -B ∩ Icc ( -d ) ( -c ) ) |> ENNReal.toReal ) ) from ?_ ) ; simp_all +decide [ Set.mem_add ] ;
-  · rw [ show -B ∩ Icc ( -d ) ( -c ) = - ( B ∩ Icc c d ) by ext; aesop ] ; rw [ MeasureTheory.Measure.measure_neg ] ; constructor <;> linarith;
-  · obtain ⟨ y, hy, z, hz, hyz ⟩ := h_reflect;
-    exact ⟨ -y, ⟨ by simpa using hy.1, by constructor <;> linarith [ hy.2.1, hy.2.2 ] ⟩, -z, ⟨ by simpa using hz.1, by constructor <;> linarith [ hz.2.1, hz.2.2 ] ⟩, by norm_num; linarith ⟩
-
 /-!
 # Balanced intervals, continued: subinterval bounds, endpoints, and maximality
 
@@ -772,29 +657,6 @@ open scoped Pointwise
 
 
 variable {A B : Set ℝ}
-
-/-
-If `[a,b]` is balanced and `[p,q] ⊆ [a,b]`, then `d_A([p,q]) ≤ d_A([a,b])`.
-(The discrepancy of any subinterval of a balanced interval is at most that of the whole.)
--/
-lemma discOn_le_of_balanced (hA : MeasurableSet A) {a b p q : ℝ}
-    (hbal : IsBalanced A a b) (hap : a ≤ p) (hpq : p ≤ q) (hqb : q ≤ b) :
-    discOn A p q ≤ discOn A a b := by
-  obtain ⟨h_left, h_right⟩ := hbal;
-  have h_add : discOn A a b = discOn A a p + discOn A p q + discOn A q b := by
-    grind +suggestions;
-  linarith [ h_left.2 p hap ( by linarith ), h_right.2 q ( by linarith ) ( by linarith ) ]
-
-/-
-If `[a,b]` is balanced and `[p,q] ⊆ [a,b]`, then `-d_A([a,b]) ≤ d_A([p,q])`.
--/
-lemma neg_discOn_le_of_balanced (hA : MeasurableSet A) {a b p q : ℝ}
-    (hbal : IsBalanced A a b) (hap : a ≤ p) (hpq : p ≤ q) (hqb : q ≤ b) :
-    -(discOn A a b) ≤ discOn A p q := by
-  obtain ⟨h_left, h_right⟩ := hbal;
-  obtain ⟨h_left, h_right⟩ := h_left;
-  obtain ⟨h_left, h_right⟩ := ‹IsRightBalanced A a b›;
-  grind +suggestions
 
 /-
 If `[a,b]` is left balanced w.r.t. a closed set `A` and `a < b`, then `a ∈ A`.
@@ -856,49 +718,6 @@ def IsMaximalLeftBalanced (A : Set ℝ) (a b : ℝ) : Prop :=
 /-- `[a,b]` is a *maximal balanced* interval w.r.t. `A`. -/
 def IsMaximalBalanced (A : Set ℝ) (a b : ℝ) : Prop :=
   IsBalanced A a b ∧ ∀ a' b', a' ≤ a → b ≤ b' → IsBalanced A a' b' → a' = a ∧ b' = b
-
-/-
-**Corollary 'balanced intervals' (left version).** Two distinct maximal left-balanced
-intervals are disjoint.
--/
-lemma maximal_left_balanced_disjoint (hA : MeasurableSet A) {a b c d : ℝ}
-    (hI : IsMaximalLeftBalanced A a b) (hJ : IsMaximalLeftBalanced A c d)
-    (hne : (a, b) ≠ (c, d)) : Disjoint (Icc a b) (Icc c d) := by
-  by_contra h_not_disjoint;
-  -- Without loss of generality, assume $a \leq c$.
-  wlog hac : a ≤ c generalizing a b c d;
-  · exact this hJ hI ( Ne.symm hne ) ( Set.not_disjoint_iff.mpr <| by obtain ⟨ x, hx₁, hx₂ ⟩ := Set.not_disjoint_iff.mp h_not_disjoint; exact ⟨ x, hx₂, hx₁ ⟩ ) ( le_of_not_ge hac );
-  · obtain ⟨x, hx⟩ : ∃ x, x ∈ Set.Icc a b ∧ x ∈ Set.Icc c d := by
-      exact Set.not_disjoint_iff.mp h_not_disjoint;
-    obtain ⟨hI_balanced, hI_max⟩ := hI
-    obtain ⟨hJ_balanced, hJ_max⟩ := hJ
-    have h_union_balanced : IsLeftBalanced A a (max b d) := by
-      apply union_left_balanced hA hI_balanced hJ_balanced hac (by
-      linarith [ hx.1.2, hx.2.1 ]);
-    grind
-
-/-
-**Corollary 'balanced intervals'.** Two distinct maximal balanced intervals are disjoint.
--/
-lemma maximal_balanced_disjoint (hA : MeasurableSet A) {a b c d : ℝ}
-    (hI : IsMaximalBalanced A a b) (hJ : IsMaximalBalanced A c d)
-    (hne : (a, b) ≠ (c, d)) : Disjoint (Icc a b) (Icc c d) := by
-  by_contra hnot;
-  -- WLOG `a ≤ c` (symmetric otherwise, swapping the two intervals).
-  wlog hac : a ≤ c generalizing a b c d;
-  · grind;
-  · rw [ Set.not_disjoint_iff ] at hnot;
-    -- Then `c ≤ b` (from the common point).
-    have hcb : c ≤ b := by
-      linarith [ hnot.choose_spec.1.1, hnot.choose_spec.1.2, hnot.choose_spec.2.1, hnot.choose_spec.2.2 ];
-    -- Split on whether `b ≤ d` or `d ≤ b`.
-    by_cases hbd : b ≤ d;
-    · -- Apply `union_balanced hA hI.1 hJ.1 hac hcb hbd : IsBalanced A a d`.
-      have h_union : IsBalanced A a d := by
-        exact union_balanced hA hI.1 hJ.1 hac hcb hbd;
-      have := hI.2 a d ( by linarith ) ( by linarith ) h_union; simp_all +decide ;
-      have := hJ.2 a b ( by linarith ) ( by linarith ) h_union; simp_all +decide ;
-    · have := hJ.2 a b hac ( by linarith ) hI.1; aesop;
 
 /-!
 # Intersecting balanced intervals (Lemma 'intersect balanced' and Corollary 'add balanced')
@@ -1102,32 +921,6 @@ lemma isBalanced_reflect_sub {B : Set ℝ} {c d : ℝ} (x : ℝ) (h : IsBalanced
         convert discOn_reflect_sub B x c ( x - y ) using 1 ; ring;
       · linarith;
       · linarith
-
-/-
-**Corollary 'add balanced'.** If `[a,b]` is balanced w.r.t. `A`, `[c,d]` is balanced w.r.t.
-`B`, both of positive length, and `d_A([a,b]) = d_B([c,d])`, then
-`(A ∩ [a,b]) + (B ∩ [c,d]) = [a,b] + [c,d]`.
--/
-lemma add_balanced (hA : IsClosed A) (hB : IsClosed B) {a b c d : ℝ}
-    (hab : a < b) (hcd : c < d) (hI : IsBalanced A a b) (hJ : IsBalanced B c d)
-    (hdisc : discOn A a b = discOn B c d) :
-    (A ∩ Icc a b) + (B ∩ Icc c d) = Icc a b + Icc c d := by
-  ext z;
-  constructor <;> intro hz;
-  · exact Set.add_subset_add ( Set.inter_subset_right ) ( Set.inter_subset_right ) hz;
-  · -- Set `B' := (fun y => z - y) '' B` and consider the interval `[z-d, z-c]`.
-    set B' := (fun y => z - y) '' B
-    set p := max a (z - d)
-    set q := min b (z - c);
-    -- By `intersect_balanced`, there exists `p ∈ A ∩ Icc a b ∩ (B' ∩ Icc (z-d) (z-c))`.
-    obtain ⟨p, hp⟩ : ∃ p, p ∈ A ∩ Icc a b ∩ (B' ∩ Icc (z - d) (z - c)) := by
-      apply intersect_balanced hA (isClosed_reflect_sub z hB) hab (by
-      linarith) hI (by
-      exact isBalanced_reflect_sub z hJ) (by
-      exact ⟨ hz.choose, hz.choose_spec.1, ⟨ by linarith [ hz.choose_spec.2.choose_spec.1.1, hz.choose_spec.2.choose_spec.1.2, hz.choose_spec.2.choose_spec.2 ], by linarith [ hz.choose_spec.2.choose_spec.1.1, hz.choose_spec.2.choose_spec.1.2, hz.choose_spec.2.choose_spec.2 ] ⟩ ⟩) (by
-      rw [ hdisc, discOn_reflect_sub ]);
-    simp +zetaDelta at *;
-    exact ⟨ p, ⟨ hp.1.1, hp.1.2.1, hp.1.2.2 ⟩, hp.2.1.choose, ⟨ hp.2.1.choose_spec.1, by linarith [ hp.2.1.choose_spec.2 ], by linarith [ hp.2.1.choose_spec.2 ] ⟩, by linarith [ hp.2.1.choose_spec.2 ] ⟩
 
 /-!
 # Greedy left-balanced decomposition
@@ -1373,20 +1166,6 @@ lemma discR_nonneg (hfin : volume A ≠ ⊤) : 0 ≤ discR A := by
     exact ⟨ M, by rintro r ⟨ x, hx, rfl ⟩ ; exact hM ⟨ x, sSup A, hx, rfl ⟩ ⟩;
   · refine' ⟨ sSup A, le_rfl, _ ⟩ ; unfold discOn ; norm_num;
     exact MeasureTheory.measure_mono_null ( fun x hx => by aesop ) ( measure_singleton (μ := volume) (sSup A) ) |> fun h => h.symm ▸ by norm_num;
-
-/-
-`0 ≤ d_L(A)`.
--/
-lemma discL_nonneg (hfin : volume A ≠ ⊤) : 0 ≤ discL A := by
-  refine' le_csSup _ _;
-  · refine' ⟨ 2 * ( volume A |> ENNReal.toReal ), fun r hr => _ ⟩;
-    obtain ⟨ x, hx₁, rfl ⟩ := hr;
-    refine' le_trans _ ( mul_le_mul_of_nonneg_left ( ENNReal.toReal_mono _ <| MeasureTheory.measure_mono <| show A ∩ Icc ( sInf A ) x ⊆ A from Set.inter_subset_left ) zero_le_two );
-    · exact sub_le_self _ ( by linarith );
-    · assumption;
-  · refine' ⟨ sInf A, le_rfl, _ ⟩;
-    unfold discOn;
-    by_cases h : sInf A ∈ A <;> simp +decide [ h ]
 
 /-!
 # Corollary `key_bound`
@@ -1703,11 +1482,6 @@ lemma IsIntervalUnion.neg {ivs : List (ℝ × ℝ)} (h : IsIntervalUnion B ivs) 
   · rintro a b x y hx rfl rfl; linarith [ h.1 ( x, y ) hx ] ;
   · intro x; rw [ h.2 ] ; simp +decide [ Set.mem_iUnion ] ;
     grind
-
-/-- The list `ivs.reverse.map (fun p => (-p.2, -p.1))` is empty iff `ivs` is. -/
-lemma neg_ivs_ne_nil {ivs : List (ℝ × ℝ)} (hne : ivs ≠ []) :
-    (ivs.reverse.map (fun p => (-p.2, -p.1))) ≠ [] := by
-  simp [hne]
 
 /-
 Reflection swaps the two edge discrepancies: `d_R(-B) = d_L(B)`.

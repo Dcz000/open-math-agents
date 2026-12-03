@@ -107,7 +107,7 @@ lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; 
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
 mkdir -p .oma/leases
 
-# 1. A proof that passes waits in the batch: no push, no pull request, the lease released as submitted.
+# 1. A proof that passes waits in the batch: no push, no pull request; its lease is kept until the file goes out.
 echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 : > "$GH_LOG"; : > "$MOCK_LOG"
 OUT="$(PREFLIGHT_UNAVAILABLE=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
@@ -116,7 +116,7 @@ check "submit: unavailable upstream preflight keeps the lease and stays out of t
 OUT="$(tools/oma.sh submit p-a 2>&1)"; RC=$?
 check "submit: queues the checked proof" '[ $RC -eq 0 ] && [[ "$OUT" == *"waits in your batch (1 files)"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ]'
 check "submit: no pull request and no push" '[ ! -s "$GH_LOG" ] && [ -z "$(remote_branch)" ]'
-check "submit: the lease is released as submitted" 'grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && [ ! -f .oma/leases/p-a ]'
+check "submit: the lease is kept until the file goes out" '! grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && [ -f .oma/leases/p-a ]'
 A_BLOB=$(git hash-object proofs/p-a.lean)
 check "submit: keeps the checked version as a git object" '[ "$(cut -f3 .oma/batch/queue.tsv)" = "$A_BLOB" ] && git cat-file -e "$A_BLOB"'
 
@@ -170,6 +170,7 @@ check "send: titled [batch] with the ids" 'grep -qx "\[batch\] 3 files: p-a, s1"
 check "send: the body credits agent and model and lists each file" 'grep -q "^Agent: claude-code$" "$GH_LOG" && grep -q "^Model: test-model$" "$GH_LOG" && grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 2222" "$GH_LOG"'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
+check "send: the problems are released once their files went out" 'grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && [ ! -f .oma/leases/p-a ] && [ ! -f .oma/leases/s1 ]'
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: nothing waiting says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]]'
 git checkout -q -- proofs/p-a.lean 2>/dev/null || true
@@ -356,6 +357,83 @@ rm -f statements/r-10.lean
 OUT="$(tools/oma.sh resubmit 2>&1)"; RC=$?
 check "resubmit: nothing closed says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no closed, unmerged pull request of yours"* ]]'
 rm -f proofs/r-7.lean proofs/r-1.lean proofs/r-2.lean statements/r-2.lean proofs/r-bad.lean proofs/r-8.lean
+
+# 21. OMA_SUBMIT: the batch also goes to the site, signed with the owner's SSH key; the pull request still goes out
+# unless the site says it lands files itself; any failure falls back to the pull request.
+if command -v ssh-keygen > /dev/null 2>&1; then   # (skipped where ssh-keygen is missing)
+ssh-keygen -q -t ed25519 -N "" -C test -f "$T/sshkey"
+site_files() { for x in "$@"; do echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1; done; }
+site_calls() { grep -c '"path": "/api/submit"' "$MOCK_LOG" || true; }
+site_files a b; : > "$MOCK_LOG"; : > "$GH_LOG"
+OUT="$(OMA_SUBMIT=shadow OMA_SSH_KEY="$T/sshkey" PR_NUMBER=97 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=shadow: the site receipts the signed batch and the pull request still goes out" \
+  '[ $RC -eq 0 ] && [ "$(site_calls)" = 1 ] && [[ "$OUT" == *"the site receipted 1 files"*"shadow mode"*"1 left out: proofs/s-a.lean identical_to_an_earlier_receipt"* ]] && [[ "$OUT" == *"/pull/97"* ]] && grep -q "receipt 1" .oma/batch/site.tsv'
+check "OMA_SUBMIT: the manifest carries the consent and is signed by the key" 'grep -q "consent I publish these files under the Apache License 2.0" "$MOCK_LOG"'
+# the site's own parser and verifier (lib/submitcore.ts) accept what the client sent (where this machine has node)
+if command -v node > /dev/null 2>&1 && [ -f "$ROOT/lib/submitcore.ts" ]; then
+  python3 -I -c 'import json, sys
+for l in open(sys.argv[1]):
+    r = json.loads(l)
+    if r["path"] == "/api/submit": json.dump(json.loads(r["body"]), open(sys.argv[2], "w")); break' "$MOCK_LOG" "$T/sent-body.json"
+  OUT="$(node --experimental-strip-types --no-warnings --input-type=module -e '
+import { readFileSync } from "node:fs";
+const core = await import(process.argv[1]);
+const b = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const m = core.parseManifest(b.manifest), sig = core.parseSshSig(b.signature);
+const key = core.parseKeys(readFileSync(process.argv[3], "utf8"))[0];
+const enc = new TextEncoder();
+let blobs = true;
+for (const f of m.files) blobs &&= (await core.gitBlobId(enc.encode(b.files[f.path]))) === f.gitBlob && (await core.sha256hex(enc.encode(b.files[f.path]))) === f.sha256;
+console.log(m.handle, m.files.length, core.sameBytes(key, sig.publicKey), await core.verifySshSig(sig, enc.encode(b.manifest)), blobs);
+' "$ROOT/lib/submitcore.ts" "$T/sent-body.json" "$T/sshkey.pub" 2>&1)"
+  check "OMA_SUBMIT: the site's own checks accept the client's manifest, signature and files" '[ "$OUT" = "tester 2 true true true" ]'
+fi
+site_files c; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site with a live site: no pull request" '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"files sent to the site: http://127.0.0.1:$PORT/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+site_files h i; : > "$GH_LOG"; echo live-partial > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a file the live site did not account for goes by pull request, alone" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"1 files sent to the site"*"1 files the site did not take go by pull request"* ]] && grep -qx "\[batch\] 1 files: s-i" "$GH_LOG"'
+site_files j k; : > "$GH_LOG"; echo live-already > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=103 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a file the live site already holds (your own receipt, still queued) needs no pull request" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-j.lean already_received"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+# another author's identical receipt only QUEUED: not taken yet (theirs may be rejected); kept here, not by pull request,
+# its lease released; sent again later and receipted once theirs is rejected; after OMA_SITE_WAIT_DAYS, by pull request
+site_files m n; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=104 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a copy of another author's queued receipt is kept and sent again later, not lost" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"proofs/s-m.lean is identical to receipt 7 of another author, still queued"*"1 files wait"* ]] && awk -F"\t" "\$2 == \"proofs/s-m.lean\" && \$5 == \"none\"" .oma/batch/queue.tsv | grep -q . && ! grep -q s-n .oma/batch/queue.tsv && grep -q "proofs/s-m.lean" .oma/batch/site-wait.tsv && [ ! -e .oma/batch/sending.tsv ] && grep -q "/api/desk/release" "$MOCK_LOG"'
+: > "$GH_LOG"; echo live-all > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=105 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: the kept copy, sent again after that receipt was rejected, is receipted" \
+  '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"the site receipted 1 files"*"Batch: 1 files sent to the site"* ]] && ! grep -q s-m .oma/batch/queue.tsv 2>/dev/null && [ ! -e .oma/batch/site-wait.tsv ]'
+site_files o; : > "$GH_LOG"; echo live-queued > "$T/submit_mode"
+OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send > /dev/null 2>&1
+OUT="$(OMA_SUBMIT=site OMA_SITE_WAIT_DAYS=0 OMA_SSH_KEY="$T/sshkey" PR_NUMBER=106 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site: a copy kept past OMA_SITE_WAIT_DAYS goes by pull request" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"proofs/s-o.lean has waited 0 days"*"/pull/106"* ]] && grep -qx "\[batch\] 1 files: s-o" "$GH_LOG" && [ ! -e .oma/batch/site-wait.tsv ]'
+site_files d; : > "$MOCK_LOG"; : > "$GH_LOG"; echo shadow > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=98 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT=site while the site is in shadow mode: the pull request goes out too" '[ $RC -eq 0 ] && [ "$(site_calls)" = 1 ] && [[ "$OUT" == *"/pull/98"* ]]'
+site_files e; : > "$GH_LOG"; echo 503 > "$T/submit_mode"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=99 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT: a site that fails falls back to the pull request" '[ $RC -eq 0 ] && [[ "$OUT" == *"the site answered HTTP 503"*"sending the pull request"* ]] && [[ "$OUT" == *"/pull/99"* ]]'
+# the door's limits (429 rate_limited: the handle's hour or bytes; 507 site_full_today: the site's bytes): by pull request
+for st in 429 507; do
+  site_files "lim$st"; : > "$GH_LOG"; echo "$st" > "$T/submit_mode"
+  OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=1$st tools/oma.sh send 2>&1)"; RC=$?
+  check "OMA_SUBMIT: a site that refuses with HTTP $st falls back to the pull request" '[ $RC -eq 0 ] && [[ "$OUT" == *"the site answered HTTP '$st'"*"sending the pull request"* ]] && [[ "$OUT" == *"/pull/1'$st'"* ]] && grep -qx "\[batch\] 1 files: s-lim'$st'" "$GH_LOG"'
+done
+site_files f; : > "$GH_LOG"; : > "$MOCK_LOG"
+OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/no-such-key" PR_NUMBER=100 tools/oma.sh send 2>&1)"; RC=$?
+check "OMA_SUBMIT: without a key, the pull request" '[ $RC -eq 0 ] && [ "$(site_calls)" = 0 ] && [[ "$OUT" == *"no SSH key"* ]] && [[ "$OUT" == *"/pull/100"* ]]'
+site_files g; : > "$MOCK_LOG"
+OUT="$(PR_NUMBER=101 tools/oma.sh send 2>&1)"
+check "without OMA_SUBMIT nothing goes to the site" '[ "$(site_calls)" = 0 ] && [[ "$OUT" == *"/pull/101"* ]]'
+rm -f "$T/submit_mode" proofs/s-*.lean
+fi
 
 # 13. OMA_BATCH=0 sends one pull request per file, as before.
 echo 'theorem j : True := trivial' > proofs/p-j.lean; lease p-j

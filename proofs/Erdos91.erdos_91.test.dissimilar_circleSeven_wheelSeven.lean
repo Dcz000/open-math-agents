@@ -4,7 +4,7 @@ import FormalConjectures.ErdosProblems.«91»
 
 -- First proof: amp2600 (#455); earlier revisions: joshuadc11 and MMexicann.
 -- SPDX-License-Identifier: Apache-2.0
-open Erdos91 EuclideanGeometry Dilation Matrix
+open Erdos91 EuclideanGeometry Dilation
 
 theorem OMA.solution : type_of% @Erdos91.erdos_91.test.dissimilar_circleSeven_wheelSeven := by
   rintro ⟨f, hf⟩
@@ -18,8 +18,7 @@ theorem OMA.solution : type_of% @Erdos91.erdos_91.test.dissimilar_circleSeven_wh
     have d := congrArg (· ^ 2) (Dilation.dist_eq f p c)
     rw [e, mul_pow] at d
     obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hp
-    simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs,
-      cons_val_zero, cons_val_one, c] at d
+    simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, c] at d
     linear_combination d + (ratio f : ℝ)^2 * r^2 *
       Real.sin_sq_add_cos_sq (2 * Real.pi * k / 7)
   nlinarith [h 0 (by simp [wheelSeven, y]), h 1 (by simp [wheelSeven, y]),

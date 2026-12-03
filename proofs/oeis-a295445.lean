@@ -406,38 +406,8 @@ lemma core1 (t v : ℕ) (hv : v < 90) :
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core2 (t v : ℕ) (hv : v < 90) :
-    ((9 * t + v / 10) + (6 * t + v / 15)) + (((15 * t + v / 6 + 3 - 1) / 3 - (6 * t + v / 15 + 3 - 1) / 3)) ≤ (18 * t + v / 5) := by
-  have key : ∀ w < 90, (w / 10 + w / 15) + (((w / 6 + 3 - 1) / 3 - (w / 15 + 3 - 1) / 3)) ≤ w / 5 ∧ (w / 15 + 3 - 1) / 3 ≤ (w / 6 + 3 - 1) / 3 := by decide +kernel
-  have k := key v hv
-  have s0_2 : (6 * t + v / 15 + 3 - 1) / 3 = 2 * t + (v / 15 + 3 - 1) / 3 := by omega
-  have s0_5 : (15 * t + v / 6 + 3 - 1) / 3 = 5 * t + (v / 6 + 3 - 1) / 3 := by omega
-  rw [s0_2, s0_5]
-  generalize (v / 15 + 3 - 1) / 3 = y0 at k ⊢
-  generalize (v / 6 + 3 - 1) / 3 = y1 at k ⊢
-  generalize v / 5 = x5 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  generalize v / 10 = x10 at k ⊢
-  generalize v / 15 = x15 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core3 (t v : ℕ) (hv : v < 90) :
-    ((9 * t + v / 10) + (6 * t + v / 15)) + (((15 * t + v / 6 + 3 - 2) / 3 - (6 * t + v / 15 + 3 - 2) / 3)) ≤ (18 * t + v / 5) := by
-  have key : ∀ w < 90, (w / 10 + w / 15) + (((w / 6 + 3 - 2) / 3 - (w / 15 + 3 - 2) / 3)) ≤ w / 5 ∧ (w / 15 + 3 - 2) / 3 ≤ (w / 6 + 3 - 2) / 3 := by decide +kernel
-  have k := key v hv
-  have s0_2 : (6 * t + v / 15 + 3 - 2) / 3 = 2 * t + (v / 15 + 3 - 2) / 3 := by omega
-  have s0_5 : (15 * t + v / 6 + 3 - 2) / 3 = 5 * t + (v / 6 + 3 - 2) / 3 := by omega
-  rw [s0_2, s0_5]
-  generalize (v / 15 + 3 - 2) / 3 = y0 at k ⊢
-  generalize (v / 6 + 3 - 2) / 3 = y1 at k ⊢
-  generalize v / 5 = x5 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  generalize v / 10 = x10 at k ⊢
-  generalize v / 15 = x15 at k ⊢
-  omega
-
 lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     (hnD : n % 3 = 1 ∨ n % 3 = 2) :
     (3 * n / q + 2 * n / q) + (((5 * n / q + 3 - 2 * n * q % 3) / 3 - (2 * n / q + 3 - 2 * n * q % 3) / 3)) ≤ 6 * n / q := by
@@ -519,7 +489,7 @@ lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     rw [e2, e3, e5, e6]
     have hv : 30 * s / q < 90 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
     generalize 30 * s / q = v at hv ⊢
-    exact core2 t v hv
+    exact core1 t v hv
   · -- q % 3 = 2, n % 3 = 2
     have hr2 : 2 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
     rw [hr2]
@@ -545,7 +515,7 @@ lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     rw [e2, e3, e5, e6]
     have hv : 30 * s / q < 90 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
     generalize 30 * s / q = v at hv ⊢
-    exact core3 t v hv
+    exact core0 t v hv
 
 lemma frac_case : ∀ n : ℕ, ∃ z : ℤ, ffact (6 * (n : ℝ)) * ffact (2 * (n : ℝ) / 3) / (ffact (3 * (n : ℝ)) * ffact (2 * (n : ℝ)) * ffact (5 * (n : ℝ) / 3)) = z := by
   intro n

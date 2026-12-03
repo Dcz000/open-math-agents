@@ -30,73 +30,50 @@ theorem step0 (R : ℕ) (hR : R = 190 ∨ R = 254) (t : ℕ) :
   · rw [g_in (by omega : 0 + 2 ≤ t), g_in (by omega : 1 + 2 ≤ t), g_in (by omega : 0 + 2 ≤ t + 1)]
     rcases hR with rfl | rfl <;> rfl
 
-/-- A cell on an axis: one neighbor at distance d - 1, three at d + 1. -/
+set_option maxHeartbeats 400000 in
+theorem step12 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d) :
+    (Nat.testBit R ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
+      g (t + 1) d) ∧ (2 ≤ d → Nat.testBit R ((g t d).toNat +
+      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d) := by
+  refine ⟨?_, fun hd => ?_⟩
+  all_goals
+    have h1 : (d - 1) % 2 = (d % 2 + 1) % 2 := by omega
+    have h2 : (d + 1) % 2 = (d % 2 + 1) % 2 := by omega
+    have hs : d % 2 < 2 := Nat.mod_lt _ (by norm_num)
+    rcases (by omega : d + 3 ≤ t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨ t + 2 ≤ d)
+      with c | c | c | c | c | c
+    · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
+        g_in (by omega : d + 1 + 2 ≤ t), g_in (by omega : d + 2 ≤ t + 1), h1, h2]
+      generalize d % 2 = s at *
+      rcases hR with rfl | rfl <;> interval_cases s <;> rfl
+    · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
+        g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t), g_in (by omega : d + 2 ≤ t + 1),
+        h1]
+      generalize d % 2 = s at *
+      rcases hR with rfl | rfl <;> interval_cases s <;> rfl
+    · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
+        g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t),
+        g_in (by omega : d + 2 ≤ t + 1), h1]
+      generalize d % 2 = s at *
+      rcases hR with rfl | rfl <;> interval_cases s <;> rfl
+    · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t),
+        g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t), g_out (by omega : t < d + 1),
+        g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
+      rcases hR with rfl | rfl <;> rfl
+    · rw [g_out (by omega : t < d), g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t),
+        g_out (by omega : t < d + 1), g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
+      rcases hR with rfl | rfl <;> rfl
+    · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
+        g_out (by omega : t + 1 < d)]
+      rcases hR with rfl | rfl <;> rfl
+
 theorem step1 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 1 ≤ d) :
     Nat.testBit R ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
-      g (t + 1) d := by
-  have h1 : (d - 1) % 2 = (d % 2 + 1) % 2 := by omega
-  have h2 : (d + 1) % 2 = (d % 2 + 1) % 2 := by omega
-  have hs : d % 2 < 2 := Nat.mod_lt _ (by norm_num)
-  rcases (by omega : d + 3 ≤ t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨ t + 2 ≤ d)
-    with c | c | c | c | c | c
-  · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_in (by omega : d + 1 + 2 ≤ t), g_in (by omega : d + 2 ≤ t + 1), h1, h2]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t), g_in (by omega : d + 2 ≤ t + 1),
-      h1]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t),
-      g_in (by omega : d + 2 ≤ t + 1), h1]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t),
-      g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t), g_out (by omega : t < d + 1),
-      g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
-    rcases hR with rfl | rfl <;> rfl
-  · rw [g_out (by omega : t < d), g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t),
-      g_out (by omega : t < d + 1), g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
-    rcases hR with rfl | rfl <;> rfl
-  · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
-      g_out (by omega : t + 1 < d)]
-    rcases hR with rfl | rfl <;> rfl
+      g (t + 1) d := (step12 R hR t d hd).1
 
-/-- A cell off the axes: two neighbors at distance d - 1, two at d + 1. -/
 theorem step2 (R : ℕ) (hR : R = 190 ∨ R = 254) (t d : ℕ) (hd : 2 ≤ d) :
     Nat.testBit R ((g t d).toNat +
-      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d := by
-  have h1 : (d - 1) % 2 = (d % 2 + 1) % 2 := by omega
-  have h2 : (d + 1) % 2 = (d % 2 + 1) % 2 := by omega
-  have hs : d % 2 < 2 := Nat.mod_lt _ (by norm_num)
-  rcases (by omega : d + 3 ≤ t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨ t + 2 ≤ d)
-    with c | c | c | c | c | c
-  · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_in (by omega : d + 1 + 2 ≤ t), g_in (by omega : d + 2 ≤ t + 1), h1, h2]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_in (by omega : d + 2 ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t), g_in (by omega : d + 2 ≤ t + 1),
-      h1]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t), g_in (by omega : d - 1 + 2 ≤ t),
-      g_edge (by omega : t ≤ d + 1 + 1) (by omega : d + 1 ≤ t),
-      g_in (by omega : d + 2 ≤ t + 1), h1]
-    generalize d % 2 = s at *
-    rcases hR with rfl | rfl <;> interval_cases s <;> rfl
-  · rw [g_edge (by omega : t ≤ d + 1) (by omega : d ≤ t),
-      g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t), g_out (by omega : t < d + 1),
-      g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
-    rcases hR with rfl | rfl <;> rfl
-  · rw [g_out (by omega : t < d), g_edge (by omega : t ≤ d - 1 + 1) (by omega : d - 1 ≤ t),
-      g_out (by omega : t < d + 1), g_edge (by omega : t + 1 ≤ d + 1) (by omega : d ≤ t + 1)]
-    rcases hR with rfl | rfl <;> rfl
-  · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
-      g_out (by omega : t + 1 < d)]
-    rcases hR with rfl | rfl <;> rfl
+      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d := (step12 R hR t d (by omega)).2 hd
 
 /-- One step of either rule, written for a stage that is the pattern `g`. -/
 theorem step (R : ℕ) (hR : R = 190 ∨ R = 254) (t : ℕ) (x y : ℤ) :

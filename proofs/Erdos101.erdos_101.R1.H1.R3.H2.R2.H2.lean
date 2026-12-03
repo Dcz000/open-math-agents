@@ -1,18 +1,12 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R3_H2_R2
-
 /-!
 # Step Erdos101.erdos_101.R1.H1.R3.H2.R2.H2
-
 The three product bounds are `focal_web_coord_card` (distinct rays through `p` from two distinct vertices meet only at `p`). Choose for each `p ∈ W` its family `A' p` and let `A0` be their union. Double counting incidences: each `L ∈ A0` is a four-point line, so at most `4` points `p ∈ W ⊆ S` have `L ∈ A' p`, giving `(η |S| - 3) |W| ≤ ∑ |A' p| ≤ 4 |A0|`.
 -/
-
 -- Step Erdos101.erdos_101.R1.H1.R3.H2.R2.H2: hypothesis H2 of reduction Erdos101.erdos_101.R1.H1.R3.H2.R2
 -- Credit: @SulkBash
-
 open EuclideanGeometry
-
 namespace Erdos101FourLine
-
 /-- A four-point line of `S` is a line through two points, carrying exactly four points of `S`. -/
 lemma mem_L4 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) [DecidablePred (fun x => x ∈ L)] :
@@ -25,18 +19,7 @@ lemma mem_L4 {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     simp [and_comm]
   rw [hset, Set.ncard_coe_finset] at hcard
   exact hcard
-
-/-- Two distinct points of a four-point line span that line. -/
-lemma line_eq {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (h : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p r : ℝ²} (hp : p ∈ L) (hr : r ∈ L) (hpr : p ≠ r) :
-    line[ℝ, p, r] = L := by
-  classical
-  obtain ⟨⟨a, b, _, hLab⟩, _⟩ := mem_L4 h
-  rw [hLab] at hp hr ⊢
-  exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hr hpr
-
 end Erdos101FourLine
-
 open scoped Classical in
 open Finset EuclideanGeometry OMA.R_Erdos101_erdos_101_R1_H1_R3 in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R3_H2_R2.H2 := by

@@ -1,6 +1,12 @@
 import OMAStatements.S_oeis_a267802
 import Mathlib
 
+/-!
+# oeis-a267802
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 namespace A267802Aux
 
 def st (b : Bool) (L : List ℤ) : ℤ → Bool := fun x => xor b (decide (x ∈ L))
@@ -65,74 +71,6 @@ lemma st_map (b : Bool) (L : List ℤ) (d : ℤ) :
       exact ⟨i - d, h, by ring⟩
   rw [decide_eq_decide.mpr h]
 
-lemma count_one (t : ℕ) (c p : ℤ) (hp : -(t : ℤ) ≤ p + c ∧ p + c ≤ t) :
-    (∑ j ∈ Finset.range (2 * t + 1), if ((j : ℤ) - t - c = p) then (1 : ℤ) else 0) = 1 := by
-  have h1 : (((p + c + t).toNat : ℕ) : ℤ) = p + c + t := Int.toNat_of_nonneg (by omega)
-  rw [Finset.sum_eq_single (p + c + t).toNat]
-  · rw [if_pos]
-    omega
-  · intro j _ hj
-    rw [if_neg]
-    intro h
-    apply hj
-    omega
-  · intro h
-    exfalso
-    apply h
-    rw [Finset.mem_range]
-    omega
-
-lemma count_fin (t : ℕ) (c : ℤ) (L : List ℤ) (hnd : L.Nodup)
-    (hbox : ∀ p ∈ L, -(t : ℤ) ≤ p + c ∧ p + c ≤ t) :
-    (∑ j ∈ Finset.range (2 * t + 1), if ((j : ℤ) - t - c ∈ L) then (1 : ℤ) else 0) = L.length := by
-  induction L with
-  | nil => simp
-  | cons p L ih =>
-    have hp : p ∉ L := (List.nodup_cons.mp hnd).1
-    have h1 := ih (List.nodup_cons.mp hnd).2 (fun q hq => hbox q (List.mem_cons_of_mem _ hq))
-    have h2 := count_one t c p (hbox p List.mem_cons_self)
-    have hsplit : (∑ j ∈ Finset.range (2 * t + 1),
-        if ((j : ℤ) - t - c ∈ p :: L) then (1 : ℤ) else 0) =
-        (∑ j ∈ Finset.range (2 * t + 1), if ((j : ℤ) - t - c = p) then (1 : ℤ) else 0) +
-        (∑ j ∈ Finset.range (2 * t + 1), if ((j : ℤ) - t - c ∈ L) then (1 : ℤ) else 0) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      by_cases hq : (j : ℤ) - t - c = p
-      · have hq' : (j : ℤ) - t - c ∉ L := hq ▸ hp
-        rw [if_pos (hq ▸ List.mem_cons_self), if_neg hq', if_pos hq]
-        norm_num
-      · by_cases hm : (j : ℤ) - t - c ∈ L
-        · rw [if_pos (List.mem_cons_of_mem _ hm), if_pos hm, if_neg hq]
-          norm_num
-        · have hm' : (j : ℤ) - t - c ∉ p :: L := by
-            intro h
-            rcases List.mem_cons.mp h with h | h
-            · exact hq h
-            · exact hm h
-          rw [if_neg hm', if_neg hm, if_neg hq]
-          norm_num
-    rw [hsplit, h1, h2, List.length_cons]
-    push_cast
-    ring
-
-lemma count_st (t : ℕ) (b : Bool) (c : ℤ) (L : List ℤ) (hnd : L.Nodup)
-    (hbox : ∀ p ∈ L, -(t : ℤ) ≤ p + c ∧ p + c ≤ t) :
-    ((∑ j ∈ Finset.range (2 * t + 1), if st b L ((j : ℤ) - t - c) then 1 else 0 : ℕ) : ℤ) =
-      if b then (2 * (t : ℤ) + 1) - (L.length : ℤ) else (L.length : ℤ) := by
-  have hc := count_fin t c L hnd hbox
-  have key : ∀ j : ℕ, (if st b L ((j : ℤ) - t - c) then (1 : ℤ) else 0) =
-      if b then 1 - (if ((j : ℤ) - t - c ∈ L) then (1 : ℤ) else 0)
-      else (if ((j : ℤ) - t - c ∈ L) then (1 : ℤ) else 0) := by
-    intro j
-    unfold st
-    by_cases h : ((j : ℤ) - t - c ∈ L) <;> cases b <;> simp [h]
-  push_cast
-  simp only [key]
-  cases b
-  · simpa using hc
-  · simp only [if_true, Finset.sum_sub_distrib, hc]
-    simp
-
 open OMA.S_oeis_a267802 in
 lemma cell_zero (rule : ℕ) : cell rule 0 = st false [0] := by
   funext i
@@ -142,28 +80,7 @@ open OMA.S_oeis_a267802 in
 lemma cell_succ (rule t : ℕ) : cell rule (t + 1) = stp rule (cell rule t) := rfl
 
 open OMA.S_oeis_a267802 in
-lemma on_of_state (rule t : ℕ) (b : Bool) (c : ℤ) (L : List ℤ)
-    (hs : cell rule t = fun i => st b L (i - c)) (hnd : L.Nodup)
-    (hbox : ∀ p ∈ L, -(t : ℤ) ≤ p + c ∧ p + c ≤ t) :
-    (onCount rule t : ℤ) = if b then (2 * (t : ℤ) + 1) - (L.length : ℤ) else (L.length : ℤ) := by
-  unfold onCount
-  rw [hs]
-  exact count_st t b c L hnd hbox
-
 open OMA.S_oeis_a267802 in
-lemma on_of_state0 (rule t : ℕ) (b : Bool) (L : List ℤ)
-    (hs : cell rule t = st b L) (hnd : L.Nodup)
-    (hbox : ∀ p ∈ L, -(t : ℤ) ≤ p ∧ p ≤ t) :
-    (onCount rule t : ℤ) = if b then (2 * (t : ℤ) + 1) - (L.length : ℤ) else (L.length : ℤ) := by
-  refine on_of_state rule t b 0 L ?_ hnd ?_
-  · rw [hs]
-    funext i
-    simp
-  · intro p hp
-    have := hbox p hp
-    omega
-
-
 open OMA.S_oeis_a267802 in
 lemma step0 : stp 213 (st false [0]) = st true [-1] :=
   step_st 213 (-1) (0) false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
@@ -281,7 +198,6 @@ lemma geom (B : ℤ) (n : ℕ) :
       ∑ j ∈ Finset.range (2 * n + 1), B ^ j :=
     Finset.sum_range_reflect (fun j => B ^ j) (2 * n + 1)
   rw [h, geom_sum_mul]
-
 
 open OMA.S_oeis_a267802 in
 lemma aC (n : ℕ) (h : 2 ≤ n) : 1 * a n = 2 ^ (2 * n + 1) - 13 := by

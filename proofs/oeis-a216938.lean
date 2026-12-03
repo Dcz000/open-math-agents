@@ -235,18 +235,6 @@ theorem recurrence (n : ℕ) (hn : 8 < n) :
     show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega, if_true, if_false] at h
   linarith
 
-/-- Controls: the entry's data a(1..30). -/
-theorem controls : a 1 = 10 ∧ a 2 = 53 ∧ a 3 = 200 ∧ a 4 = 606 ∧ a 5 = 1572 ∧ a 6 = 3630 ∧
-    a 7 = 7656 ∧ a 8 = 15015 ∧ a 9 = 27742 ∧ a 10 = 48763 ∧ a 11 = 82160 ∧ a 12 = 133484 ∧
-    a 13 = 210120 ∧ a 14 = 321708 ∧ a 15 = 480624 ∧ a 16 = 702525 ∧ a 17 = 1006962 ∧
-    a 18 = 1418065 ∧ a 19 = 1965304 ∧ a 20 = 2684330 ∧ a 21 = 3617900 ∧ a 22 = 4816890 ∧
-    a 23 = 6341400 ∧ a 24 = 8261955 ∧ a 25 = 10660806 ∧ a 26 = 13633335 ∧ a 27 = 17289568 ∧
-    a 28 = 21755800 ∧ a 29 = 27176336 ∧ a 30 = 33715352 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-  · rw [a_conv]
-    decide +kernel
-
 /-- Both of Barker's conjectures. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =

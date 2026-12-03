@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a285662
 namespace MorphLib
-
 /-- Splitting a prefix of the image of a word. -/
 theorem split_take (tau : ℕ → List ℕ) : ∀ (u : List ℕ) (k : ℕ), k < (u.flatMap tau).length →
     ∃ j, j < u.length ∧ ∃ p y rest, tau (u.getD j 0) = p ++ y :: rest ∧
@@ -24,13 +23,6 @@ theorem split_take (tau : ℕ → List ℕ) : ∀ (u : List ℕ) (k : ℕ), k < 
         simp [List.flatMap_cons]
       · rw [List.flatMap_cons, List.getD_eq_getElem?_getD, List.getElem?_append_right hx,
           ← List.getD_eq_getElem?_getD, h3]
-
-theorem split_cases (l p rest : List ℕ) (y : ℕ) (h : l = p ++ y :: rest) :
-    ∃ i, i < l.length ∧ p = l.take i ∧ y = l.getD i 0 := by
-  subst h
-  refine ⟨p.length, by simp, by simp, by simp⟩
-
-
 /-- Hypotheses on a growing iteration `I (k+1) = (I k).flatMap tau` from the letter `s`. -/
 structure Hyp (tau : ℕ → List ℕ) (I : ℕ → List ℕ) (s : ℕ) : Prop where
   I0 : I 0 = [s]
@@ -39,10 +31,8 @@ structure Hyp (tau : ℕ → List ℕ) (I : ℕ → List ℕ) (s : ℕ) : Prop w
   head : ∃ t, tau s = s :: t ∧ t ≠ []
   lt : ∀ x ≤ 1, ∀ y ∈ tau x, y ≤ 1
   s1 : s ≤ 1
-
 section Word
 variable {tau : ℕ → List ℕ} {I : ℕ → List ℕ} {s : ℕ}
-
 theorem len_flatMap (h : Hyp tau I s) (u : List ℕ) : u.length ≤ (u.flatMap tau).length := by
   induction u with
   | nil => simp
@@ -50,7 +40,6 @@ theorem len_flatMap (h : Hyp tau I s) (u : List ℕ) : u.length ≤ (u.flatMap t
     rw [List.flatMap_cons, List.length_append, List.length_cons]
     have := h.ne x
     omega
-
 theorem I_step (h : Hyp tau I s) (k : ℕ) : ∃ t, I (k + 1) = I k ++ t := by
   induction k with
   | zero =>
@@ -59,7 +48,6 @@ theorem I_step (h : Hyp tau I s) (k : ℕ) : ∃ t, I (k + 1) = I k ++ t := by
   | succ k ih =>
     obtain ⟨t, ht⟩ := ih
     exact ⟨t.flatMap tau, by rw [h.Isucc (k + 1), ht, List.flatMap_append, ← h.Isucc, ht]⟩
-
 theorem I_mono (h : Hyp tau I s) {j k : ℕ} (hjk : j ≤ k) : ∃ t, I k = I j ++ t := by
   induction k, hjk using Nat.le_induction with
   | base => exact ⟨[], by simp⟩
@@ -67,11 +55,9 @@ theorem I_mono (h : Hyp tau I s) {j k : ℕ} (hjk : j ≤ k) : ∃ t, I k = I j 
     obtain ⟨t, ht⟩ := ih
     obtain ⟨t', ht'⟩ := I_step h k
     exact ⟨t ++ t', by rw [ht', ht, List.append_assoc]⟩
-
 theorem I_head (h : Hyp tau I s) (k : ℕ) : (I k).getD 0 0 = s := by
   obtain ⟨t, ht⟩ := I_mono h (Nat.zero_le k)
   rw [ht, h.I0]; simp
-
 theorem len_I (h : Hyp tau I s) (k : ℕ) : k + 1 ≤ (I k).length := by
   induction k with
   | zero => simp [h.I0]
@@ -88,7 +74,6 @@ theorem len_I (h : Hyp tau I s) (k : ℕ) : k + 1 ≤ (I k).length := by
       | cons _ _ => simp
     simp only [List.length_cons] at ih ⊢
     omega
-
 theorem letters_I (h : Hyp tau I s) (k : ℕ) : ∀ y ∈ I k, y ≤ 1 := by
   induction k with
   | zero => intro y hy; rw [h.I0] at hy; simp at hy; rw [hy]; exact h.s1
@@ -97,10 +82,8 @@ theorem letters_I (h : Hyp tau I s) (k : ℕ) : ∀ y ∈ I k, y ≤ 1 := by
     rw [h.Isucc, List.mem_flatMap] at hy
     obtain ⟨x, hx, hy⟩ := hy
     exact h.lt x (ih x hx) y hy
-
 /-- The letter at 0-based position `j` of the limit word. -/
 def X (I : ℕ → List ℕ) (j : ℕ) : ℕ := (I (j + 1)).getD j 0
-
 theorem X_eq (h : Hyp tau I s) (K j : ℕ) (hj : j < (I K).length) : X I j = (I K).getD j 0 := by
   unfold X
   rcases le_total (j + 1) K with hk | hk
@@ -109,23 +92,16 @@ theorem X_eq (h : Hyp tau I s) (K j : ℕ) (hj : j < (I K).length) : X I j = (I 
     rw [ht, List.getD_append _ _ _ _ (by omega)]
   · obtain ⟨t, ht⟩ := I_mono h hk
     rw [ht, List.getD_append _ _ _ _ hj]
-
 theorem X_le (h : Hyp tau I s) (j : ℕ) : X I j ≤ 1 := by
   rw [X_eq h (j + 1) j (by have := len_I h (j + 1); omega)]
   have hj : j < (I (j + 1)).length := by have := len_I h (j + 1); omega
   rw [List.getD_eq_getElem _ _ hj]
   exact letters_I h _ _ (List.getElem_mem hj)
-
-theorem X_zero (h : Hyp tau I s) : X I 0 = s := I_head h 1
-
 /-- The prefix of length `k` of the limit word. -/
 def pre (I : ℕ → List ℕ) (k : ℕ) : List ℕ := (List.range k).map (X I)
-
 theorem pre_succ (k : ℕ) : pre I (k + 1) = pre I k ++ [X I k] := by
   simp [pre, List.range_succ]
-
 theorem pre_length (k : ℕ) : (pre I k).length = k := by simp [pre]
-
 theorem pre_eq (h : Hyp tau I s) (K k : ℕ) (hk : k ≤ (I K).length) : pre I k = (I K).take k := by
   apply List.ext_getElem
   · simp [pre]; omega
@@ -133,13 +109,11 @@ theorem pre_eq (h : Hyp tau I s) (K k : ℕ) (hk : k ≤ (I K).length) : pre I k
     simp only [pre, List.getElem_map, List.getElem_range, List.getElem_take]
     simp only [pre_length] at h1
     rw [X_eq h K i (by omega), List.getD_eq_getElem]
-
 theorem letters_pre (h : Hyp tau I s) (k : ℕ) : ∀ y ∈ pre I k, y ≤ 1 := by
   intro y hy
   simp only [pre, List.mem_map] at hy
   obtain ⟨j, _, rfl⟩ := hy
   exact X_le h j
-
 /-- Every nonempty prefix is the image of a shorter prefix followed by a proper prefix of the
 image of the next letter. -/
 theorem decomp (h : Hyp tau I s) (k : ℕ) (hk : 1 ≤ k) :
@@ -188,21 +162,13 @@ theorem decomp (h : Hyp tau I s) (k : ℕ) (hk : 1 ≤ k) :
       rw [e0, List.length_cons] at hl
       omega
     omega
-
 end Word
-
-
 section Disc
 variable {tau : ℕ → List ℕ} {I : ℕ → List ℕ} {s : ℕ}
-
 /-- Discrepancy of a word: `r` times the number of letters `b`, minus the length. -/
 noncomputable def E (r : ℝ) (b : ℕ) (u : List ℕ) : ℝ := r * (u.count b : ℝ) - u.length
-
 theorem E_append (r : ℝ) (b : ℕ) (u v : List ℕ) : E r b (u ++ v) = E r b u + E r b v := by
   simp only [E, List.count_append, List.length_append, Nat.cast_add]; ring
-
-theorem E_nil (r : ℝ) (b : ℕ) : E r b [] = 0 := by simp [E]
-
 theorem E_flatMap (r μ : ℝ) (b : ℕ) (h0 : E r b (tau 0) = μ * E r b [0])
     (h1 : E r b (tau 1) = μ * E r b [1]) (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
     E r b (u.flatMap tau) = μ * E r b u := by
@@ -215,18 +181,15 @@ theorem E_flatMap (r μ : ℝ) (b : ℕ) (h0 : E r b (tau 0) = μ * E r b [0])
     rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hx with rfl | rfl
     · rw [h0]; ring
     · rw [h1]; ring
-
 theorem abs_E_le (r : ℝ) (hr : 0 ≤ r) (b : ℕ) (u : List ℕ) : |E r b u| ≤ (r + 1) * u.length := by
   have hc : (u.count b : ℝ) ≤ u.length := by exact_mod_cast List.count_le_length
   have hc0 : (0 : ℝ) ≤ u.count b := by positivity
   rw [abs_le, E]; constructor <;> nlinarith
-
 /-- The discrepancy recursion along `decomp`. -/
 theorem E_decomp (h : Hyp tau I s) (r μ : ℝ) (b : ℕ) (h0 : E r b (tau 0) = μ * E r b [0])
     (h1 : E r b (tau 1) = μ * E r b [1]) (j : ℕ) (p : List ℕ) :
     E r b ((pre I j).flatMap tau ++ p) = μ * E r b (pre I j) + E r b p := by
   rw [E_append, E_flatMap r μ b h0 h1 _ (letters_pre h j)]
-
 theorem len_flatMap_ge (L : ℕ) (hL : ∀ x ≤ 1, L ≤ (tau x).length) :
     ∀ u : List ℕ, (∀ y ∈ u, y ≤ 1) → L * u.length ≤ (u.flatMap tau).length := by
   intro u
@@ -238,7 +201,6 @@ theorem len_flatMap_ge (L : ℕ) (hL : ∀ x ≤ 1, L ≤ (tau x).length) :
     have := hL x (hlp x (by simp))
     have := ih (fun y hy => hlp y (by simp [hy]))
     omega
-
 /-- Bootstrap: a linear bound improves by the factor `|μ| / L`. -/
 theorem boot_step (h : Hyp tau I s) (r μ : ℝ) (hr : 0 ≤ r) (b : ℕ)
     (h0 : E r b (tau 0) = μ * E r b [0]) (h1 : E r b (tau 1) = μ * E r b [1])
@@ -273,7 +235,6 @@ theorem boot_step (h : Hyp tau I s) (r μ : ℝ) (hr : 0 ≤ r) (b : ℕ)
           _ ≤ (r + 1) * M := by gcongr
     _ = (|μ| * A / L) * (L * j) + (|μ| * B + (r + 1) * M) := by field_simp; ring
     _ ≤ (|μ| * A / L) * k + (|μ| * B + (r + 1) * M) := by gcongr
-
 /-- If `|μ| < L`, the discrepancy is `o(k)`. -/
 theorem small_o (h : Hyp tau I s) (r μ : ℝ) (hr : 0 ≤ r) (b : ℕ)
     (h0 : E r b (tau 0) = μ * E r b [0]) (h1 : E r b (tau 1) = μ * E r b [1])
@@ -302,34 +263,12 @@ theorem small_o (h : Hyp tau I s) (r μ : ℝ) (hr : 0 ≤ r) (b : ℕ)
   have : ρ ^ n * (r + 1) ≤ ε := by
     rw [lt_div_iff₀ (by positivity)] at hn; linarith
   gcongr
-
-/-- Interval invariant: a bound depending on the next letter, stable under one step. -/
-theorem invariant (h : Hyp tau I s) (r μ : ℝ) (b : ℕ)
-    (h0 : E r b (tau 0) = μ * E r b [0]) (h1 : E r b (tau 1) = μ * E r b [1])
-    (Bd : ℝ → ℕ → Prop) (hs : Bd 0 s)
-    (hstep : ∀ x ≤ 1, ∀ i < (tau x).length, ∀ e, Bd e x →
-      Bd (μ * e + E r b ((tau x).take i)) ((tau x).getD i 0)) :
-    ∀ k, Bd (E r b (pre I k)) (X I k) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · rw [X_zero h]; simpa [pre, E] using hs
-    obtain ⟨j, hj, p, y, rest, ht, hp, hy⟩ := decomp h k hk
-    obtain ⟨i, hi, hpi, hyi⟩ := split_cases _ _ _ _ ht
-    rw [hp, E_decomp h r μ b h0 h1, hy, hyi, hpi]
-    exact hstep _ (X_le h j) i hi _ (ih j hj)
-
 end Disc
-
 section Pos
 variable {tau : ℕ → List ℕ} {I : ℕ → List ℕ} {s : ℕ}
-
 /-- The statement's 1-based letters. -/
 def W (I : ℕ → List ℕ) (i : ℕ) : ℕ := (I i).getD (i - 1) 0
-
 theorem W_succ (j : ℕ) : W I (j + 1) = X I j := rfl
-
 theorem count_pre (b : ℕ) (q : ℕ) :
     Nat.count (fun i => 1 ≤ i ∧ W I i = b) (q + 1) = (pre I q).count b := by
   induction q with
@@ -337,7 +276,6 @@ theorem count_pre (b : ℕ) (q : ℕ) :
   | succ q ih =>
     rw [Nat.count_succ, ih, pre_succ, List.count_append, List.count_singleton, W_succ]
     by_cases hq : X I q = b <;> simp [hq]
-
 /-- Linear growth of the count makes the positions an infinite set. -/
 theorem infinite_of_growth (r : ℝ) (b : ℕ) (c B : ℝ) (hc : 0 < c)
     (hg : ∀ k, c * k - B ≤ r * (pre I k).count b) :
@@ -366,7 +304,6 @@ theorem infinite_of_growth (r : ℝ) (b : ℕ) (c B : ℝ) (hc : 0 < c)
       _ ≤ |r| * (m + 1) := by gcongr
   rw [div_lt_iff₀ hc] at hk
   linarith
-
 /-- The n-th position (n ≥ 1) of the letter `b`, as the statements define it. -/
 theorem pos_facts (b : ℕ) (hinf : (Set.ofPred (fun i => 1 ≤ i ∧ W I i = b)).Infinite) (n : ℕ)
     (hn : 1 ≤ n) :
@@ -378,7 +315,6 @@ theorem pos_facts (b : ℕ) (hinf : (Set.ofPred (fun i => 1 ≤ i ∧ W I i = b)
   refine ⟨Q - 1, by omega, ?_, ?_⟩
   · rw [← W_succ, Nat.sub_add_cancel hQ.1]; exact hQ.2
   · rw [← count_pre, Nat.sub_add_cancel hQ.1, hc]
-
 /-- `n r - a(n)` is the discrepancy before the n-th letter `b`, plus `r - 1`. -/
 theorem key_identity (r : ℝ) (b : ℕ) (hinf : (Set.ofPred (fun i => 1 ≤ i ∧ W I i = b)).Infinite)
     (n : ℕ) (hn : 1 ≤ n) :
@@ -389,7 +325,6 @@ theorem key_identity (r : ℝ) (b : ℕ) (hinf : (Set.ofPred (fun i => 1 ≤ i �
   rw [hq, E, hc, pre_length]
   have : ((n - 1 : ℕ) : ℝ) = n - 1 := by rw [Nat.cast_sub hn]; simp
   rw [this]; push_cast; ring
-
 /-- Type 1 conclusion: positions grow like `n r`. -/
 theorem tendsto_of_small_o (r : ℝ) (hr : 0 < r) (b : ℕ)
     (ho : ∀ ε > 0, ∃ B, ∀ k, |E r b (pre I k)| ≤ ε * k + B) :
@@ -444,59 +379,12 @@ theorem tendsto_of_small_o (r : ℝ) (hr : 0 < r) (b : ℕ)
     simp only [K]; ring
   have := mul_pos hδ hnr
   linarith
-
 end Pos
-
-section Extra
-variable {tau : ℕ → List ℕ} {I : ℕ → List ℕ} {s : ℕ}
-
-theorem affine (μ e lo hi c lo' hi' : ℝ) (he : lo ≤ e ∧ e ≤ hi) (h1 : lo' ≤ μ * lo + c)
-    (h2 : μ * lo + c ≤ hi') (h3 : lo' ≤ μ * hi + c) (h4 : μ * hi + c ≤ hi') :
-    lo' ≤ μ * e + c ∧ μ * e + c ≤ hi' := by
-  rcases le_total 0 μ with hμ | hμ
-  · have := mul_le_mul_of_nonneg_left he.1 hμ
-    have := mul_le_mul_of_nonneg_left he.2 hμ
-    constructor <;> linarith
-  · have := mul_le_mul_of_nonpos_left he.1 hμ
-    have := mul_le_mul_of_nonpos_left he.2 hμ
-    constructor <;> linarith
-
-theorem W_pow2 {tau2 : ℕ → List ℕ} {I2 : ℕ → List ℕ} (h : Hyp tau I s) (h2 : Hyp tau2 I2 s)
-    (hI : ∀ k, I2 k = I (2 * k)) : W I2 = W I := by
-  funext i
-  rcases i with _ | j
-  · simp [W, h.I0, h2.I0]
-  · show X I2 j = X I j
-    have e := X_eq h (2 * (j + 1)) j (by have := len_I h (2 * (j + 1)); omega)
-    unfold X at e ⊢
-    rw [hI, e]
-
-theorem nth_eq (h : Hyp tau I s) (b K Q n : ℕ) (hQ1 : 1 ≤ Q) (hQ : Q ≤ (I K).length)
-    (hb : (I K).getD (Q - 1) 0 = b) (hc : ((I K).take (Q - 1)).count b = n - 1) :
-    Nat.nth (fun i => 1 ≤ i ∧ W I i = b) (n - 1) = Q := by
-  have hP : 1 ≤ Q ∧ W I Q = b := by
-    refine ⟨hQ1, ?_⟩
-    obtain ⟨q, rfl⟩ : ∃ q, Q = q + 1 := ⟨Q - 1, by omega⟩
-    rw [W_succ, X_eq h K q (by omega)]
-    simpa using hb
-  have hcnt : Nat.count (fun i => 1 ≤ i ∧ W I i = b) Q = n - 1 := by
-    obtain ⟨q, rfl⟩ : ∃ q, Q = q + 1 := ⟨Q - 1, by omega⟩
-    rw [count_pre, pre_eq h K q (by omega)]
-    simpa using hc
-  rw [← hcnt]
-  exact Nat.nth_count hP
-
-end Extra
-
 end MorphLib
-
 namespace OMA.S_oeis_a285662
-
 open Filter Topology
-
 abbrev tau : ℕ → List ℕ := σ
 abbrev I : ℕ → List ℕ := iter
-
 theorem hyp : MorphLib.Hyp tau I 1 where
   I0 := rfl
   Isucc k := by
@@ -510,48 +398,36 @@ theorem hyp : MorphLib.Hyp tau I 1 where
     · simp [σ] at hy; omega
     · omega
   s1 := by norm_num
-
-
 theorem q5_1_lo : (11180339887 / 5000000000 : ℝ) < Real.sqrt 5 := by
   rw [Real.lt_sqrt (by norm_num)]; norm_num
 theorem q5_1_hi : Real.sqrt 5 < (894427191 / 400000000 : ℝ) := by
   rw [Real.sqrt_lt' (by norm_num)]; norm_num
-
 theorem hs : Real.sqrt 5 * Real.sqrt 5 = 5 := Real.mul_self_sqrt (by norm_num)
-
 noncomputable def r : ℝ := ((3 / 2 : ℝ) + (1 / 2 : ℝ) * Real.sqrt 5)
 noncomputable def μ : ℝ := ((1 : ℝ) + (-1 : ℝ) * Real.sqrt 5)
-
 theorem hr : 0 < r := by unfold r; linarith [q5_1_lo, q5_1_hi]
-
 theorem h0 : MorphLib.E r 0 (tau 0) = μ * MorphLib.E r 0 [0] := by
   unfold MorphLib.E r μ
   rw [show (tau 0).count 0 = 0 from rfl, show (tau 0).length = 2 from rfl,
     show ([0] : List ℕ).count 0 = 1 from rfl, show ([0] : List ℕ).length = 1 from rfl]
   push_cast; linear_combination (1 / 2 : ℝ) * hs
-
 theorem h1 : MorphLib.E r 0 (tau 1) = μ * MorphLib.E r 0 [1] := by
   unfold MorphLib.E r μ
   rw [show (tau 1).count 0 = 2 from rfl, show (tau 1).length = 4 from rfl,
     show ([1] : List ℕ).count 0 = 0 from rfl, show ([1] : List ℕ).length = 1 from rfl]
   push_cast; linear_combination (0 : ℝ) * hs
-
 theorem hL : ∀ x ≤ 1, 2 ≤ (tau x).length := by
   intro x hx; rcases x with _ | _ | x <;> simp [tau, σ]
-
 theorem hM : ∀ x ≤ 1, (tau x).length ≤ 4 := by
   intro x hx; rcases x with _ | _ | x <;> simp [tau, σ]
-
 theorem hμ : |μ| < (2 : ℕ) := by
   unfold μ; rw [abs_lt]; push_cast; constructor <;> linarith [q5_1_lo, q5_1_hi]
-
 theorem hinf : (Set.ofPred (fun i => 1 ≤ i ∧ MorphLib.W I i = 0)).Infinite := by
   obtain ⟨Bd, hB⟩ := MorphLib.small_o hyp r μ hr.le 0 h0 h1 2 4 (by norm_num) hL hM hμ (1 / 2) (by norm_num)
   refine MorphLib.infinite_of_growth (I := I) r 0 (1 / 2) Bd (by norm_num) (fun k => ?_)
   have := hB k
   rw [abs_le, MorphLib.E, MorphLib.pre_length] at this
   linarith [this.1]
-
 theorem bridge (J : ℕ → List ℕ) (b : ℕ)
     (hJ : (Set.ofPred (fun i => 1 ≤ i ∧ MorphLib.W J i = b)).Infinite) (k : ℕ) :
     Nat.nth (fun i => MorphLib.X J i = b) k + 1 = Nat.nth (fun i => 1 ≤ i ∧ MorphLib.W J i = b) k := by
@@ -563,24 +439,18 @@ theorem bridge (J : ℕ → List ℕ) (b : ℕ)
   have hf : (fun i => 1 ≤ i + 1 ∧ MorphLib.W J (i + 1) = b) = (fun i => MorphLib.X J i = b) := by
     funext i; simp only [MorphLib.W_succ]; simp
   rw [hf] at e; exact e
-
 theorem a_eq (n : ℕ) : a n = Nat.nth (fun i => 1 ≤ i ∧ MorphLib.W I i = 0) (n - 1) := by
   show Nat.nth (fun i => MorphLib.X I i = 0) (n - 1) + 1 = _
   exact bridge I 0 hinf (n - 1)
-
 theorem limit : Filter.Tendsto (fun n : ℕ => (a n : ℝ) / n) Filter.atTop (nhds r) := by
   have := MorphLib.tendsto_of_small_o (I := I) r hr 0
     (fun ε hε => MorphLib.small_o hyp r μ hr.le 0 h0 h1 2 4 (by norm_num) hL hM hμ ε hε)
   simpa only [a_eq] using this
-
 theorem claim_eq : (3 + Real.sqrt 5) / 2 = r := by
   unfold r; ring
-
 theorem conjecture : type_of% @main := by
   show Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 ((3 + Real.sqrt 5) / 2))
   rw [claim_eq]; exact limit
-
 end OMA.S_oeis_a285662
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a285662.main :=
   OMA.S_oeis_a285662.conjecture

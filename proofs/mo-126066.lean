@@ -1,118 +1,83 @@
 import OMAStatements.S_mo_126066
 import Mathlib
 
-open OMA.S_mo_126066 (point inside within dominance)
+-- The rectangular witness 68+55i is from the first merged proof.
+-- This proof tests ordinary integer norms throughout its interior.
+open OMA.S_mo_126066
 
-private theorem prime_of_norm_prime (p : GaussianInt) (hp : p.norm.natAbs.Prime) :
-    Prime p := by
+private theorem prime_of_prime_norm {z : GaussianInt} (hp : z.norm.natAbs.Prime) : Prime z := by
   apply irreducible_iff_prime.mp
   refine ⟨fun hu => hp.ne_one (Zsqrtd.norm_eq_one_iff.mpr hu), ?_⟩
-  intro a b hab
-  have h : (a.norm.natAbs * b.norm.natAbs).Prime := by
-    rwa [← Int.natAbs_mul, ← Zsqrtd.norm_mul, ← hab]
-  rcases Nat.prime_mul_iff.mp h with ⟨_, hb⟩ | ⟨_, ha⟩
-  · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp hb)
-  · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp ha)
+  intro a b h
+  rw [h, Zsqrtd.norm_mul, Int.natAbs_mul, Nat.prime_mul_iff] at hp
+  rcases hp with ⟨_,hb⟩ | ⟨_,ha⟩
+  exacts [Or.inr (Zsqrtd.norm_eq_one_iff.mp hb), Or.inl (Zsqrtd.norm_eq_one_iff.mp ha)]
 
-private theorem main :
-    ∃ z : GaussianInt, z.re ≠ 0 ∧ z.im ≠ 0 ∧ Prime z ∧
-      (∀ w : ℝ × ℝ, w ∈ dominance z ↔
-        (2 * (z.re : ℝ) - w.1, w.2) ∈ dominance z) ∧
-      (∀ w : ℝ × ℝ, w ∈ dominance z ↔
-        (w.1, 2 * (z.im : ℝ) - w.2) ∈ dominance z) := by
-  let z : GaussianInt := ⟨68, 55⟩
-  have pL : Prime (⟨64, 55⟩ : GaussianInt) := by
-    apply prime_of_norm_prime
-    change Nat.Prime 7121
-    norm_num
-  have pR : Prime (⟨72, 55⟩ : GaussianInt) := by
-    apply prime_of_norm_prime
-    change Nat.Prime 8209
-    norm_num
-  have pB : Prime (⟨68, 53⟩ : GaussianInt) := by
-    apply prime_of_norm_prime
-    change Nat.Prime 7433
-    norm_num
-  have pT : Prime (⟨68, 57⟩ : GaussianInt) := by
-    apply prime_of_norm_prime
-    change Nat.Prime 7873
-    norm_num
-  let coord (i : Fin 7) (j : Fin 3) : GaussianInt := ⟨65 + i.val, 54 + j.val⟩
-  let factors : Fin 7 → Fin 3 → GaussianInt × GaussianInt :=
-    ![![(⟨6, 1⟩, ⟨12, 7⟩), (⟨1, 1⟩, ⟨60, -5⟩), (⟨4, -1⟩, ⟨12, 17⟩)],
-      ![(⟨1, 1⟩, ⟨60, -6⟩), (⟨6, 5⟩, ⟨11, 0⟩), (⟨1, 1⟩, ⟨61, -5⟩)],
-      ![(⟨2, -1⟩, ⟨16, 35⟩), (⟨1, 1⟩, ⟨61, -6⟩), (⟨2, 1⟩, ⟨38, 9⟩)],
-      ![(⟨1, 1⟩, ⟨61, -7⟩), (1, z), (⟨1, 1⟩, ⟨62, -6⟩)],
-      ![(⟨3, 0⟩, ⟨23, 18⟩), (⟨1, 1⟩, ⟨62, -7⟩), (⟨7, -2⟩, ⟨7, 10⟩)],
-      ![(⟨1, 1⟩, ⟨62, -8⟩), (⟨2, 1⟩, ⟨39, 8⟩), (⟨1, 1⟩, ⟨63, -7⟩)],
-      ![(⟨8, 3⟩, ⟨10, 3⟩), (⟨1, 1⟩, ⟨63, -8⟩), (⟨3, 2⟩, ⟨25, 2⟩)]]
-  have certificate : ∀ i j, coord i j = z ∨
-      (factors i j).1 * (factors i j).2 = coord i j ∧
-      (factors i j).1.norm.natAbs ≠ 1 ∧ (factors i j).2.norm.natAbs ≠ 1 := by
-    decide +revert
-  have hbox (w : ℝ × ℝ) : w ∈ dominance z ↔ within 64 72 53 57 w := by
+/-- A Gaussian prime divides a rational prime, so its norm is that prime or its square. -/
+private theorem norm_of_prime {z : GaussianInt} (hz : Prime z) :
+    ∃ p : ℕ, p.Prime ∧ (z.norm.natAbs = p ∨ z.norm.natAbs = p^2) := by
+  have above (n : ℕ) : n ≠ 0 → z ∣ (n : GaussianInt) → ∃ p : ℕ, p.Prime ∧ z ∣ (p : GaussianInt) := by
+    induction n using Nat.recOnMul with
+    | zero => simp
+    | one => simp [hz.not_dvd_one]
+    | prime p hp => exact fun _ h => ⟨p,hp,h⟩
+    | mul a b ia ib =>
+      intro hn h
+      rw [Nat.cast_mul] at h
+      rcases hz.dvd_or_dvd h with ha | hb
+      exacts [ia (left_ne_zero_of_mul hn) ha, ib (right_ne_zero_of_mul hn) hb]
+  have castNorm : (z.norm.natAbs : GaussianInt) = z * star z := by
+    rw [← Zsqrtd.norm_eq_mul_conj, ← Int.cast_natCast, Int.natAbs_of_nonneg (GaussianInt.norm_nonneg _)]
+  have nz : z.norm.natAbs ≠ 0 := by simpa [GaussianInt.norm_eq_zero] using hz.ne_zero
+  obtain ⟨p,hp,w,hw⟩ := above _ nz (castNorm ▸ dvd_mul_right _ _)
+  have hd : z.norm.natAbs ∣ p^2 := by
+    refine ⟨w.norm.natAbs,?_⟩
+    simpa only [Zsqrtd.norm_natCast, Int.natAbs_mul, Int.natAbs_natCast, Zsqrtd.norm_mul, pow_two]
+      using congrArg (fun v : GaussianInt => v.norm.natAbs) hw
+  obtain ⟨k,hk,he⟩ := (Nat.dvd_prime_pow hp).mp hd
+  refine ⟨p,hp,?_⟩
+  interval_cases k
+  · exact False.elim (hz.not_isUnit (Zsqrtd.norm_eq_one_iff.mp (by simpa using he)))
+  · exact Or.inl (by simpa using he)
+  · exact Or.inr he
+
+theorem OMA.solution : type_of% @OMA.S_mo_126066.main := by
+  let z : GaussianInt := ⟨68,55⟩
+  let guards : List GaussianInt := [⟨64,55⟩,⟨72,55⟩,⟨68,53⟩,⟨68,57⟩,z]
+  have check : ∀ q ∈ guards, q.norm.natAbs.Prime := by
+    simp only [guards, List.forall_mem_cons, z]
+    norm_num [Zsqrtd.norm]
+  have primeGuard (q) (h : q∈guards) := prime_of_prime_norm (check q h)
+  have box (w : ℝ × ℝ) : w ∈ dominance z ↔ within 64 72 53 57 w := by
     constructor
-    · rintro ⟨l, r, b, t, hz, hw, havoid⟩
-      have hz' : l < (68 : ℝ) ∧ 68 < r ∧ b < 55 ∧ 55 < t := by
-        simpa [inside, point, z] using hz
-      rcases hz' with ⟨hl, hr, hb, ht⟩
-      have hL : 64 ≤ l := by
-        by_contra! h
-        apply havoid ⟨64, 55⟩ pL (by decide)
-        have hr' : (64 : ℝ) < r := by linarith
-        simpa [inside, point] using (show l < (64 : ℝ) ∧ 64 < r ∧ b < 55 ∧ 55 < t
-          from ⟨h, hr', hb, ht⟩)
-      have hR : r ≤ 72 := by
-        by_contra! h
-        apply havoid ⟨72, 55⟩ pR (by decide)
-        have hl' : l < (72 : ℝ) := by linarith
-        simpa [inside, point] using (show l < (72 : ℝ) ∧ 72 < r ∧ b < 55 ∧ 55 < t
-          from ⟨hl', h, hb, ht⟩)
-      have hB : 53 ≤ b := by
-        by_contra! h
-        apply havoid ⟨68, 53⟩ pB (by decide)
-        have ht' : (53 : ℝ) < t := by linarith
-        simpa [inside, point] using (show l < (68 : ℝ) ∧ 68 < r ∧ b < 53 ∧ 53 < t
-          from ⟨hl, hr, h, ht'⟩)
-      have hT : t ≤ 57 := by
-        by_contra! h
-        apply havoid ⟨68, 57⟩ pT (by decide)
-        have hb' : b < (57 : ℝ) := by linarith
-        simpa [inside, point] using (show l < (68 : ℝ) ∧ 68 < r ∧ b < 57 ∧ 57 < t
-          from ⟨hl, hr, hb', h⟩)
-      exact ⟨hL.trans hw.1, hw.2.1.trans hR, hB.trans hw.2.2.1, hw.2.2.2.trans hT⟩
+    · rintro ⟨l,r,b,t,hz,hw,avoid⟩
+      have stop (x y : ℤ) (h : (⟨x,y⟩ : GaussianInt) ∈ guards) (ne : (⟨x,y⟩ : GaussianInt) ≠ z) :
+          ¬ (l < (x:ℝ) ∧ (x:ℝ) < r ∧ b < (y:ℝ) ∧ (y:ℝ) < t) :=
+        avoid _ (primeGuard _ h) ne
+      have hL := stop 64 55 (by decide) (by decide)
+      have hR := stop 72 55 (by decide) (by decide)
+      have hB := stop 68 53 (by decide) (by decide)
+      have hT := stop 68 57 (by decide) (by decide)
+      norm_num [inside,point,within,z] at hz hw hL hR hB hT ⊢
+      grind
     · intro hw
-      refine ⟨64, 72, 53, 57, by norm_num [inside, point, z], hw, ?_⟩
-      intro p hp hne h
-      change (64 : ℝ) < (p.re : ℝ) ∧ (p.re : ℝ) < 72 ∧
-        53 < (p.im : ℝ) ∧ (p.im : ℝ) < 57 at h
-      have hx : (64 : ℤ) < p.re ∧ p.re < 72 :=
-        ⟨by exact_mod_cast h.1, by exact_mod_cast h.2.1⟩
-      have hy : (53 : ℤ) < p.im ∧ p.im < 57 :=
-        ⟨by exact_mod_cast h.2.2.1, by exact_mod_cast h.2.2.2⟩
-      let i : Fin 7 := ⟨(p.re - 65).toNat, by omega⟩
-      let j : Fin 3 := ⟨(p.im - 54).toNat, by omega⟩
-      have hc : coord i j = p := by
-        apply Zsqrtd.ext <;> dsimp [coord, i, j] <;> omega
-      rcases certificate i j with he | ⟨he, ha, hb⟩
-      · exact hne (hc.symm.trans he)
-      · rcases hp.irreducible.isUnit_or_isUnit (hc.symm.trans he.symm) with hu | hu
-        · exact ha (Zsqrtd.norm_eq_one_iff.mpr hu)
-        · exact hb (Zsqrtd.norm_eq_one_iff.mpr hu)
-  have pz : Prime z := by
-    apply prime_of_norm_prime
-    change Nat.Prime 7649
-    norm_num
-  refine ⟨z, by decide, by decide, pz, ?_, ?_⟩
-  · intro w
-    rw [hbox, hbox]
-    norm_num [z]
-    constructor <;> rintro ⟨h1, h2, h3, h4⟩ <;>
-      exact ⟨by dsimp at *; linarith, by dsimp at *; linarith, h3, h4⟩
-  · intro w
-    rw [hbox, hbox]
-    norm_num [z]
-    constructor <;> rintro ⟨h1, h2, h3, h4⟩ <;>
-      exact ⟨h1, h2, by dsimp at *; linarith, by dsimp at *; linarith⟩
-
-theorem OMA.solution : type_of% @OMA.S_mo_126066.main := main
+      refine ⟨64,72,53,57,by norm_num [inside,point,z], hw,?_⟩
+      intro q hp ne hi
+      change (64:ℝ) < q.re ∧ (q.re:ℝ) < 72 ∧ (53:ℝ) < q.im ∧ (q.im:ℝ) < 57 at hi
+      have bounds : (64:ℤ) < q.re ∧ q.re < 72 ∧ (53:ℤ) < q.im ∧ q.im < 57 := by exact_mod_cast hi
+      let i : Fin 7 := ⟨(q.re-65).toNat,by omega⟩
+      let j : Fin 3 := ⟨(q.im-54).toNat,by omega⟩
+      let coord (i : Fin 7) (j : Fin 3) : GaussianInt := ⟨65+i.val,54+j.val⟩
+      have eq : coord i j=q := by apply Zsqrtd.ext <;> dsimp [coord,i,j] <;> omega
+      have clear : ∀ i j, let N := (coord i j).norm.natAbs
+          (N.Prime ∨ Nat.sqrt N ^ 2 = N) → coord i j = z := by
+        intro a b
+        fin_cases a <;> fin_cases b <;> norm_num [coord,z,Zsqrtd.norm]
+      apply ne
+      rw [← eq] at hp ⊢
+      apply clear
+      obtain ⟨p,hp,e|e⟩ := norm_of_prime hp
+      · exact Or.inl (e ▸ hp)
+      · exact Or.inr (by simp only [e,pow_two,Nat.sqrt_eq])
+  refine ⟨z,by decide,by decide,primeGuard _ (by decide),?_,?_⟩ <;>
+    intro w <;> rw [box,box] <;> norm_num [within,z] <;> grind

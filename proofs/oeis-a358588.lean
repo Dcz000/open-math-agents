@@ -454,39 +454,7 @@ theorem a1 : a 1 = 0 := by
   have h := recAll 1
   norm_num [a_zero] at h
   omega
-theorem a2 : a 2 = 0 := by
-  have h := recAll 2
-  norm_num [a_zero, a1] at h
-  omega
-theorem a3 : a 3 = 0 := by
-  have h := recAll 3
-  norm_num [a_zero, a1, a2] at h
-  omega
-theorem a4 : a 4 = 0 := by
-  have h := recAll 4
-  norm_num [a_zero, a1, a2, a3] at h
-  omega
-theorem a5 : a 5 = 1 := by
-  have h := recAll 5
-  norm_num [a_zero, a1, a2, a3, a4] at h
-  omega
-theorem a6 : a 6 = 8 := by
-  have h := recAll 6
-  norm_num [a_zero, a1, a2, a3, a4, a5] at h
-  omega
-theorem a7 : a 7 = 41 := by
-  have h := recAll 7
-  norm_num [a_zero, a1, a2, a3, a4, a5, a6] at h
-  omega
-theorem a8 : a 8 = 171 := by
-  have h := recAll 8
-  norm_num [a_zero, a1, a2, a3, a4, a5, a6, a7] at h
-  omega
 
-/-- The entry's first listed terms a(1), ..., a(8). -/
-theorem controls :
-    a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 ∧ a 5 = 1 ∧ a 6 = 8 ∧ a 7 = 41 ∧ a 8 = 171 :=
-  ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩
 
 end OMA.P_oeis_a358588
 

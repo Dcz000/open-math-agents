@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a074355
 
-namespace OMA.P_oeis_a074355
 
 open OMA.S_oeis_a074355 Polynomial
 
@@ -19,7 +18,6 @@ lemma a2 : a 2 = 0 := by simp [a, nu2]
 lemma a3 : a 3 = 3 := by simp [a, nu3, coeff_X]
 lemma a4 : a 4 = 15 := by simp [a, nu4, coeff_X]
 
-end OMA.P_oeis_a074355
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a074355.main) := by
   intro h
@@ -35,5 +33,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a074355.main) := by
   rw [PowerSeries.coeff_mul] at e
   simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow,
     PowerSeries.coeff_C, PowerSeries.coeff_X, PowerSeries.coeff_mk] at e
-  simp [Finset.Nat.antidiagonal_succ, OMA.P_oeis_a074355.a0, OMA.P_oeis_a074355.a1,
-    OMA.P_oeis_a074355.a2, OMA.P_oeis_a074355.a3, OMA.P_oeis_a074355.a4] at e
+  simp [Finset.Nat.antidiagonal_succ, a0, a1,
+    a2, a3, a4] at e

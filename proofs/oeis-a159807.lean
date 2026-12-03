@@ -52,19 +52,8 @@ lemma a_eq_b (n : ℕ) : a n = b n := by
   unfold a
   rw [H_eq]
   have hcop : IsCoprime (b n) ((11 : ℤ) ^ n) := by
-    apply IsCoprime.pow_right
-    rw [Int.isCoprime_iff_gcd_eq_one]
-    have hp : Nat.Prime 11 := by norm_num
-    rcases Int.gcd_dvd_right (b n) 11 with ⟨c, hc⟩
-    have hg : Int.gcd (b n) 11 ∣ 11 := by
-      exact_mod_cast Int.gcd_dvd_right (b n) 11
-    rcases (Nat.dvd_prime hp).mp hg with h | h
-    · exact h
-    · exfalso
-      apply not_dvd_b n
-      have := Int.gcd_dvd_left (b n) 11
-      rw [h] at this
-      exact_mod_cast this
+    have hp : Prime (11 : ℤ) := Int.prime_iff_natAbs_prime.mpr (by norm_num)
+    exact (hp.coprime_iff_not_dvd.mpr (not_dvd_b n)).symm.pow_right
   have h11 : (0 : ℤ) < 11 ^ n := by positivity
   have := Rat.num_div_eq_of_coprime h11 (Int.isCoprime_iff_gcd_eq_one.mp hcop)
   push_cast at this ⊢
@@ -105,15 +94,10 @@ lemma E_deriv : d⁄dX ℚ E = E * (3 - 242 * X) := by
   rw [E, derivative_subst g_hasSubst, derivative_exp, derivative_g]
 
 lemma E_const : constantCoeff E = 1 := by
-  have h1 : (exp ℚ - 1).subst g = E - (1 : ℚ⟦X⟧).subst g := by
-    rw [E, subst_sub g_hasSubst]
-  have h2 : (1 : ℚ⟦X⟧).subst g = 1 := by
-    rw [show (1 : ℚ⟦X⟧) = C (1 : ℚ) from (map_one C).symm, subst_C]
-    simp
-  have h3 : constantCoeff ((exp ℚ - 1).subst g) = 0 :=
-    constantCoeff_subst_eq_zero g_const _ (by simp [constantCoeff_exp])
-  rw [h1, h2, map_sub, map_one] at h3
-  linear_combination h3
+  rw [← coeff_zero_eq_constantCoeff_apply, E, coeff_subst' g_hasSubst, finsum_eq_single _ 0]
+  · simp
+  · intro d hd
+    simp [coeff_zero_eq_constantCoeff_apply, map_pow, g_const, zero_pow hd]
 
 /-- F(x) = Sum a(n) x^n / n!. -/
 noncomputable def F : ℚ⟦X⟧ := PowerSeries.mk fun n => (a n : ℚ) / (n.factorial : ℚ)

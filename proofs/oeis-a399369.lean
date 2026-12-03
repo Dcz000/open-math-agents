@@ -21,18 +21,7 @@ def weight : ℕ → ℕ
   | 0 => 1
   | p + 1 => weight p * (if p.Prime then p else 1)
 
-theorem weight_eq_prod (p : ℕ) :
-    weight p = ∏ q ∈ Finset.range p with q.Prime, q := by
-  simp only [Finset.prod_filter]
-  induction p with
-  | zero => simp [weight]
-  | succ p ih => rw [weight, Finset.prod_range_succ, ih]
 
-/-- Agreement with the standard primorial at the index immediately below p. -/
-theorem weight_eq_primorial {p : ℕ} (hp : 0 < p) : weight p = primorial (p - 1) := by
-  rw [weight_eq_prod, primorial, Nat.sub_add_cancel hp]
-
-/-- A276085 adds the primorial weight of every prime factor, with multiplicity. -/
 def primorialLog (n : ℕ) : ℕ := (n.primeFactorsList.map weight).sum
 
 /-- Test consecutive candidates, stopping at the first prime. -/
@@ -151,18 +140,6 @@ theorem derivative_mul (a b : ℕ) :
   rw [reorder.sum_eq, List.map_append, List.sum_append, L, R,
     List.sum_map_mul_left, List.sum_map_mul_left]
 
-/-- The prime values and Leibniz rule characterize the source sequence uniquely. -/
-theorem derivative_unique (f : ℕ → ℕ) (hzero : f 0 = 0) (hone : f 1 = 0)
-    (hprime : ∀ p, Nat.Prime p → f p = 1)
-    (hmul : ∀ a b, f (a*b) = a*f b + b*f a) : f = derivative := by
-  funext n
-  induction n using Nat.recOnMul with
-  | zero => simpa using hzero
-  | one => simpa using hone
-  | prime p hp => rw [hprime p hp, derivative_prime hp]
-  | mul a b ia ib => rw [hmul, derivative_mul, ia, ib, Nat.add_comm]
-
-/-- Differentiate a positive prime power using the product rule. -/
 theorem derivative_prime_pow_succ {p : ℕ} (hp : p.Prime) (e : ℕ) :
     derivative (p^(e+1)) = (e+1)*p^e := by
   induction e with

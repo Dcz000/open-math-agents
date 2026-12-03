@@ -284,60 +284,11 @@ theorem pow_dvd_of_digits_zero {B x p : ℕ} (hb : 2 ≤ B)
     rw [pow_succ', Nat.mul_assoc, ← hz']
     simpa [hz] using (Nat.mod_add_div x B).symm
 
-theorem noCarry_split {B s x : ℕ} (hb : 2 ≤ B) :
-    NoCarry B s x ↔ s%B+x%B < B ∧ NoCarry B (s/B) (x/B) := by
-  constructor
-  · intro h
-    exact ⟨by simpa only [Nat.getD_digits _ _ hb, pow_zero, Nat.div_one] using h 0, noCarry_tail hb h⟩
-  · rintro ⟨hd,ht⟩ (_|i)
-    · simpa only [Nat.getD_digits _ _ hb, pow_zero, Nat.div_one] using hd
-    · simpa only [digit_succ_div hb] using ht i
 
-theorem noCarry_saturated_digit {B s x : ℕ} (hb : 2 ≤ B) :
-    NoCarry B (B*s+(B-1)) x ↔ x%B=0 ∧ NoCarry B s (x/B) := by
-  have hd : B-1 < B := by omega
-  rw [noCarry_split hb, Nat.mul_add_mod, Nat.mod_eq_of_lt hd, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hd, Nat.add_zero]
-  have he : (B-1+x%B < B) ↔ x%B=0 := by omega
-  rw [he]
 
-theorem sat_mul_succ (B s p : ℕ) (hb : 2 ≤ B) :
-    B^(p+1)*(s+1)-1 = B*(B^p*(s+1)-1)+(B-1) := by
-  have hp : 0 < B^p*(s+1) := by positivity
-  have he : B^p*(s+1) = (B^p*(s+1)-1)+1 := by omega
-  calc
-    B^(p+1)*(s+1)-1 = B*(B^p*(s+1))-1 := by rw [pow_succ', Nat.mul_assoc]
-    _ = B*((B^p*(s+1)-1)+1)-1 := congrArg (fun k : ℕ => B*k-1) he
-    _ = _ := by rw [Nat.mul_add, Nat.mul_one]; omega
 
-theorem noCarry_saturated_iff {B : ℕ} (hb : 2 ≤ B) (p s y : ℕ) :
-    NoCarry B (B^p*(s+1)-1) y ↔ ∃ z, y=B^p*z ∧ NoCarry B s z := by
-  induction p generalizing y with
-  | zero => simp
-  | succ p ih =>
-    rw [sat_mul_succ B s p hb, noCarry_saturated_digit hb, ih]
-    constructor
-    · rintro ⟨h0,z,hz,hc⟩
-      refine ⟨z, ?_, hc⟩
-      rw [pow_succ', Nat.mul_assoc, ← hz]
-      simpa [h0] using (Nat.mod_add_div y B).symm
-    · rintro ⟨z,rfl,hc⟩
-      rw [pow_succ', Nat.mul_assoc]
-      simpa [Nat.mul_div_cancel_left _ (by omega : 0 < B)] using (show ∃ w, B^p*z = B^p*w ∧ NoCarry B s w from ⟨z,rfl,hc⟩)
 
-theorem pow_dvd_of_noCarry_saturated {B p s y : ℕ} (hb : 2 ≤ B)
-    (hy : NoCarry B (B^p*(s+1)-1) y) : B^p ∣ y := by
-  obtain ⟨z,hz,_⟩ := (noCarry_saturated_iff hb p s y).mp hy
-  exact ⟨z,hz⟩
 
-theorem noCarry_saturated_mul {B : ℕ} (hb : 2 ≤ B) (p s z : ℕ) :
-    NoCarry B (B^p*(s+1)-1) (B^p*z) ↔ NoCarry B s z := by
-  rw [noCarry_saturated_iff hb]
-  constructor
-  · rintro ⟨w,hw,hc⟩
-    have : z = w := Nat.eq_of_mul_eq_mul_left (by positivity : 0 < B^p) hw
-    simpa [this] using hc
-  · intro h
-    exact ⟨z,rfl,h⟩
 
 end OMA.S_oeis_a278743
 

@@ -194,25 +194,6 @@ theorem W_count0 (p q : ℝ) (u : List ℕ) :
     · rw [List.count_cons_of_ne (by omega)]
       simp only [W, wt, ih, List.length_cons]; push_cast; ring
 
-theorem W_count1 (p q : ℝ) (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
-    W p q u = (q - p) * (u.count 1 : ℝ) + p * (u.length : ℝ) := by
-  induction u with
-  | nil => simp [W]
-  | cons x u ih =>
-    have hx : x ≤ 1 := hu x (by simp)
-    have ih' := ih (fun y hy => hu y (by simp [hy]))
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hx with rfl | rfl
-    · rw [List.count_cons_of_ne (by omega)]
-      simp only [W, wt, ih', List.length_cons]; push_cast; ring
-    · simp only [W, wt, ih', List.count_cons_self, List.length_cons]; push_cast; ring
-
-theorem bin_flatMap (f : ℕ → List ℕ) (hf : ∀ x, ∀ y ∈ f x, y ≤ 1) (u : List ℕ) :
-    ∀ y ∈ u.flatMap f, y ≤ 1 := by
-  intro y hy
-  rw [List.mem_flatMap] at hy
-  obtain ⟨x, _, hx⟩ := hy
-  exact hf x y hx
-
 theorem flatMap_ne (f : ℕ → List ℕ) (hf : ∀ x, f x ≠ []) (u : List ℕ) (hu : u ≠ []) :
     u.flatMap f ≠ [] := by
   cases u with
@@ -338,17 +319,9 @@ theorem c1 : ∀ e x, BF e x → Chk BO ((3/4 : ℝ) + (1/4 : ℝ) * Real.sqrt 5
       BO ((1 : ℝ) * e + ((3/4 : ℝ) + (1/4 : ℝ) * Real.sqrt 5) + ((3/4 : ℝ) + (1/4 : ℝ) * Real.sqrt 5)) 1 ∧ True
     refine ⟨(BO_zero _).2 ⟨?_, ?_⟩, (BO_zero _).2 ⟨?_, ?_⟩, (BO_one _).2 ⟨?_, ?_⟩, trivial⟩ <;> linarith
 
-theorem fib_bin0 : ∀ x, ∀ y ∈ fibSigma x, y ≤ 1 := by
-  intro x y hy
-  rcases x with _ | x <;> simp [fibSigma] at hy <;> omega
-
 theorem fib_ne : ∀ x, fibSigma x ≠ [] := by
   intro x
   rcases x with _ | x <;> simp [fibSigma]
-
-theorem phi_bin : ∀ x, ∀ y ∈ phi x, y ≤ 1 := by
-  intro x y hy
-  rcases x with _ | x <;> simp [phi] at hy <;> omega
 
 theorem phi_ne : ∀ x, phi x ≠ [] := by
   intro x
@@ -366,8 +339,6 @@ theorem fib_chain : Chain fib :=
 def w (k : ℕ) : List ℕ := (fib k).flatMap phi
 
 theorem w_chain : Chain w := chain_map phi phi_ne fib fib_chain
-
-theorem w_bin (k : ℕ) : ∀ y ∈ w k, y ≤ 1 := bin_flatMap phi phi_bin _
 
 theorem bound_fib (k : ℕ) : Bnd BF (-1 : ℝ) ((1/2 : ℝ) + (1/2 : ℝ) * Real.sqrt 5) (fib k) := by
   induction k with

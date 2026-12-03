@@ -65,22 +65,6 @@ lemma gr_integrable (σ : ℝ) (hσ : 0 < σ) : Integrable (gr σ) := by
   have h := (gc_integrable_and_integral σ (by simpa using hσ)).1.norm
   exact h.congr (ae_of_all _ (fun x => norm_gc σ x))
 
-lemma gr_nonneg (σ x : ℝ) : 0 ≤ gr σ x := by unfold gr; positivity
-
-/-- `e^{-y} ≤ σ^σ y^{-σ}` for `y, σ > 0`. -/
-lemma exp_neg_le (σ y : ℝ) (hσ : 0 < σ) (hy : 0 < y) :
-    Real.exp (-y) ≤ σ ^ σ * y ^ (-σ) := by
-  have h1 : y / σ ≤ Real.exp (y / σ) := by
-    have := Real.add_one_le_exp (y / σ); linarith
-  have h2 : (y / σ) ^ σ ≤ Real.exp (y / σ) ^ σ :=
-    Real.rpow_le_rpow (by positivity) h1 hσ.le
-  rw [← Real.exp_mul, div_mul_cancel₀ y hσ.ne', Real.div_rpow hy.le hσ.le] at h2
-  have hpos : 0 < y ^ σ / σ ^ σ := by positivity
-  rw [Real.exp_neg, Real.rpow_neg hy.le]
-  calc (Real.exp y)⁻¹ ≤ (y ^ σ / σ ^ σ)⁻¹ := inv_anti₀ hpos h2
-    _ = σ ^ σ * (y ^ σ)⁻¹ := by rw [inv_div, div_eq_mul_inv]
-
-/-- The kernel integrand. -/
 noncomputable def K {n : ℕ} (t : ℝ) (u : Fin n → ℝ) : ℝ :=
   Real.exp (-(t * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
 
@@ -90,73 +74,17 @@ lemma K_eq {n : ℕ} (t : ℝ) (u : Fin n → ℝ) :
     K t u = Real.exp (-(t * Real.exp (-(∑ i, u i)))) * ∏ i, Real.exp (-Real.exp (u i)) := by
   rw [K, neg_add, Real.exp_add, ← Real.exp_sum, Finset.sum_neg_distrib]
 
-lemma K_le {n : ℕ} (σ t : ℝ) (hσ : 0 < σ) (ht : 0 < t) (u : Fin n → ℝ) :
-    K t u ≤ σ ^ σ * t ^ (-σ) * ∏ i, gr σ (u i) := by
-  rw [K_eq]
-  have hy : 0 < t * Real.exp (-(∑ i, u i)) := mul_pos ht (Real.exp_pos _)
-  have h := exp_neg_le σ _ hσ hy
-  rw [Real.mul_rpow ht.le (Real.exp_pos _).le, ← Real.exp_mul] at h
-  have hP : 0 ≤ ∏ i, Real.exp (-Real.exp (u i)) := Finset.prod_nonneg (fun i _ => by positivity)
-  calc Real.exp (-(t * Real.exp (-(∑ i, u i)))) * ∏ i, Real.exp (-Real.exp (u i))
-      ≤ σ ^ σ * (t ^ (-σ) * Real.exp (-(∑ i, u i) * -σ)) * ∏ i, Real.exp (-Real.exp (u i)) :=
-        mul_le_mul_of_nonneg_right h hP
-    _ = σ ^ σ * t ^ (-σ) * ∏ i, gr σ (u i) := by
-        rw [show -(∑ i, u i) * -σ = ∑ i, σ * u i by rw [← Finset.mul_sum]; ring, Real.exp_sum]
-        simp only [gr, Finset.prod_mul_distrib]
-        ring
 
 lemma K_continuous {n : ℕ} : Continuous (fun p : ℝ × (Fin n → ℝ) => K p.1 p.2) := by
   unfold K; fun_prop
 
-lemma K_cont_u {n : ℕ} (t : ℝ) : Continuous (fun u : Fin n → ℝ => K t u) := by
-  unfold K; fun_prop
 
-lemma K_cont_t {n : ℕ} (u : Fin n → ℝ) : Continuous (fun t : ℝ => K t u) := by
-  unfold K; fun_prop
 
 lemma prod_gr_integrable (n : ℕ) (σ : ℝ) (hσ : 0 < σ) :
     Integrable (fun u : Fin n → ℝ => ∏ i, gr σ (u i)) :=
   Integrable.fintype_prod (f := fun _ => gr σ) (fun _ => gr_integrable σ hσ)
 
-lemma K_integrable {n : ℕ} (t : ℝ) (ht : 0 < t) : Integrable (fun u : Fin n → ℝ => K t u) := by
-  refine ((prod_gr_integrable n 1 one_pos).const_mul (1 ^ (1:ℝ) * t ^ (-(1:ℝ)))).mono'
-    (K_cont_u t).aestronglyMeasurable (ae_of_all _ ?_)
-  intro u
-  rw [Real.norm_eq_abs, abs_of_pos (K_pos t u)]
-  exact K_le 1 t one_pos ht u
 
-/-- Decay: `W t ≤ C t^{-R}` for every `R > 0`. -/
-lemma W_decay (n : ℕ) (R : ℝ) (hR : 0 < R) :
-    ∃ C : ℝ, ∀ t : ℝ, 0 < t → |∫ u : Fin n → ℝ, K t u| ≤ C * t ^ (-R) := by
-  refine ⟨R ^ R * ∫ u : Fin n → ℝ, ∏ i, gr R (u i), fun t ht => ?_⟩
-  rw [abs_of_nonneg (integral_nonneg (fun u => (K_pos t u).le))]
-  calc ∫ u : Fin n → ℝ, K t u ≤ ∫ u : Fin n → ℝ, R ^ R * t ^ (-R) * ∏ i, gr R (u i) :=
-        integral_mono (K_integrable t ht) ((prod_gr_integrable n R hR).const_mul _)
-          (fun u => K_le R t hR ht u)
-    _ = _ := by rw [integral_const_mul]; ring
-
-/-- Continuity of `W` on `(0, ∞)`. -/
-lemma W_continuousOn (n : ℕ) :
-    ContinuousOn (fun t : ℝ => ∫ u : Fin n → ℝ, K t u) (Ioi 0) := by
-  intro t0 ht0
-  have ht0' : 0 < t0 := ht0
-  have hb : Integrable (fun u : Fin n → ℝ => (t0 / 2) ^ (-(1:ℝ)) * ∏ i, gr 1 (u i)) :=
-    (prod_gr_integrable n 1 one_pos).const_mul _
-  have hmeas : ∀ᶠ t in 𝓝 t0, AEStronglyMeasurable (fun u : Fin n → ℝ => K t u) volume :=
-    Eventually.of_forall (fun t => (K_cont_u t).aestronglyMeasurable)
-  have hbound : ∀ᶠ t in 𝓝 t0, ∀ᵐ u ∂(volume : Measure (Fin n → ℝ)),
-      ‖K t u‖ ≤ (t0 / 2) ^ (-(1:ℝ)) * ∏ i, gr 1 (u i) := by
-    filter_upwards [Ioi_mem_nhds (show t0 / 2 < t0 by linarith)] with t ht
-    have ht' : t0 / 2 < t := ht
-    refine ae_of_all _ (fun u => ?_)
-    rw [Real.norm_eq_abs, abs_of_pos (K_pos t u)]
-    have h := K_le 1 t one_pos (by linarith) u
-    rw [Real.one_rpow, one_mul] at h
-    refine h.trans (mul_le_mul_of_nonneg_right ?_ (Finset.prod_nonneg (fun i _ => gr_nonneg _ _)))
-    exact Real.rpow_le_rpow_of_nonpos (by linarith) ht'.le (by norm_num)
-  have hc : ∀ᵐ u ∂(volume : Measure (Fin n → ℝ)), ContinuousAt (fun t => K t u) t0 :=
-    ae_of_all _ (fun u => (K_cont_t u).continuousAt)
-  exact (continuousAt_of_dominated hmeas hbound hb hc).continuousWithinAt
 
 lemma ofReal_exp_cpow (x : ℝ) (s : ℂ) : ((Real.exp x : ℝ) : ℂ) ^ s = Complex.exp (s * x) := by
   have hne : ((Real.exp x : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.exp_pos x).ne'

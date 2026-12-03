@@ -1,22 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2
-
 -- Step Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H2.R1.H2.R2.H1.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H2.R1.H2.R2.H1.R2
 -- Credit: @dogaozden
-
 namespace ODStep_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2_H1
-
 open EuclideanGeometry 
 open scoped BigOperators Classical
-
-private lemma od_m3 (p e : ℕ) (h : p % 3 = 2 ∧ Odd e) : 3 ∣ 1 + p ^ e := by
-  obtain ⟨h2, s, rfl⟩ := h
-  have h4 : 4 ^ s % 3 = 1 := by (rw [Nat.pow_mod]) <;> norm_num
-  have hm : p ^ (2 * s + 1) % 3 = 2 := by
-    rw [Nat.pow_mod, h2, pow_succ, pow_mul]
-    norm_num
-    omega
-  exact Nat.dvd_of_mod_eq_zero (by omega)
-
 theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2.H1
   intro a p r ha5 hae hp hr hp4 hr4 hdvd hr1
@@ -68,7 +55,5 @@ theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2.H1 :=
     have h3 : 2 ^ min ((1 + p).factorization 2) (a.factorization 2) ∣ (q + 1) + (p * q - 1) := by
       rw [← hsum]; exact Dvd.dvd.mul_left h1 q
     exact (Nat.dvd_add_left h2).mp h3
-
 end ODStep_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2_H1
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2.H1 := ODStep_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H2_R1_H2_R2_H1_R2_H1.leaf

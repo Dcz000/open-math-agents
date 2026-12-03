@@ -63,33 +63,25 @@ theorem A_eq (n : ℕ) (hn : 1 ≤ n) : A266753 n = T (2 * n) := by
   intro k hk
   congr 1
   have h := pat n hn ((k : ℤ) - n)
-  have hk' : k < 2 * n + 1 := Finset.mem_range.mp hk
+  have := Finset.mem_range.mp hk
+  unfold c
   by_cases hb : ca163 n ((k : ℤ) - n) = true
-  · rw [if_pos hb]
-    have := h.1 hb
+  · have := h.1 hb
     unfold dot at this
-    unfold c
+    rw [if_pos hb]
     split_ifs <;> omega
-  · rw [if_neg hb]
-    have : ¬¬ dot n ((k : ℤ) - n) := fun hh => hb (h.2 hh)
-    have := not_not.mp this
+  · have := not_not.1 (mt h.2 hb)
     unfold dot at this
-    unfold c
+    rw [if_neg hb]
     split_ifs <;> omega
-
 end OMA.S_oeis_a392003
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a392003.main := by
-  intro n hn
+theorem OMA.solution : type_of% @OMA.S_oeis_a392003.main := fun n hn => by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [OMA.S_oeis_a392003.A_eq (m + 1) hn]
   have h := OMA.S_oeis_a392003.T_even m
+  rw [OMA.S_oeis_a392003.A_eq _ hn]
   generalize OMA.S_oeis_a392003.T (2 * (m + 1)) = t at *
-  unfold OMA.S_oeis_a392003.a
-  rw [show 2 * (m + 1) = 2 * (m + 1) from rfl, pow_mul]
-  have h4 : ((2 : ℤ) ^ 2) ^ (m + 1) = 4 ^ (m + 1) := by norm_num
-  rw [h4]
   have h' : (6 : ℤ) * t + 4 = 7 * 4 ^ (m + 1) := by exact_mod_cast h
-  have hn1 : (-1 : ℤ) ^ (2 * (m + 1)) = 1 := by rw [pow_mul]; norm_num
-  rw [hn1]
+  unfold OMA.S_oeis_a392003.a
+  rw [pow_mul, pow_mul]
+  norm_num
   omega

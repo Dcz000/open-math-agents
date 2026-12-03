@@ -18,11 +18,7 @@ noncomputable def euler (f : PowerSeries R) : PowerSeries R :=
 
 lemma euler_coeff (f : PowerSeries R) (n : ℕ) :
     coeff n (euler f) = (n : R) * coeff n f := by
-  cases n with
-  | zero => simp [euler, coeff_zero_X_mul]
-  | succ n =>
-    rw [euler, coeff_succ_X_mul, coeff_derivative, Nat.cast_succ]
-    ring
+  cases n <;> simp [euler, coeff_succ_X_mul, coeff_derivative, mul_comm]
 
 lemma euler_X : euler (X : PowerSeries R) = X := by simp [euler]
 
@@ -49,24 +45,18 @@ lemma normalization (g v a : PowerSeries R)
   have hcancel : X * (euler a + a) = X * (g * g + v + v) := by
     linear_combination hd + 2 * X * hsum - 2 * hprod
   have hinner : euler a + a = g * g + v + v := by
-    ext n
-    simpa only [coeff_succ_X_mul] using congrArg (coeff (n + 1)) hcancel
+    exact X_mul_cancel hcancel
   rw [hinner, euler_add, euler_add, euler_mul]
   linear_combination 2 * hsum
 
 lemma exponential_zero (g : PowerSeries ℚ) (hg : constantCoeff g = 0) (n : ℕ) :
     coeff 0 (expMultiple g n) = 1 := by
-  let t := C (n : ℚ) * g
-  have ht : constantCoeff t = 0 := by simp [t, hg]
-  have hs : HasSubst t := HasSubst.of_constantCoeff_zero ht
-  have h1 : subst t (1 : PowerSeries ℚ) = 1 := by
-    rw [← coe_substAlgHom hs, map_one]
-  have he : constantCoeff (PowerSeries.exp ℚ - 1) = 0 := by simp [constantCoeff_exp]
-  have h := constantCoeff_subst_eq_zero (a := t) ht _ he
-  change constantCoeff (subst t (PowerSeries.exp ℚ - 1)) = 0 at h
-  rw [subst_sub hs, h1, map_sub, map_one, sub_eq_zero] at h
-  change coeff 0 (subst t (PowerSeries.exp ℚ)) = 1
-  simpa only [coeff_zero_eq_constantCoeff] using h
+  have ht : constantCoeff (C (n : ℚ) * g) = 0 := by simp [hg]
+  unfold expMultiple
+  rw [coeff_subst' (HasSubst.of_constantCoeff_zero ht), finsum_eq_single _ 0]
+  · simp
+  · intro d hd
+    simp [coeff_zero_eq_constantCoeff_apply, map_pow, hg, hd]
 
 lemma euler_exponential (g : PowerSeries ℚ) (hg : constantCoeff g = 0) (n : ℕ) :
     euler (expMultiple g n) = C (n : ℚ) * (euler g * expMultiple g n) := by
@@ -209,9 +199,7 @@ theorem source_integrality (g : PowerSeries ℚ) (hg : constantCoeff g = 0)
   have h0 : constantCoeff h = 1 := by simp [h, euler]
   have hx : (1 - euler g) * v = X := by
     change h * (X * h⁻¹) = X
-    calc
-      _ = X * (h * h⁻¹) := by ring
-      _ = X := by rw [PowerSeries.mul_inv_cancel h (by rw [h0]; norm_num), mul_one]
+    rw [mul_left_comm, PowerSeries.mul_inv_cancel h (by rw [h0]; norm_num), mul_one]
   have hv := flow_of_coefficients g v hg hx hs
   have whole := integer_flow g v hg hx hv
   let c : PowerSeries ℚ := mk fun k => coeff (k + 1) v

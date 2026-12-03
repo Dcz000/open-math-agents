@@ -125,13 +125,6 @@ lemma tau_flatMap_head_zero (w : List ℕ) (t : List ℕ) (ht : t.getD 0 0 = 0) 
     rw [List.flatMap_cons]
     rcases x with _ | x <;> rfl
 
-lemma iterB_head_zero (k : ℕ) : (iterB k).getD 0 0 = 0 := by
-  cases k with
-  | zero => rfl
-  | succ k =>
-    rw [iterB_succ]
-    have h := tau_flatMap_head_zero (iterB k) [] rfl
-    simpa using h
 
 lemma pair_correspondence (w t : List ℕ) (ht : t.getD 0 0 = 0) :
     ∀ p : ℕ, p < (w.flatMap g1).length →
@@ -308,40 +301,7 @@ lemma main_proved : ∀ n : ℕ, 1 ≤ n → 2 * a n = A284794 n := by
   exact (Nat.nth_count hpB).symm
 
 -- Control checks against listed OEIS A189665 (1,3,4,5,7) and A284794 (2,6,8,10,14)
-lemma a_eq (k m : ℕ) (hm : m + 1 ≤ (iterA 3).length)
-    (h1 : ((iterA 3).take m).count 0 + 1 = k) (h2 : (iterA 3).getD m 0 = 0) : a k = m + 1 := by
-  have hp : 1 ≤ m + 1 ∧ A189664 (m + 1) = 0 := by
-    refine ⟨by omega, ?_⟩
-    rw [agreeA 3 (m + 1) (by omega) hm, Nat.add_sub_cancel]; exact h2
-  have hc : Nat.count (fun i => 1 ≤ i ∧ A189664 i = 0) (m + 1) = ((iterA 3).take m).count 0 := by
-    clear h1 h2 hp
-    induction m with
-    | zero => simp [Nat.count_succ]
-    | succ m ih =>
-      have hlt : m < (iterA 3).length := by omega
-      rw [Nat.count_succ, ih (by omega), List.take_add_one, List.getElem?_eq_getElem hlt,
-        Option.toList_some, List.count_append, List.count_singleton]
-      have hag := agreeA 3 (m + 1) (by omega) (by omega)
-      rw [Nat.add_sub_cancel, List.getD_eq_getElem (iterA 3) 0 hlt] at hag
-      by_cases h : (iterA 3)[m] = 0 <;> simp [h, hag]
-  unfold a
-  rw [← h1, Nat.add_sub_cancel, ← hc]
-  exact Nat.nth_count hp
 
-lemma control_terms :
-    a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 4 ∧ a 4 = 5 ∧ a 5 = 7 ∧
-    A284794 1 = 2 ∧ A284794 2 = 6 ∧ A284794 3 = 8 ∧ A284794 4 = 10 ∧ A284794 5 = 14 := by
-  have ha1 : a 1 = 1 := a_eq 1 0 (by decide) (by decide) (by decide)
-  have ha2 : a 2 = 3 := a_eq 2 2 (by decide) (by decide) (by decide)
-  have ha3 : a 3 = 4 := a_eq 3 3 (by decide) (by decide) (by decide)
-  have ha4 : a 4 = 5 := a_eq 4 4 (by decide) (by decide) (by decide)
-  have ha5 : a 5 = 7 := a_eq 5 6 (by decide) (by decide) (by decide)
-  have hb1 := main_proved 1 (by omega)
-  have hb2 := main_proved 2 (by omega)
-  have hb3 := main_proved 3 (by omega)
-  have hb4 := main_proved 4 (by omega)
-  have hb5 := main_proved 5 (by omega)
-  omega
 
 end OMA.S_oeis_a189665
 

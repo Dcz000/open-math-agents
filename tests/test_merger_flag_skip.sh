@@ -56,6 +56,19 @@ expect_skip() {  # $1 how many skipped; the kept rows are always there
   [[ ! -e "$ROOT/spool.c" ]] || fail "$2: spool not consumed"
 }
 expect_skip 4 "unchanged since the hold"
+# A recovered worker owns its saved row until it finishes. A saved writer turn
+# also blocks later writers for the same file until that worker retires it.
+mkdir -p "$ROOT/review-rows" "$ROOT/writer-turns"
+echo "$held_check" > "$ROOT/review-rows/4001.1"
+turn="$ROOT/writer-turns/b7-${SHA:0:12}-r2.3"
+printf '7\tproofs/mo-1.lean\n' > "$turn"
+if python3 -I "$root/tools/merger_turn.py" writer "$ROOT/writer-turns" 8 proofs/mo-1.lean; then
+  fail "expected the older writer turn to block the same file"
+fi
+load "${ALL[@]}"
+[[ $FLAG_SKIPPED == 2 ]] && has "$held_check" && has "$held_batch_r" || fail "skipped a row that still owns a turn"
+rm "$ROOT/review-rows/4001.1" "$turn"
+expect_skip 4 "finished turns"
 # a review file changes but mo-1 stays flagged (a flag added elsewhere, its own entry edited): the hold would recur
 review '"mo-1": {"reason": "vacuous"}, "oeis-a1": {}, "mo-2": {}'
 expect_skip 4 "open_review.json changed, mo-1 still flagged"
@@ -190,4 +203,48 @@ git -C "$ROOT/base" push -q --force origin "$c:refs/heads/merger-state" 2>/dev/n
 runner old
 state_load > /dev/null || fail "old checkpoint refused"
 [[ ! -e "$ROOT/flaghold" ]] || fail "holds out of nowhere"
+
+# A cold runner can see a held row before it has the archived batch artifact.
+# Its successor still needs the original URL to recover the verdict after release.
+REPO=test/repo
+runner archive
+mkdir -p "$ROOT/base/content" "$ROOT/flaghold"
+review '"mo-1": {}'
+echo mo-1 > "$ROOT/flaghold/7.$SHA"
+flaghold_note "$ROOT" 7 "$SHA" mo-1
+vid="b7-${SHA:0:12}"
+verdict_time=$(( $(date +%s) - 86400 ))
+printf -v target '%s\t%s\t3\thttps://github.com/%s/actions/runs/42#pr-7-%.12s\t%s\tsuccess\tbatch #7\tbatch' \
+  "$vid" "$SHA" "$REPO" "$SHA" "$(iso "$verdict_time")"
+printf '%s\n' "$target" > "$ROOT/queue.tsv"
+state_save >/dev/null
+runner paused
+mkdir -p "$ROOT/base/.github" "$ROOT/base/content"
+review '"mo-1": {}'
+cp "$root/tools/batch_handover.py" "$ROOT/base/tools/"
+echo "42 $END" > "$ROOT/base/.github/merger-batch-recovery"
+state_load >/dev/null
+load "$(cat "$ROOT/queue.tsv")"
+[[ $FLAG_SKIPPED == 1 && ${#QL[@]} == 0 && ! -e "$ROOT/batch/$vid/verdict.json" ]] || fail "expected a cold, held row"
+printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > "$ROOT/queue.tsv"
+state_save >/dev/null
+runner released
+state_load >/dev/null
+grep -Fxq "$target" "$ROOT/restored-queue.tsv" || fail "second handover lost the archived verdict target"
+[[ ! -e "$ROOT/done/$vid.3" && ! -e "$ROOT/done/pr.7.$SHA" ]] || fail "hold produced a receipt"
+mkdir -p "$ROOT/base/.github" "$ROOT/base/content" "$ROOT/batchv/historical/42" "$ROOT/bin"
+review '"another": {}'
+cp "$root/tools/batch_handover.py" "$ROOT/base/tools/"
+echo "42 $END" > "$ROOT/base/.github/merger-batch-recovery"
+printf '{"pr":7,"head":"%s","t":%s,"verdict":"accepted"}\n' "$SHA" "$verdict_time" > "$ROOT/batchv/historical/42/19.jsonl"
+printf '%s\trefs/pull/7/head\n%s\trefs/pull/7/merge\n' "$SHA" "$SHB" > "$ROOT/refs"
+printf '#!/bin/sh\nexit 1\n' > "$ROOT/bin/gh"
+printf '#!/bin/sh\n[ "$1" = ls-remote ] && cat "$ROOT/refs"\n' > "$ROOT/bin/git"
+chmod +x "$ROOT/bin/"{git,gh}
+start=$(date +%s)
+PATH="$ROOT/bin:$PATH" REPO="$REPO" START="$start" FLOOR=$((start - 10800)) bash "$root/tools/batch_verdicts.sh" >/dev/null
+[[ $(cat "$ROOT/batch/$vid/pr.txt") == 7 ]] && jq -e '.verdict == "accepted"' "$ROOT/batch/$vid/verdict.json" >/dev/null ||
+  fail "original verdict did not rehydrate after release"
+load "$target"
+[[ $FLAG_SKIPPED == 0 && ${QL[0]:-} == "$target" ]] || fail "restored verdict still held after release"
 echo 'Verified flagged-hold skipping: saved after each hold, skipped while unchanged, released on every change, kept over a hand-over.'

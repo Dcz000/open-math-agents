@@ -53,3 +53,43 @@ grep -q 'queue: dropped a malformed row: {"message":"Not Found"' merger_out.txt 
 # the saved queue no longer holds it
 printf '%s\n' "${QL[@]:$QI}" | grep -q 'Not Found' && { echo "row still queued"; exit 1; }
 echo "dispatcher: malformed row dropped, delivered batch rows retired, next rows admitted."
+
+touch "$ROOT/finish"; wait; rm "$ROOT/finish"
+sha=$(printf '%040x' 12); id="b12-${sha:0:12}-r100"
+url="https://github.com/$REPO/actions/runs/10#pr-12-${sha:0:12}"
+mkdir -p base/tools base_1/tools base_2/tools "batch/$id" writer-turns
+policy=base/tools/merger_hold.txt
+printf '# 13 is discussed here\n  12  # maintainer hold\n1-4\n' > "$policy"
+cp "$policy" base_1/tools/merger_hold.txt; cp "$policy" base_2/tools/merger_hold.txt
+echo 12 > "batch/$id/pr.txt"; echo '{"verdict":"accepted"}' > "batch/$id/verdict.json"
+load_manual_pr_holds
+[[ -n ${MANUALLY_HELD_PRS[12]:-} && -z ${MANUALLY_HELD_PRS[13]:-} && -z ${MANUALLY_HELD_PRS[14]:-} ]] || exit 1
+held() { defer_manually_held_batch "$id" "$sha" 3 "${1:-$url}" 'batch #12' "${2:-batch}" 1; }
+expect_worker() { if held "$@"; then echo "expected a worker for this batch row" >&2; exit 1; fi; }
+expect_worker https://example.invalid
+expect_worker "$url" remerge
+for path in "$ORDER_ROWS/$id.3" "writer-turns/$id.3" "done/pr.12.$sha"; do
+  touch "$path"; expect_worker; rm "$path"
+done
+mv "batch/$id/verdict.json" saved-verdict; expect_worker; mv saved-verdict "batch/$id/verdict.json"
+echo 13 > "batch/$id/pr.txt"; expect_worker; echo 12 > "batch/$id/pr.txt"
+echo 13 > base_1/tools/merger_hold.txt; expect_worker; cp "$policy" base_1/tools/merger_hold.txt
+echo 13 > "$policy"; expect_worker; cp base_1/tools/merger_hold.txt "$policy"
+
+printf -v manual_row '%s\t%s\t3\t%s\t2026-01-01T00:00:00Z\tsuccess\tbatch #12\tbatch' "$id" "$sha" "$url"
+QL+=("$manual_row")
+for n in 20 21; do
+  printf -v row '%s\t%040d\t1\turl\t2026-01-01T00:00:00Z\tsuccess\tcheck-proof #%s\t' "$n" "$n" "$n"
+  QL+=("$row")
+done
+before=$ORDER_SEQ; source ./admit.sh
+[[ $QI == ${#QL[@]} && $ORDER_SEQ == $(( before + 2 )) && -e done/20.1 && -e done/21.1 ]] || exit 1
+[[ ! -e done/$id.3 && ! -e done/pr.12.$sha && ! -e "$ORDER_ROWS/$id.3" ]] || exit 1
+grep -Fq "#12 run $id.3: held (tools/merger_hold.txt), review slot left available" vlog.txt || exit 1
+
+# The batch scan reoffers the same run. Removing the hold admits it normally.
+touch "$ROOT/finish"; wait
+: > "$policy"; cp "$policy" base_1/tools/merger_hold.txt
+load_manual_pr_holds; QL+=("$manual_row"); source ./admit.sh
+[[ $QI == ${#QL[@]} && $ORDER_SEQ == $(( before + 3 )) && -e done/$id.3 ]] || exit 1
+echo "dispatcher: manual batch hold leaves both slots available and releases the original run."

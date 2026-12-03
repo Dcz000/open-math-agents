@@ -1,13 +1,9 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R22_H1_R3
-
 -- Step Erdos142.erdos_142.variants.lower.R22.H1.R3.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R22.H1.R3
 -- Subadditivity r k (M+N) <= r k M + r k N iterated to r k (q N) <= q r k N (lemmas copied from merged reduction Erdos142.erdos_142.variants.lower.R2 via fast-3's library entry; credit @tsik2011-dev).
-
 open Asymptotics Erdos142 Filter Real
 open scoped Topology
-
 namespace OMA.FastOneE142Sub
-
 theorem card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
     S.card ≤ Set.IsAPOfLengthFree.maxCard k N := by
@@ -17,13 +13,6 @@ theorem card_le_maxCard {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
     rintro _ ⟨U, hU, _, rfl⟩
     exact (Finset.card_mono hU).trans_eq (Nat.card_Icc 1 N)
   · exact ⟨S, hS, hfree, rfl⟩
-
-theorem maxCard_monotone (k : ℕ) : Monotone (Set.IsAPOfLengthFree.maxCard k) := by
-  intro M N hMN
-  apply csSup_le'
-  rintro _ ⟨S, hS, hfree, rfl⟩
-  exact card_le_maxCard (hS.trans (Finset.Icc_subset_Icc_right hMN)) hfree
-
 theorem isAPOfLength_translate {t : Set ℕ} {k : ℕ} (ht : t.IsAPOfLength k) (M : ℕ) :
     ((fun x : ℕ ↦ M + x) '' t).IsAPOfLength k := by
   obtain ⟨a, d, hc, ht⟩ := ht
@@ -37,7 +26,6 @@ theorem isAPOfLength_translate {t : Set ℕ} {k : ℕ} (ht : t.IsAPOfLength k) (
       exact ⟨i, hi, by simp [Nat.add_assoc]⟩
     · rintro ⟨i, hi, rfl⟩
       exact ⟨a + i • d, ⟨i, hi, rfl⟩, by simp [Nat.add_assoc]⟩
-
 theorem maxCard_add_le (k M N : ℕ) :
     Set.IsAPOfLengthFree.maxCard k (M + N) ≤
       Set.IsAPOfLengthFree.maxCard k M + Set.IsAPOfLengthFree.maxCard k N := by
@@ -78,14 +66,12 @@ theorem maxCard_add_le (k M N : ℕ) :
     omega
   have hLR : L.card + R.card = S.card := Finset.card_filter_add_card_filter_not _
   omega
-
 theorem maxCard_zero (k : ℕ) : Set.IsAPOfLengthFree.maxCard k 0 = 0 := by
   apply Nat.eq_zero_of_le_zero
   apply csSup_le'
   rintro _ ⟨S, hS, _, rfl⟩
   have : S = ∅ := Finset.subset_empty.mp (by simpa using hS)
   simp [this]
-
 theorem maxCard_mul_le (k N q : ℕ) :
     Set.IsAPOfLengthFree.maxCard k (q * N) ≤ q * Set.IsAPOfLengthFree.maxCard k N := by
   induction q with
@@ -93,7 +79,5 @@ theorem maxCard_mul_le (k N q : ℕ) :
   | succ q ih =>
     rw [Nat.succ_mul, Nat.succ_mul]
     exact (maxCard_add_le k (q * N) N).trans (Nat.add_le_add_right ih _)
-
 end OMA.FastOneE142Sub
-
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R22_H1_R3.H2 := fun k N _ => OMA.FastOneE142Sub.maxCard_mul_le k N 4

@@ -58,11 +58,6 @@ private theorem digit_bound {m t u v i : ℕ} (hi : i ≤ m) :
   exact single_le_sum (f:=fun j => u^j*v^(m-j)*m.choose j)
     (fun _ _ => Nat.zero_le _) (mem_range.2 (by omega))
 
-private theorem digit_pos {m t u v i : ℕ} (ht : 0<t) (hu : 0<u) (hv : 0<v) (hi : i ≤ m) :
-    0<digit m t u v i := by
-  have z := Nat.choose_pos hi
-  dsimp [digit]; positivity
-
 private theorem canonical {m t u v b : ℕ} (ht : 0<t) (hu : 0<u) (hv : 0<v)
     (hb : 1<b) (bound : t*(u+v)^m<b) :
     Nat.digits b (t*(u*b+v)^m)=word m t u v := by
@@ -76,7 +71,9 @@ private theorem canonical {m t u v b : ℕ} (ht : 0<t) (hu : 0<u) (hv : 0<v)
     have hh := List.getLast_mem (l:=word m t u v) h
     obtain ⟨i,e⟩ := List.mem_ofFn.1 hh
     rw [←e]
-    exact (digit_pos ht hu hv (Nat.le_of_lt_succ i.isLt)).ne'
+    apply ne_of_gt
+    have hz := Nat.choose_pos (Nat.le_of_lt_succ i.isLt)
+    dsimp [digit]; positivity
 
 private theorem construct (m n : ℕ) :
     halfPalindrome (m+1) ((n+1)*(2*((n+1)*3^m+1)+1)^m) := by
@@ -89,16 +86,18 @@ private theorem construct (m n : ℕ) :
   have hc : b<c := by dsimp [b,c]; omega
   have eq : 2*b+1=1*c+2 := by dsimp [b,c]; ring
   have low := canonical (m:=m) (t:=t) (u:=2) (v:=1) ht (by decide) (by decide) hb
-      (show t*(2+1)^m<b by dsimp [b]; omega)
+      (by dsimp [b]; omega)
   have high := canonical (m:=m) (t:=t) (u:=1) (v:=2) ht (by decide) (by decide) (hb.trans hc)
-      (show t*(1+2)^m<c by dsimp [c]; omega)
+      (by dsimp [c]; omega)
   change halfPalindrome (m+1) (t*(2*b+1)^m)
   refine ⟨by positivity,b,c,hb,hc,?_,?_⟩
   · rw [low]; simp [word]
   · rw [low,rev_word,eq,high]
 
-private theorem finish : ∀ k : ℕ, 2≤k → ∃ P : Polynomial ℚ, P.natDegree=k ∧
-    ∀ n : ℕ, ∃ v : ℕ, P.eval (n:ℚ)=(v:ℚ) ∧ halfPalindrome k v := by
+end BinomialDigits
+
+open BinomialDigits OMA.S_oeis_a191303 Finset Polynomial in
+theorem OMA.solution : type_of% @OMA.S_oeis_a191303.main := by
   rintro (_|m) hk
   · omega
   let H : ℚ := (3:ℚ)^m
@@ -117,7 +116,3 @@ private theorem finish : ∀ k : ℕ, 2≤k → ∃ P : Polynomial ℚ, P.natDeg
     congr 1
     congr 1
     ring
-
-end BinomialDigits
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a191303.main := BinomialDigits.finish

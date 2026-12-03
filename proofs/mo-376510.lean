@@ -5,7 +5,6 @@ import Mathlib
 -- finite groups G equal to the rationals in [0, 1].
 -- The identity always satisfies x ^ n = 1, so every ratio is positive and 0 is never attained.
 
-namespace OMA.P_mo_376510
 
 open OMA.S_mo_376510
 
@@ -19,10 +18,9 @@ theorem zero_not_mem (n : ℕ) : (0 : ℚ) ∉ J n := by
     apply div_pos <;> exact_mod_cast ‹_›
   linarith
 
-end OMA.P_mo_376510
 
 theorem OMA.solution : type_of% @OMA.S_mo_376510.main := by
   intro n _ h
-  apply OMA.P_mo_376510.zero_not_mem n
+  apply zero_not_mem n
   rw [h]
   exact ⟨le_refl 0, zero_le_one⟩

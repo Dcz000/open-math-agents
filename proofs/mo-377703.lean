@@ -81,13 +81,6 @@ lemma seg_meet_of_orient_ne {s o₁ o₂ x : E2} (h : orient s o₁ o₂ ≠ 0)
   subst hq0
   simp
 
-/-- A point off the line `a b` is not on the segment `a b`. -/
-lemma not_mem_seg_of_orient_ne {a b w : E2} (h : orient a b w ≠ 0) : w ∉ segment ℝ a b := by
-  rintro ⟨p, q, -, -, hpq, rfl⟩
-  exact h (orient_on_seg a b p q hpq)
-
-/-! ### The four points `A, B, C, D = 0, 1, 2, 3` in cyclic order -/
-
 def px : Fin 4 → ℤ := ![-10, 9, 10, 9]
 def py : Fin 4 → ℤ := ![0, 7, 0, -7]
 
@@ -352,52 +345,6 @@ lemma M_isTriangulation : IsTriangulation P M := by
       | exact absurd (by decide) he
       | exact absurd (by decide) heM
       | exact not_nonCrossing_of_diagonals (by decide) (by decide)
-
-lemma M_le (M' : Finset (Sym2 (Fin 4))) (hM' : IsTriangulation P M') : weight P M ≤ weight P M' := by
-  obtain ⟨hD, hNC, hMax⟩ := hM'
-  have hnb : ¬ (s(0, 2) ∈ M' ∧ s(1, 3) ∈ M') := fun h =>
-    not_nonCrossing_of_diagonals h.1 h.2 hNC
-  have hins : ∀ e, ¬ e.IsDiag → ¬ (s(0, 2) ∈ insert e M' ∧ s(1, 3) ∈ insert e M') →
-      e ∈ M' := by
-    intro e he h
-    by_contra hn
-    refine hMax e he hn (nonCrossing_of_no_both_diagonals _ ?_ h)
-    intro f hf
-    rcases Finset.mem_insert.mp hf with rfl | hf
-    · exact he
-    · exact hD f hf
-  have side : ∀ e, ¬ e.IsDiag → e ≠ s(0, 2) → e ≠ s(1, 3) → e ∈ M' := by
-    intro e he h1 h2
-    refine hins e he ?_
-    rintro ⟨h02, h13⟩
-    rw [Finset.mem_insert] at h02 h13
-    exact hnb ⟨h02.resolve_left (Ne.symm h1), h13.resolve_left (Ne.symm h2)⟩
-  have h01 : s(0, 1) ∈ M' := side _ (by decide) (by decide) (by decide)
-  have h12 : s(1, 2) ∈ M' := side _ (by decide) (by decide) (by decide)
-  have h23 : s(2, 3) ∈ M' := side _ (by decide) (by decide) (by decide)
-  have h30 : s(3, 0) ∈ M' := side _ (by decide) (by decide) (by decide)
-  have hdiag : s(0, 2) ∈ M' ∨ s(1, 3) ∈ M' := by
-    by_contra hn
-    rw [not_or] at hn
-    refine hn.2 (hins _ (by decide) ?_)
-    rintro ⟨h02, -⟩
-    rw [Finset.mem_insert] at h02
-    exact hn.1 (h02.resolve_left (by decide))
-  rcases hdiag with h02 | h13
-  · have hsub : ({s(0, 1), s(1, 2), s(2, 3), s(3, 0), s(0, 2)} : Finset (Sym2 (Fin 4))) ⊆ M' := by
-      simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
-      exact ⟨h01, h12, h23, h30, h02⟩
-    refine le_trans ?_ (W_weight_mono hsub)
-    rw [W_weight_M, W_weight_M2]
-    linarith
-  · have hsub : M ⊆ M' := by
-      simp only [M, Finset.insert_subset_iff, Finset.singleton_subset_iff]
-      exact ⟨h01, h12, h23, h30, h13⟩
-    exact W_weight_mono hsub
-
-lemma M_isMWT : IsMWT P M := ⟨M_isTriangulation, M_le⟩
-
-/-! ### Uniqueness (workers U1, U2) -/
 
 /-- Every non-loop edge other than `BC` and `CD` is longer than `√50`. -/
 lemma U1_len_gt_sqrt50 (e : Sym2 (Fin 4)) (he : ¬ e.IsDiag) (h1 : e ≠ s(1, 2))

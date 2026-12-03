@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_271471
-import Mathlib.Tactic.NormNum
 
 /-! Four trials with `p = 9/40` and `d = 1/20` give a larger
 score at threshold one than the proposed choice at threshold two. -/

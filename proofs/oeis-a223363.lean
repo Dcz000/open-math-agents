@@ -182,42 +182,6 @@ lemma a_three : a 3 = 420 := by
   simp only [W_two]
   decide
 
-/-- Controls: the entry's data a(1..16). -/
-theorem controls : a 1 = 21 ∧ a 2 = 90 ∧ a 3 = 420 ∧ a 4 = 1992 ∧ a 5 = 9552 ∧ a 6 = 45984 ∧
-    a 7 = 221760 ∧ a 8 = 1070208 ∧ a 9 = 5166336 ∧ a 10 = 24943104 ∧ a 11 = 120431616 ∧
-    a 12 = 581486592 ∧ a 13 = 2807648256 ∧ a 14 = 13556490240 ∧ a 15 = 65456455680 ∧
-    a 16 = 316051587072 := by
-  have h1 := a_one
-  have h2 := a_two
-  have h3 := a_three
-  have h4 : a 4 = 1992 := by
-    have h := a_rec 0; norm_num [h1, h2, h3] at h; generalize a 4 = x at h ⊢; omega
-  have h5 : a 5 = 9552 := by
-    have h := a_rec 1; norm_num [h2, h3, h4] at h; generalize a 5 = x at h ⊢; omega
-  have h6 : a 6 = 45984 := by
-    have h := a_rec 2; norm_num [h3, h4, h5] at h; generalize a 6 = x at h ⊢; omega
-  have h7 : a 7 = 221760 := by
-    have h := a_rec 3; norm_num [h4, h5, h6] at h; generalize a 7 = x at h ⊢; omega
-  have h8 : a 8 = 1070208 := by
-    have h := a_rec 4; norm_num [h5, h6, h7] at h; generalize a 8 = x at h ⊢; omega
-  have h9 : a 9 = 5166336 := by
-    have h := a_rec 5; norm_num [h6, h7, h8] at h; generalize a 9 = x at h ⊢; omega
-  have h10 : a 10 = 24943104 := by
-    have h := a_rec 6; norm_num [h7, h8, h9] at h; generalize a 10 = x at h ⊢; omega
-  have h11 : a 11 = 120431616 := by
-    have h := a_rec 7; norm_num [h8, h9, h10] at h; generalize a 11 = x at h ⊢; omega
-  have h12 : a 12 = 581486592 := by
-    have h := a_rec 8; norm_num [h9, h10, h11] at h; generalize a 12 = x at h ⊢; omega
-  have h13 : a 13 = 2807648256 := by
-    have h := a_rec 9; norm_num [h10, h11, h12] at h; generalize a 13 = x at h ⊢; omega
-  have h14 : a 14 = 13556490240 := by
-    have h := a_rec 10; norm_num [h11, h12, h13] at h; generalize a 14 = x at h ⊢; omega
-  have h15 : a 15 = 65456455680 := by
-    have h := a_rec 11; norm_num [h12, h13, h14] at h; generalize a 15 = x at h ⊢; omega
-  have h16 : a 16 = 316051587072 := by
-    have h := a_rec 12; norm_num [h13, h14, h15] at h; generalize a 16 = x at h ⊢; omega
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
-
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 3x(7 - 12x - 12x^2)/((1 - 2x)(1 - 4x - 4x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - 2 * X) * (1 - 4 * X - 4 * X ^ 2)) = 3 * X * (7 - 12 * X - 12 * X ^ 2) := by

@@ -51,19 +51,15 @@ private lemma card_lt_of_ne {k N n t : ℕ} (hne : table k N n t ≠ table k N n
 
 private lemma fix_or_card (k N n t : ℕ) :
     table k N n t = table k N n (t + 1) ∨ t + 1 ≤ (winSet k N n (t + 1)).card := by
+  refine or_iff_not_imp_left.mpr ?_
+  intro hne
+  have hlt := card_lt_of_ne hne
   induction t with
-  | zero =>
-    by_cases h : table k N n 0 = table k N n 1
-    · exact Or.inl h
-    · have := card_lt_of_ne h
-      exact Or.inr (by omega)
+  | zero => omega
   | succ t ih =>
-    rcases ih with h | _
-    · exact Or.inl (table_congr h)
-    · by_cases h' : table k N n (t + 1) = table k N n (t + 2)
-      · exact Or.inl h'
-      · have := card_lt_of_ne h'
-        exact Or.inr (by omega)
+    have hp : table k N n t ≠ table k N n (t + 1) := fun h => hne (table_congr h)
+    have := ih hp (card_lt_of_ne hp)
+    omega
 
 private lemma table_sound {k N n : ℕ} :
     ∀ {t : ℕ} {a : State k N}, table k N n t a = true → Wins k N n a
@@ -91,11 +87,8 @@ private lemma test_iff (k s : ℕ) :
   dsimp only [test]
   set M := (k + 2) ^ (s + 1)
   rcases fix_or_card k (s + 1) s M with hfix | hbad
-  · rcases le_total t M with hle | hge
-    · exact table_mono hle ht
-    · have heq := congrFun (table_fix_add hfix (t - M)) (initial k (s + 1))
-      rw [Nat.add_sub_of_le hge] at heq
-      exact heq.symm.trans ht
+  · have hw := table_mono (show t ≤ M + (t - M) by omega) ht
+    rwa [table_fix_add hfix] at hw
   · exfalso
     have hle : (winSet k (s + 1) s (M + 1)).card ≤ Fintype.card (State k (s + 1)) :=
       Finset.card_le_univ _
@@ -195,21 +188,16 @@ private lemma sim {k s N : ℕ} (e : Fin (s + 1) ↪ Fin N) {b : State k (s + 1)
   induction hw with
   | stop b hcard =>
     intro a hle hcont
-    have hex : ∃ j : Fin (s + 1), ¬ (b j).val ≤ k := by
-      by_contra hno
-      have hcov : (Finset.univ : Finset (Fin (s + 1))) ⊆ live b := fun j _ =>
-        Finset.mem_filter.mpr ⟨Finset.mem_univ j, Classical.not_not.mp fun hn => hno ⟨j, hn⟩⟩
-      have hc := Finset.card_le_card hcov
-      simp only [Finset.card_univ, Fintype.card_fin] at hc
-      omega
-    obtain ⟨j, hj⟩ := hex
-    exact hcont a Finset.Subset.rfl ⟨j, by have := hle j; omega⟩
+    obtain ⟨j, hj⟩ : ∃ j, ¬ (b j).val ≤ k := by
+      by_contra! h
+      have he : live b = Finset.univ := Finset.filter_true_of_mem fun x _ => h x
+      simp [he] at hcard
+    exact hcont a Finset.Subset.rfl ⟨j, hj ∘ (hle j).trans⟩
   | ask b q _ _ ihf iht =>
     intro a hle hcont
     let q' : Query N := fun x => if h : ∃ j, e j = x then q (Classical.choose h) else false
-    have hq : ∀ j, q' (e j) = q j := fun j => by
-      have hex : ∃ j', e j' = e j := ⟨j, rfl⟩
-      simp only [q', dif_pos hex, e.injective (Classical.choose_spec hex)]
+    have hq (j : Fin (s + 1)) : q' (e j) = q j := by
+      simp [q']
     have hstep : ∀ (ans : Bool) (j : Fin (s + 1)),
         (move b q ans j).val ≤ (move a q' ans (e j)).val := fun ans j => by
       simpa only [move, hq j] using update_mono (hle j) (q j) ans
@@ -235,18 +223,18 @@ private lemma wins_of_card {k s N : ℕ} (h : Wins k (s + 1) s (initial k (s + 1
       rw [Finset.card_erase_of_mem (hTsub (eqv.symm j).2 : e j ∈ live a)] at hc
       exact wins_of_card h m a' (by omega)
 
-end
-
 theorem OMA.solution : type_of% @OMA.S_mo_151192.main := by
   intro k _
   rcases scan_spec k (2 ^ k) with ⟨hfalse, htrue⟩
-  rw [← OMA.S_mo_151192.answer] at hfalse htrue
-  have hpow : OMA.S_mo_151192.test k (2 ^ k) = true :=
+  rw [← answer] at hfalse htrue
+  have hpow : test k (2 ^ k) = true :=
     (test_iff k (2 ^ k)).mpr (phase1 k (k + 1) 0 (by omega) _ (Nat.zero_le _))
-  have hans : OMA.S_mo_151192.test k (OMA.S_mo_151192.answer k) = true :=
+  have hans : test k (answer k) = true :=
     htrue.elim id fun heq => heq.symm ▸ hpow
-  refine ⟨fun N => wins_of_card ((test_iff k (OMA.S_mo_151192.answer k)).mp hans) _ _ le_rfl,
+  refine ⟨fun N => wins_of_card ((test_iff k (answer k)).mp hans) _ _ le_rfl,
     fun s hs => ⟨s + 1, fun hw => ?_⟩⟩
-  have hts : OMA.S_mo_151192.test k s = true := (test_iff k s).mpr hw
+  have hts : test k s = true := (test_iff k s).mpr hw
   rw [hfalse s hs] at hts
   cases hts
+
+end

@@ -1,58 +1,48 @@
 import FormalConjectures.Wikipedia.ButsonHadamardMatrix
 
+/-!
+There is no `H(3, 15)`.
+
+Reused from the incumbent proof: the choice `p = 3`, `m = 5`; factoring `x ^ 3 - 1` to list the
+three possible entries, the algebra being done by `linear_combination` from `√3 * √3 = 3`;
+the observation that the determinant lies in a ring of Eisenstein type, so that its squared norm
+is an integral binary form; taking determinants of `M * Mᴴ = 15 • 1` to get
+`det M * star (det M) = 15 ^ 15`; and refuting the resulting integer equation by descent
+(induction on the exponent of a prime).
+
+Changed here: doubling the matrix puts its entries in the image of `ℤ√(-3)` under `Zsqrtd.lift`,
+so `RingHom.map_det` replaces the subring closure, its normal form induction and the Leibniz
+expansion. The norm equation becomes `a ^ 2 + 3 * b ^ 2 = 3 ^ 15 * 20 ^ 15`, and the descent runs at
+the prime 3 instead of 5: `a = 3 c` sends `(a, b)` to `(b, c)` and lowers the exponent of 3 by one,
+until the right side is `20 ^ 15`, which is `2` modulo `3` and so not a square modulo `3`.
+-/
 theorem OMA.solution : type_of% @ButsonHadamardMatrix.not_forall_odd_prime_mul_exists := by
-  intro hall
-  obtain ⟨M, -, hpow, hMM⟩ := hall 3 5 (by norm_num) (by norm_num) (by norm_num)
-  let w : ℂ := ⟨-1 / 2, Real.sqrt 3 / 2⟩
-  have h3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  have hw2 : w ^ 2 = -1 - w := Complex.ext
-    (by simp only [w, pow_two, Complex.mul_re, Complex.sub_re, Complex.neg_re, Complex.one_re]; linear_combination (-1 / 4 : ℝ) * h3)
-    (by simp only [w, pow_two, Complex.mul_im, Complex.sub_im, Complex.neg_im, Complex.one_im]; ring)
-  let S := Subring.closure ({w} : Set ℂ)
-  have hmem : M.det ∈ S := by
-    rw [Matrix.det_apply']
-    refine Subring.sum_mem S fun σ _ => Subring.mul_mem S (intCast_mem S _) (Subring.prod_mem S fun i _ => ?_)
-    have hfac : (M (σ i) i - 1) * ((M (σ i) i - w) * (M (σ i) i - (-1 - w))) = 0 := by
-      linear_combination hpow (σ i) i - (M (σ i) i - 1) * hw2
-    rcases mul_eq_zero.1 hfac with h | h
-    · exact sub_eq_zero.1 h ▸ S.one_mem
-    · rcases mul_eq_zero.1 h with h | h
-      · exact sub_eq_zero.1 h ▸ Subring.subset_closure rfl
-      · exact sub_eq_zero.1 h ▸ S.sub_mem (S.neg_mem S.one_mem) (Subring.subset_closure rfl)
-  have hform : ∀ z ∈ S, ∃ a b : ℤ, z = (a : ℂ) + (b : ℂ) * w := fun z hz => by
-    induction hz using Subring.closure_induction with
-    | mem x hx => exact ⟨0, 1, by simp [Set.mem_singleton_iff.mp hx]⟩
-    | zero => exact ⟨0, 0, by simp⟩
-    | one => exact ⟨1, 0, by simp⟩
-    | add _ _ _ _ hx hy => obtain ⟨a, b, rfl⟩ := hx; obtain ⟨c, d, rfl⟩ := hy; exact ⟨a + c, b + d, by push_cast; ring⟩
-    | neg _ _ hx => obtain ⟨a, b, rfl⟩ := hx; exact ⟨-a, -b, by push_cast; ring⟩
-    | mul _ _ _ _ hx hy =>
-      obtain ⟨a, b, rfl⟩ := hx; obtain ⟨c, d, rfl⟩ := hy
-      exact ⟨a * c - b * d, a * d + b * c - b * d, by push_cast; linear_combination ((b : ℂ) * d) * hw2⟩
-  obtain ⟨a, b, hab⟩ := hform _ hmem
-  have hdet : M.det * star M.det = (15 : ℂ) ^ 15 := by
-    have h := congrArg Matrix.det hMM
-    rw [Matrix.det_mul, Matrix.det_conjTranspose, Matrix.det_smul, Matrix.det_one] at h; simpa using h
-  have hns : Complex.normSq M.det = (15 : ℝ) ^ 15 := by
-    have h1 : M.det * star M.det = ((Complex.normSq M.det : ℝ) : ℂ) := Complex.mul_conj M.det
-    rw [h1] at hdet; exact_mod_cast hdet
-  have hnw : Complex.normSq ((a : ℂ) + (b : ℂ) * w) = ((a ^ 2 - a * b + b ^ 2 : ℤ) : ℝ) := by
-    simp only [Complex.normSq_apply, w, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-      Complex.intCast_re, Complex.intCast_im]; push_cast; linear_combination ((b : ℝ) ^ 2 / 4) * h3
-  rw [hab, hnw] at hns
-  have hint : a ^ 2 - a * b + b ^ 2 = 5 ^ (2 * 7 + 1) * 3 ^ 15 := by
-    exact_mod_cast (show ((a ^ 2 - a * b + b ^ 2 : ℤ) : ℝ) = ((5 ^ (2 * 7 + 1) * 3 ^ 15 : ℤ) : ℝ) by rw [hns]; norm_num)
-  have five_dvd : ∀ a b : ℤ, (5 : ℤ) ∣ a ^ 2 - a * b + b ^ 2 → (5 : ℤ) ∣ a ∧ (5 : ℤ) ∣ b := fun a b h => by
-    have key : ∀ x y : ZMod 5, x ^ 2 - x * y + y ^ 2 = 0 → x = 0 ∧ y = 0 := by decide
-    have h1 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).2 h; push_cast at h1
-    obtain ⟨ha, hb⟩ := key _ _ h1
-    exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd a 5).1 ha, (ZMod.intCast_zmod_eq_zero_iff_dvd b 5).1 hb⟩
-  have norep : ∀ e : ℕ, ∀ a b c : ℤ, ¬ (5 : ℤ) ∣ c → a ^ 2 - a * b + b ^ 2 ≠ 5 ^ (2 * e + 1) * c := fun e => by
-    induction e with
-    | zero => intro a b c hc h
-              obtain ⟨⟨a', rfl⟩, ⟨b', rfl⟩⟩ := five_dvd a b ⟨c, by rw [h]; ring⟩
-              exact hc ⟨a' ^ 2 - a' * b' + b' ^ 2, mul_left_cancel₀ (by norm_num) (by linear_combination -h : (5 : ℤ) * c = 5 * (5 * _))⟩
-    | succ e ih => intro a b c hc h
-                   obtain ⟨⟨a', rfl⟩, ⟨b', rfl⟩⟩ := five_dvd a b ⟨5 ^ (2 * e + 2) * c, by rw [h]; ring⟩
-                   exact ih a' b' c hc (mul_left_cancel₀ (by norm_num) (by linear_combination h : (25 : ℤ) * _ = 25 * _))
-  exact norep 7 a b (3 ^ 15) (by norm_num) hint
+  intro h
+  have ⟨M, _, p, o⟩ := h 3 5 Nat.prime_three le_rfl (by simp)
+  let s : ℂ := ⟨0, √3⟩
+  have k : s * s = (-3 : ℤ) := by simp [s, Complex.ext_iff]
+  let f := Zsqrtd.lift ⟨s, k⟩
+  push_cast at k
+  have g (x) (p : x ^ 3 = 1) : ∃ z, f z = 2 * x := by
+    have q : (x - 1) * ((2 * x + 1 - s) * (2 * x + 1 + s)) = 0 := by
+      linear_combination 4 * p - (x - 1) * k
+    simp at q
+    rcases q with q | q | q
+    exacts [⟨⟨2, 0⟩, by simp [f]; grind⟩, ⟨⟨-1, 1⟩, by simp [f]; grind⟩, ⟨⟨-1, -1⟩, by simp [f]; grind⟩]
+  choose N e using fun i j ↦ g _ (p i j)
+  obtain ⟨⟨a, b⟩, q⟩ : ∃ d, f d = 2 ^ 15 * M.det := ⟨(Matrix.of N).det, by
+    rw [f.map_det, show f.mapMatrix (.of N) = (2 : ℂ) • M by ext; simp [e]]
+    simp⟩
+  have o := congrArg Matrix.det o
+  simp [f] at q o
+  have r := congrArg star q
+  simp [show star s = -s by simp [s, Complex.ext_iff]] at r
+  have u n : ∀ a b : ℤ, a ^ 2 + 3 * b ^ 2 ≠ 3 ^ n * 20 ^ 15 := by
+    induction n <;> intro a b h <;>
+      obtain ⟨c, rfl | rfl | rfl⟩ : ∃ c, a = 3 * c ∨ a = 3 * c + 1 ∨ a = 3 * c + 2 := ⟨a / 3, by omega⟩ <;>
+      ring_nf at h <;> try omega
+    rename_i i
+    exact i b c (by omega)
+  apply u 15 a b
+  exact_mod_cast show (a : ℂ) ^ 2 + 3 * b ^ 2 = 3 ^ 15 * 20 ^ 15 by
+    linear_combination (a - b * s) * q + 2 ^ 15 * M.det * r + 4 ^ 15 * o + b ^ 2 * k

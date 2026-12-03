@@ -13,6 +13,40 @@ import unittest
 
 
 class BatchHandover(unittest.TestCase):
+    def test_carry_only_outstanding_targets_from_selected_runs(self):
+        script = Path(__file__).resolve().parents[1] / "tools/batch_handover.py"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            checkpoint = root / "snapshot"
+            checkpoint.mkdir()
+            gate = root / "base/.github/merger-batch-recovery"
+            gate.parent.mkdir(parents=True)
+            now = int(time.time())
+            head = "a" * 40
+            when = datetime.fromtimestamp(now - 86400, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            def row(pr, run=42, repo="test/repo"):
+                vid = f"b{pr}-{head[:12]}-r100"
+                url = f"https://github.com/{repo}/actions/runs/{run}#pr-{pr}-{head[:12]}"
+                return f"{vid}\t{head}\t3\t{url}\t{when}\tsuccess\tbatch #{pr}\tbatch"
+
+            original = [row(1), row(1), row(2), row(3), row(4), row(5, 43), row(6, 44),
+                        row(7, repo="another/repo"), row(8).replace(when, "invalid")]
+            (root / "restored-queue.tsv").write_text("\n".join(original) + "\n")
+            queue = checkpoint / "queue.tsv"
+            queue.write_text(row(2, 51))  # a newer source is already queued for this revision
+            (checkpoint / "done.list").write_text(f"b3-{head[:12]}-r100.3\npr.4.{head}\n")
+            carry = [sys.executable, "-I", str(script), str(checkpoint), "--repo", "test/repo",
+                     "--carry-from", str(root)]
+            for policy in ("", f"42 {now - 1}\n", f"42 {now + 600}\n42 {now + 600}\n"):
+                gate.write_text(policy)
+                subprocess.run(carry, check=True)
+                self.assertEqual(queue.read_text(), row(2, 51))
+            gate.write_text(f"42 {now + 600}\n43 {now - 1}\n")
+            for _ in range(2):
+                subprocess.run(carry, check=True)
+                self.assertEqual(queue.read_text(), row(2, 51) + "\n" + row(1) + "\n")
+
     def test_recovery_report_uses_exact_checkpoint_rows_and_live_refs(self):
         script = Path(__file__).resolve().parents[1] / "tools/batch_handover.py"
         with TemporaryDirectory() as temp:

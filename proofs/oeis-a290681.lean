@@ -243,18 +243,6 @@ lemma v4 : a 4 = 11111 := vals 4 (by norm_num)
 lemma v5 : a 5 = 111111 := vals 5 (by norm_num)
 lemma v6 : a 6 = 1111111 := vals 6 (by norm_num)
 lemma v7 : a 7 = 11111111 := vals 7 (by norm_num)
-lemma v8 : a 8 = 111111111 := vals 8 (by norm_num)
-lemma v9 : a 9 = 1111111111 := vals 9 (by norm_num)
-lemma v10 : a 10 = 11111111111 := vals 10 (by norm_num)
-lemma v11 : a 11 = 111111111111 := vals 11 (by norm_num)
-lemma v12 : a 12 = 1111111111111 := vals 12 (by norm_num)
-lemma v13 : a 13 = 11111111111111 := vals 13 (by norm_num)
-lemma v14 : a 14 = 111111111111111 := vals 14 (by norm_num)
-lemma v15 : a 15 = 1111111111111111 := vals 15 (by norm_num)
-lemma v16 : a 16 = 11111111111111111 := vals 16 (by norm_num)
-lemma v17 : a 17 = 111111111111111111 := vals 17 (by norm_num)
-lemma v18 : a 18 = 1111111111111111111 := vals 18 (by norm_num)
-
 lemma rel (n : ℕ) (hn : 5 ≤ n) :
     a (n + 1) = 10 ^ 1 * a n + (if bgOf n then ∑ j ∈ Finset.range 1, 10 ^ (1 - 1 - j) else 0) := by
   unfold a
@@ -359,17 +347,6 @@ theorem recurrence2 (n : ℕ) (hn : 6 ≤ n) : (a n : ℤ) = (((11 : ℤ) * (a (
     push_cast at c0 c1 c2 ⊢
     linear_combination (1 / ((10 : ℚ) ^ 5 * ((10 : ℚ) - 1))) * c0 + (-((11 : ℚ)) / ((10 : ℚ) ^ 5 * ((10 : ℚ) - 1))) * c1 + (-((-10 : ℚ)) / ((10 : ℚ) ^ 5 * ((10 : ℚ) - 1))) * c2
 
-
-open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (PowerSeries.mk (fun n => (a n : ℚ)) = ((1 - 10*X + 110*X ^ 2 - 1100*X ^ 3 + 11000*X ^ 4 - 10000*X ^ 5)) * (((1 - X)*(1 - 10*X)))⁻¹) ∧
-    (∀ n : ℕ, 4 ≤ n → (a n : ℚ) = ((((10 : ℚ) ^ (1 + n)) - (1 : ℚ)) / (9 : ℚ))) ∧
-    (∀ n : ℕ, 6 ≤ n → (a n : ℤ) = (((11 : ℤ) * (a (n - 1) : ℤ)) - ((10 : ℤ) * (a (n - 2) : ℤ)))) :=
-  ⟨gf0, closed1, recurrence2⟩
-
-
-/-! ## The statement's definitions and the bridge -/
 
 open PowerSeries
 

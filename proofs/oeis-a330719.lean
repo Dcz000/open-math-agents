@@ -33,13 +33,9 @@ lemma sum_Icc_eq_range {M : Type*} [AddCommMonoid M] (f : ℕ → M) (n : ℕ) :
 def S (n : ℕ) : ℚ := ∑ j ∈ range n, ((2 : ℚ) ^ j - 1) / ((j + 1 : ℕ) : ℚ)
 
 lemma two_ne (p : ℕ) [Fact p.Prime] (hodd : Odd p) : (2 : ZMod p) ≠ 0 := by
-  intro h
-  have h2 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-  rw [ZMod.natCast_eq_zero_iff] at h2
-  have hp : p.Prime := Fact.out
-  have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 h2
-  subst this
-  exact absurd hodd (by decide)
+  simpa using (ZMod.natCast_eq_zero_iff 2 p).not.mpr
+    ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).not.mpr
+      (by rintro rfl; exact (by decide : ¬ Odd 2) hodd))
 
 lemma cast_ne (p : ℕ) [Fact p.Prime] (j : ℕ) (hj : j < p - 1) : ((j + 1 : ℕ) : ZMod p) ≠ 0 := by
   intro h
@@ -70,8 +66,7 @@ lemma binom_sum (n : ℕ) (hodd : Odd (n + 1)) :
   rw [sum_range_succ, sum_range_succ'] at h
   simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one, pow_zero, Nat.choose_zero_right] at h
   have h1 : (-2 + 1 : ℤ) ^ (n + 1) = -1 := by
-    have : (-2 + 1 : ℤ) = -1 := by norm_num
-    rw [this]; exact hodd.neg_one_pow
+    simpa using hodd.neg_one_pow
   have h2 : (-2 : ℤ) ^ (n + 1) = -2 ^ (n + 1) := hodd.neg_pow 2
   rw [h1, h2] at h
   linarith
@@ -130,8 +125,7 @@ lemma key (p : ℕ) [Fact p.Prime] (hodd : Odd p) (q : ℕ) (hq : 2 ^ (p - 1) = 
     rw [h3, pow_succ, hm]
     linear_combination (-2 * (2 : ZMod p) ^ j * (((j + 1 : ℕ) : ZMod p))⁻¹) * hsq
   rw [sum_congr rfl hc, ← mul_sum] at hZ
-  have h2 := two_ne p hodd
-  apply mul_left_cancel₀ h2
+  apply mul_left_cancel₀ (two_ne p hodd)
   linear_combination -hZ
 
 lemma sum_inv (p : ℕ) [Fact p.Prime] (hodd : Odd p) :
@@ -151,9 +145,7 @@ lemma rat_dvd (p : ℕ) [Fact p.Prime] (r : ℚ) (Z B : ℤ) (h : r * B = Z) (hB
     (hZB : (Z : ZMod p) = (B : ZMod p)) : (p : ℤ) ∣ r.num - r.den := by
   have hp : p.Prime := Fact.out
   have h1 : r.num * B = Z * r.den := by
-    have : (r.num : ℚ) * B = Z * r.den := by
-      rw [← h, ← Rat.mul_den_eq_num r]; ring
-    exact_mod_cast this
+    simpa [h] using (Rat.mul_num_den' r (B : ℚ)).symm
   have h3 : (p : ℤ) ∣ Z - B := by
     apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1
     push_cast; rw [hZB]; ring
@@ -232,12 +224,8 @@ lemma main_dvd (p : ℕ) [Fact p.Prime] (hodd : Odd p) :
     have hej : ∀ j ∈ range m, (e j : ZMod p) = -(((j + 1 : ℕ) : ZMod p))⁻¹ := by
       intro j hj
       have hne := cast_ne p j (by have := mem_range.1 hj; omega)
-      have h1 : e j * (j + 1) = F := Nat.div_mul_cancel (hdiv j hj)
-      have h2 : (e j : ZMod p) * ((j + 1 : ℕ) : ZMod p) = -1 := by
-        rw [← hw, ← h1]; push_cast; ring
-      rw [eq_neg_iff_add_eq_zero]
-      field_simp
-      linear_combination h2
+      rw [← neg_one_mul, eq_mul_inv_iff_mul_eq₀ hne, he, ← Nat.cast_mul,
+        Nat.div_mul_cancel (hdiv j hj), hw]
     have hsum : ∑ j ∈ range m, ((2 : ZMod p) ^ j - 1) * (e j : ZMod p) = q := by
       have : ∑ j ∈ range m, ((2 : ZMod p) ^ j - 1) * (e j : ZMod p)
           = ∑ j ∈ range m, (((((j + 1 : ℕ) : ZMod p))⁻¹)
@@ -253,13 +241,9 @@ lemma main_dvd (p : ℕ) [Fact p.Prime] (hodd : Odd p) :
 
 lemma odd_den_term (j : ℕ) : Odd (((2 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ)).den) := by
   obtain ⟨v, u, hu, hvu⟩ := Nat.exists_eq_two_pow_mul_odd (n := j + 1) (by omega)
-  have hv : v ≤ j := by
-    by_contra hlt
-    rw [not_le] at hlt
-    have h1 : 2 ^ (j + 1) ≤ 2 ^ v := Nat.pow_le_pow_right (by norm_num) hlt
-    have h2 : j + 1 < 2 ^ (j + 1) := Nat.lt_two_pow_self
-    have h3 : 2 ^ v ≤ j + 1 := by rw [hvu]; exact Nat.le_mul_of_pos_right _ hu.pos
-    omega
+  have hv : v ≤ j := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp <|
+    calc 2 ^ v ≤ j + 1 := by rw [hvu]; exact Nat.le_mul_of_pos_right _ hu.pos
+         _ ≤ 2 ^ j := Nat.lt_two_pow_self
   have hu0 : (u : ℚ) ≠ 0 := by exact_mod_cast hu.pos.ne'
   have e : (2 : ℚ) ^ j / ((j + 1 : ℕ) : ℚ) = (((2 ^ (j - v) : ℕ) : ℤ) : ℚ) / ((u : ℤ) : ℚ) := by
     rw [hvu]
@@ -316,18 +300,11 @@ theorem main' (p : ℕ) (hp : p.Prime) (hodd : Odd p) :
   unfold a b
   rw [ha, hb]
   obtain ⟨d', hd'⟩ := even_den (p + 1) (by have := hp.two_le; omega)
-  have hd0 : d' ≠ 0 := by
-    intro h0; rw [h0] at hd'; exact (S (p + 1)).den_nz hd'
   have hnum : (2 * S (p + 1)).num = (S (p + 1)).num := by
-    have hS : 2 * S (p + 1) = ((S (p + 1)).num : ℚ) / ((d' : ℤ) : ℚ) := by
-      have hq0 : (d' : ℚ) ≠ 0 := by exact_mod_cast hd0
-      conv_lhs => rw [← Rat.num_div_den (S (p + 1))]
-      rw [hd']; push_cast; field_simp; ring
-    rw [hS]
-    apply Rat.num_div_eq_of_coprime (by exact_mod_cast Nat.pos_of_ne_zero hd0)
-    have hred := (S (p + 1)).reduced
-    rw [hd'] at hred
-    simpa using Nat.Coprime.coprime_dvd_right (⟨2, by ring⟩ : d' ∣ d' + d') hred
+    have hc := (S (p + 1)).reduced.coprime_dvd_right
+      (show d' ∣ (S (p + 1)).den by rw [hd']; exact dvd_add (dvd_refl _) (dvd_refl _))
+    simp [Rat.mul_num, Int.natAbs_mul, hd', ← two_mul, Nat.gcd_mul_left,
+      hc.gcd_eq_one]
   rw [hnum]
   exact main_dvd p hodd
 

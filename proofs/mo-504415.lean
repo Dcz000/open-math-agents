@@ -4,7 +4,6 @@ import Mathlib
 open CategoryTheory
 open OMA.S_mo_504415
 
-namespace Terra504415
 
 universe u v
 abbrev Obj : Type u := ULift.{u} Bool
@@ -32,14 +31,13 @@ noncomputable def bad : DerivedGeomMorphism (Obj.{u}) (Obj.{u}) where
   can1 := { app := fun _ => ⟨0⟩, naturality := by intro X Y f; change ULift.up (f.2.down * 0) = ULift.up (0 * f.2.down); apply ULift.ext; simp }
   can2 := { app := fun _ => ⟨0⟩, naturality := by intro X Y f; change ULift.up (f.2.down * 0) = ULift.up (0 * f.2.down); apply ULift.ext; simp }
 
-end Terra504415
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_504415.main) := by
   intro h
-  let z : Terra504415.Obj := ⟨false⟩
-  have hi := (h Terra504415.Obj Terra504415.Obj Terra504415.bad z z).1
-  let _ : IsIso (Terra504415.bad.can1App z z) := hi
-  have he := IsIso.hom_inv_id (Terra504415.bad.can1App z z)
+  let z : Obj := ⟨false⟩
+  have hi := (h Obj Obj bad z z).1
+  let _ : IsIso (bad.can1App z z) := hi
+  have he := IsIso.hom_inv_id (bad.can1App z z)
   have he' := congrArg ULift.down he
   change 0 * _ = 1 at he'
   omega

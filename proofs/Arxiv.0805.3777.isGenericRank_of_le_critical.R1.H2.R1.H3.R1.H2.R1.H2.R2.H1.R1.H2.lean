@@ -1,5 +1,6 @@
 import OMAReductions.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R1_H2_R1_H3_R1_H2_R1_H2_R2_H1_R1
 
+
 /-!
 Specialize the polynomial and paired-node construction from pull request
 38718 to the field of order 101. The 86 sample labels are distinct.
@@ -1146,134 +1147,24 @@ private def quadOK : Prefix (testFin quadP) 33 := by
   let p : Prefix (testFin quadP) 0 := Prefix.start _
   iterate 33 let p := p.step (len:=1) (by decide +kernel)
   exact p
-private abbrev poleJ0P (s : Fin 33) : Prop := ∀ i,M.pole (0:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (0:Fin 7)))*D.z t^s.val
+private abbrev poleP (s : Fin 33) : Prop := ∀ j : Fin 7, ∀ i,M.pole j i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared j))*D.z t^s.val
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
-private def poleJ0OK : Prefix (testFin poleJ0P) 33 := by
-  let p : Prefix (testFin poleJ0P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ1P (s : Fin 33) : Prop := ∀ i,M.pole (1:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (1:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ1OK : Prefix (testFin poleJ1P) 33 := by
-  let p : Prefix (testFin poleJ1P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ2P (s : Fin 33) : Prop := ∀ i,M.pole (2:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (2:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ2OK : Prefix (testFin poleJ2P) 33 := by
-  let p : Prefix (testFin poleJ2P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ3P (s : Fin 33) : Prop := ∀ i,M.pole (3:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (3:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ3OK : Prefix (testFin poleJ3P) 33 := by
-  let p : Prefix (testFin poleJ3P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ4P (s : Fin 33) : Prop := ∀ i,M.pole (4:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (4:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ4OK : Prefix (testFin poleJ4P) 33 := by
-  let p : Prefix (testFin poleJ4P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ5P (s : Fin 33) : Prop := ∀ i,M.pole (5:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (5:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ5OK : Prefix (testFin poleJ5P) 33 := by
-  let p : Prefix (testFin poleJ5P) 0 := Prefix.start _
-  iterate 33 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev poleJ6P (s : Fin 33) : Prop := ∀ i,M.pole (6:Fin 7) i s = ∑ t,D.bary t*D.weight i t/(D.t t+D.w (D.shared (6:Fin 7)))*D.z t^s.val
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def poleJ6OK : Prefix (testFin poleJ6P) 33 := by
-  let p : Prefix (testFin poleJ6P) 0 := Prefix.start _
+private def poleOK : Prefix (testFin poleP) 33 := by
+  let p : Prefix (testFin poleP) 0 := Prefix.start _
   iterate 33 let p := p.step (len:=1) (by decide +kernel)
   exact p
 theorem moments : Correct D M where
   quad := fun i e => quadOK.all e i
-  pole := by
-    intro j
-    fin_cases j
-    · exact fun i e => poleJ0OK.all e i
-    · exact fun i e => poleJ1OK.all e i
-    · exact fun i e => poleJ2OK.all e i
-    · exact fun i e => poleJ3OK.all e i
-    · exact fun i e => poleJ4OK.all e i
-    · exact fun i e => poleJ5OK.all e i
-    · exact fun i e => poleJ6OK.all e i
-private abbrev recoverI0P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (0:Fin 8) s v*M.quad (0:Fin 8) (degreeIndex v j)) + ∑ l,L.P (0:Fin 8) s l*(if j=L.rest (0:Fin 8) l then 1 else 0)
+  pole := fun j i e => poleOK.all e j i
+private abbrev recoverP (s : Fin 22) : Prop := ∀ i : Fin 8, ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R i s v*M.quad i (degreeIndex v j)) + ∑ l,L.P i s l*(if j=L.rest i l then 1 else 0)
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
-private def recoverI0OK : Prefix (testFin recoverI0P) 22 := by
-  let p : Prefix (testFin recoverI0P) 0 := Prefix.start _
+private def recoverOK : Prefix (testFin recoverP) 22 := by
+  let p : Prefix (testFin recoverP) 0 := Prefix.start _
   iterate 22 let p := p.step (len:=1) (by decide +kernel)
   exact p
-private abbrev recoverI1P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (1:Fin 8) s v*M.quad (1:Fin 8) (degreeIndex v j)) + ∑ l,L.P (1:Fin 8) s l*(if j=L.rest (1:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI1OK : Prefix (testFin recoverI1P) 22 := by
-  let p : Prefix (testFin recoverI1P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI2P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (2:Fin 8) s v*M.quad (2:Fin 8) (degreeIndex v j)) + ∑ l,L.P (2:Fin 8) s l*(if j=L.rest (2:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI2OK : Prefix (testFin recoverI2P) 22 := by
-  let p : Prefix (testFin recoverI2P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI3P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (3:Fin 8) s v*M.quad (3:Fin 8) (degreeIndex v j)) + ∑ l,L.P (3:Fin 8) s l*(if j=L.rest (3:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI3OK : Prefix (testFin recoverI3P) 22 := by
-  let p : Prefix (testFin recoverI3P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI4P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (4:Fin 8) s v*M.quad (4:Fin 8) (degreeIndex v j)) + ∑ l,L.P (4:Fin 8) s l*(if j=L.rest (4:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI4OK : Prefix (testFin recoverI4P) 22 := by
-  let p : Prefix (testFin recoverI4P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI5P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (5:Fin 8) s v*M.quad (5:Fin 8) (degreeIndex v j)) + ∑ l,L.P (5:Fin 8) s l*(if j=L.rest (5:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI5OK : Prefix (testFin recoverI5P) 22 := by
-  let p : Prefix (testFin recoverI5P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI6P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (6:Fin 8) s v*M.quad (6:Fin 8) (degreeIndex v j)) + ∑ l,L.P (6:Fin 8) s l*(if j=L.rest (6:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI6OK : Prefix (testFin recoverI6P) 22 := by
-  let p : Prefix (testFin recoverI6P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private abbrev recoverI7P (s : Fin 22) : Prop := ∀ j,(if j=s then (1:ZMod 101) else 0) = (∑ v,L.R (7:Fin 8) s v*M.quad (7:Fin 8) (degreeIndex v j)) + ∑ l,L.P (7:Fin 8) s l*(if j=L.rest (7:Fin 8) l then 1 else 0)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def recoverI7OK : Prefix (testFin recoverI7P) 22 := by
-  let p : Prefix (testFin recoverI7P) 0 := Prefix.start _
-  iterate 22 let p := p.step (len:=1) (by decide +kernel)
-  exact p
-private theorem recovery_identity : localIdentity M L := by
-  intro i
-  fin_cases i
-  · exact fun k j => recoverI0OK.all k j
-  · exact fun k j => recoverI1OK.all k j
-  · exact fun k j => recoverI2OK.all k j
-  · exact fun k j => recoverI3OK.all k j
-  · exact fun k j => recoverI4OK.all k j
-  · exact fun k j => recoverI5OK.all k j
-  · exact fun k j => recoverI6OK.all k j
-  · exact fun k j => recoverI7OK.all k j
+private theorem recovery_identity : localIdentity M L := fun i k j => recoverOK.all k i j
 
 open CriticalHigher.Hub101 (fromRows)
 def matrixRows : Array ℕ := #[0x161f573b51163e224a1810305b435331024c223c2b525e1b622e252e3e18645605301b4e55271a1d5b082b0f311b4d495d523a613229270e1d2925120c093d485c2e076435090e54136049142b0e253d401d585c25223d1b,
@@ -1464,6 +1355,8 @@ private def rowGood (i : ℕ) := (wide i == CriticalHigher.Hub101.widen 88 (inve
   CriticalHigher.Hub101.wideRowOK 88 packed wide i
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
 private def checked : CriticalHigher.Hub101.Prefix rowGood 88 := by
   let p : CriticalHigher.Hub101.Prefix rowGood 0 := CriticalHigher.Hub101.startPrefix rowGood
   iterate 22 let p := CriticalHigher.Hub101.extendPrefix p 4 (by decide +kernel)
@@ -1474,73 +1367,15 @@ private theorem injective : Function.Injective A.mulVec := by
     exact beq_iff_eq.mp (Bool.and_eq_true_iff.mp (checked.verified i.val i.isLt)).1
   · intro i
     exact (Bool.and_eq_true_iff.mp (checked.verified i.val i.isLt)).2
-private abbrev entryI0P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((0:Fin 8),l))=smallEntry D M L (sel s) (0:Fin 8) l
+private abbrev entryP (s : Fin 88) : Prop := ∀ i : Fin 8, ∀ l,A s (finProdFinEquiv (i,l))=smallEntry D M L (sel s) i l
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
-private def entryI0OK : Prefix (testFin entryI0P) 88 := by
-  let p : Prefix (testFin entryI0P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI1P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((1:Fin 8),l))=smallEntry D M L (sel s) (1:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI1OK : Prefix (testFin entryI1P) 88 := by
-  let p : Prefix (testFin entryI1P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI2P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((2:Fin 8),l))=smallEntry D M L (sel s) (2:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI2OK : Prefix (testFin entryI2P) 88 := by
-  let p : Prefix (testFin entryI2P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI3P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((3:Fin 8),l))=smallEntry D M L (sel s) (3:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI3OK : Prefix (testFin entryI3P) 88 := by
-  let p : Prefix (testFin entryI3P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI4P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((4:Fin 8),l))=smallEntry D M L (sel s) (4:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI4OK : Prefix (testFin entryI4P) 88 := by
-  let p : Prefix (testFin entryI4P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI5P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((5:Fin 8),l))=smallEntry D M L (sel s) (5:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI5OK : Prefix (testFin entryI5P) 88 := by
-  let p : Prefix (testFin entryI5P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI6P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((6:Fin 8),l))=smallEntry D M L (sel s) (6:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI6OK : Prefix (testFin entryI6P) 88 := by
-  let p : Prefix (testFin entryI6P) 0 := Prefix.start _
-  iterate 44 let p := p.step (len:=2) (by decide +kernel)
-  exact p
-private abbrev entryI7P (s : Fin 88) : Prop := ∀ l,A s (finProdFinEquiv ((7:Fin 8),l))=smallEntry D M L (sel s) (7:Fin 8) l
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 8000000 in
-private def entryI7OK : Prefix (testFin entryI7P) 88 := by
-  let p : Prefix (testFin entryI7P) 0 := Prefix.start _
+private def entryOK : Prefix (testFin entryP) 88 := by
+  let p : Prefix (testFin entryP) 0 := Prefix.start _
   iterate 44 let p := p.step (len:=2) (by decide +kernel)
   exact p
 private theorem read_entry (u : Fin 88) (i : Fin 8) (l : Fin 11) :
-    A u (finProdFinEquiv (i,l))=smallEntry D M L (sel u) i l := by
-  fin_cases i
-  · exact entryI0OK.all u l
-  · exact entryI1OK.all u l
-  · exact entryI2OK.all u l
-  · exact entryI3OK.all u l
-  · exact entryI4OK.all u l
-  · exact entryI5OK.all u l
-  · exact entryI6OK.all u l
-  · exact entryI7OK.all u l
+    A u (finProdFinEquiv (i,l))=smallEntry D M L (sel u) i l := entryOK.all u i l
 
 
 private theorem fieldSpans :

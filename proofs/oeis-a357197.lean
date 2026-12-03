@@ -22,13 +22,7 @@ lemma crossPairs_card (n : ℕ) : (crossPairs n).card = 12 * n.choose 2 := by
   simp [hc]
 
 lemma choose_two_rat (m : ℕ) : (m.choose 2 : ℚ) = (m:ℚ)*((m:ℚ)-1)/2 := by
-  induction m with
-  | zero => norm_num
-  | succ m ih =>
-    rw [Nat.choose_succ_succ]
-    simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_succ]
-    rw [ih]
-    ring
+  exact Nat.cast_choose_two ℚ m
 
 lemma result (n : ℕ) (h : simple n) : a n = 6*n^2+6 := by
   have hi : ((crossPairs n).image (intersection n)).card = (crossPairs n).card :=

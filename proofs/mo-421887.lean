@@ -1,157 +1,94 @@
 import OMAStatements.S_mo_421887
 
-/-!
-River Li's answer (https://mathoverflow.net/a/425296) uses multiple-angle
-formulas and the product of a number with its complement. Here those two
-reductions lead to a rational interval estimate, checked by bisection.
--/
-
-namespace OMA.S_mo_421887
-
-/-- Upper bound for p(1-p) when 0 ≤ p ≤ v. -/
-private def bump (v : ℚ) : ℚ := min v (1/2) * (1-min v (1/2))
-
-private lemma bump_bound (p : ℝ) (v : ℚ) (hp : p ≤ (v : ℝ)) :
-    p * (1-p) ≤ (bump v : ℝ) := by
-  by_cases h : v ≤ 1/2
-  · simp only [bump, min_eq_left h, Rat.cast_mul, Rat.cast_sub, Rat.cast_one]
-    have hv : (v : ℝ) ≤ 1/2 := by simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using (Rat.cast_le (K:=ℝ)).mpr h
-    nlinarith [mul_nonneg (sub_nonneg.mpr hp) (show 0 ≤ 1-(v:ℝ)-p by linarith)]
-  · rw [bump, min_eq_right (le_of_not_ge h)]
-    norm_num
-    nlinarith [sq_nonneg (p-1/2)]
-
-private def bound₂ (l h : ℚ) : ℚ := min 1 (4*h*(1-l))
-private def bound₃ (l h : ℚ) : ℚ := min 1 (h * max |3-4*l| |3-4*h| ^ 2)
-private def bound₄ (l h : ℚ) : ℚ := min 1 (16*h*(1-l) * max |1-2*l| |1-2*h| ^ 2)
-private def upper (l h : ℚ) : ℚ :=
-  16*h*bound₂ l h*bump (4*bound₃ l h*bump (bound₄ l h))
+private def bump (v : ℚ) : ℚ := min v (1 / 2) * (1 - min v (1 / 2))
+private def msq (a b : ℚ) : ℚ := max (a ^ 2) (b ^ 2)
+private def b₃ (l h : ℚ) : ℚ := h * msq (3 - 4 * h) (3 - 4 * l)
+private def b₄ (l h : ℚ) : ℚ := 4 * bump (msq (1 - 2 * h) (1 - 2 * l))
+private def upper (l h : ℚ) : ℚ := 64 * h ^ 2 * (1 - l) * bump (4 * b₃ l h * bump (b₄ l h))
 
 private def covers (l h : ℚ) : ℕ → Bool
-  | 0 => decide (upper l h < 3/2)
-  | n+1 => decide (upper l h < 3/2) ||
-      (covers l ((l+h)/2) n && covers ((l+h)/2) h n)
+  | 0 => decide (upper l h < 3 / 2)
+  | n + 1 => decide (upper l h < 3 / 2) || (covers l ((l + h) / 2) n && covers ((l + h) / 2) h n)
 
-private lemma covers_sound {l h : ℚ} (n : ℕ) (hc : covers l h n = true)
-    (x : ℝ) (hx₁ : (l:ℝ) ≤ x) (hx₂ : x ≤ (h:ℝ)) :
-    ∃ l' h' : ℚ, (l':ℝ) ≤ x ∧ x ≤ (h':ℝ) ∧ upper l' h' < 3/2 := by
+private lemma bump_le {p : ℝ} {v : ℚ} (hp : p ≤ v) : p * (1 - p) ≤ bump v := by
+  unfold bump; push_cast
+  rcases le_total (v : ℝ) (1 / 2) with h | h
+  · rw [min_eq_left h]; nlinarith
+  · rw [min_eq_right h]; nlinarith [sq_nonneg (p - 1 / 2)]
+
+private lemma msq_le {z : ℝ} {c d : ℚ} (hc : (c : ℝ) ≤ z) (hd : z ≤ d) : z ^ 2 ≤ msq c d := by
+  unfold msq; push_cast
+  rcases le_total 0 z with hz | hz
+  · exact le_max_of_le_right (by nlinarith)
+  · exact le_max_of_le_left (by nlinarith)
+
+private lemma covers_sound {l h : ℚ} (n : ℕ) (hc : covers l h n = true) {x : ℝ}
+    (h1 : (l : ℝ) ≤ x) (h2 : x ≤ h) :
+    ∃ l' h' : ℚ, (l' : ℝ) ≤ x ∧ x ≤ h' ∧ upper l' h' < 3 / 2 := by
   induction n generalizing l h with
-  | zero => exact ⟨l,h,hx₁,hx₂,of_decide_eq_true hc⟩
+  | zero => exact ⟨l, h, h1, h2, of_decide_eq_true hc⟩
   | succ n ih =>
     simp only [covers, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hc
-    rcases hc with hc | ⟨hl,hr⟩
-    · exact ⟨l,h,hx₁,hx₂,hc⟩
-    · by_cases hm : x ≤ (((l+h)/2 : ℚ):ℝ)
-      · exact ih hl hx₁ hm
-      · exact ih hr (le_of_not_ge hm) hx₂
+    rcases hc with hc | ⟨hl, hr⟩
+    · exact ⟨l, h, h1, h2, hc⟩
+    · rcases le_total x (((l + h) / 2 : ℚ) : ℝ) with hm | hm
+      · exact ih hl h1 hm
+      · exact ih hr hm h2
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 1600000 in
 private lemma covers_unit : covers 0 1 11 = true := by decide +kernel
 
-private lemma square_between {c d z : ℝ} (hl : d ≤ z) (hh : z ≤ c) :
-    z^2 ≤ max |c| |d| ^ 2 := by
-  apply sq_le_sq'
-  · have hm := le_max_right |c| |d|
-    linarith [neg_abs_le d]
-  · exact hh.trans ((le_abs_self c).trans (le_max_left _ _))
-
-private lemma sin_sq_le_one (x : ℝ) : Real.sin x ^ 2 ≤ 1 := by
-  nlinarith [Real.sin_sq_add_cos_sq x, sq_nonneg (Real.cos x)]
-
-private lemma sin_sq_double (x : ℝ) :
-    Real.sin (2*x)^2 = 4*Real.sin x^2*(1-Real.sin x^2) := by
-  rw [Real.sin_two_mul]
-  linear_combination 4*Real.sin x^2*(Real.sin_sq_add_cos_sq x)
-
-private lemma upper_bound (x y : ℝ) (hy₀ : 0 ≤ y) (hy₁ : y ≤ 1)
-    (l h : ℚ) (hl : (l:ℝ) ≤ Real.sin x ^ 2) (hh : Real.sin x ^ 2 ≤ (h:ℝ)) :
-    let a := Real.sin x ^ 2
-    let b := Real.sin (2*x) ^ 2
-    let c := Real.sin (3*x) ^ 2
-    let d := Real.sin (4*x) ^ 2
-    let p := d*y
-    let u := 4*c*(p*(1-p))
-    16*a*b*(u*(1-u)) ≤ (upper l h : ℝ) := by
-  let a := Real.sin x ^ 2
-  let b := Real.sin (2*x) ^ 2
-  let c := Real.sin (3*x) ^ 2
-  let d := Real.sin (4*x) ^ 2
-  have ha : 0 ≤ a := sq_nonneg _
-  have hb : 0 ≤ b := sq_nonneg _
-  have hc : 0 ≤ c := sq_nonneg _
-  have hd : 0 ≤ d := sq_nonneg _
-  have ha' : a ≤ 1 := sin_sq_le_one _
-  have hc' : c ≤ 1 := sin_sq_le_one _
-  have hd' : d ≤ 1 := sin_sq_le_one _
-  have hreal : 0 ≤ (h:ℝ) := ha.trans hh
-  change (l:ℝ) ≤ a at hl
-  change a ≤ (h:ℝ) at hh
-  have hbEq : b = 4*a*(1-a) := sin_sq_double _
-  have hcEq : c = a*(3-4*a)^2 := by unfold a c; rw [Real.sin_three_mul]; ring
-  have hdEq : d = 16*a*(1-a)*(1-2*a)^2 := by
-    unfold d
-    rw [show 4*x = 2*(2*x) by ring, sin_sq_double]
-    change 4*b*(1-b) = _
-    rw [hbEq]
-    ring
-  have hfac : a*(1-a) ≤ (h:ℝ)*(1-(l:ℝ)) :=
-    mul_le_mul hh (by linarith) (by linarith) hreal
-  have hbU : b ≤ (bound₂ l h:ℝ) := by
-    unfold bound₂
-    push_cast
-    apply le_min (sin_sq_le_one (2*x))
-    linarith [hbEq]
-  have hcU : c ≤ (bound₃ l h:ℝ) := by
-    unfold bound₃
-    push_cast
-    apply le_min hc'
-    rw [hcEq]
-    exact mul_le_mul hh (square_between (by linarith) (by linarith)) (sq_nonneg _) hreal
-  have hdU : d ≤ (bound₄ l h:ℝ) := by
-    unfold bound₄
-    push_cast
-    apply le_min hd'
-    rw [hdEq]
-    apply mul_le_mul _ (square_between (by linarith) (by linarith)) (sq_nonneg _)
-    · exact mul_nonneg (mul_nonneg (by norm_num) hreal) (by linarith)
-    · linarith
-  let p := d*y
-  let u := 4*c*(p*(1-p))
-  have hp : 0 ≤ p := mul_nonneg hd hy₀
-  have hpU : p ≤ d := mul_le_of_le_one_right hd hy₁
-  have hw : 0 ≤ p*(1-p) := mul_nonneg hp (by linarith)
-  have hwU := bump_bound p (bound₄ l h) (hpU.trans hdU)
-  have hu : 0 ≤ u := mul_nonneg (by positivity) hw
-  have hu' : u ≤ 1 := by
-    have hquarter : p*(1-p) ≤ 1/4 := by nlinarith [sq_nonneg (p-1/2)]
-    calc
-      u ≤ 4*1*(1/4) := mul_le_mul (by linarith) hquarter hw (by norm_num)
-      _ = 1 := by norm_num
-  have huU : u ≤ ((4*bound₃ l h*bump (bound₄ l h) : ℚ):ℝ) := by
-    push_cast
-    exact mul_le_mul (by linarith) hwU hw (by linarith)
-  change 16*a*b*(u*(1-u)) ≤ _
-  unfold upper
-  push_cast only [Rat.cast_mul, Rat.cast_ofNat]
-  apply mul_le_mul _ (bump_bound u _ huU) (mul_nonneg hu (by linarith))
-  · exact mul_nonneg (by linarith) (hb.trans hbU)
-  · exact mul_le_mul (by linarith) hbU hb (by linarith)
-
-end OMA.S_mo_421887
-open OMA.S_mo_421887
-
 theorem OMA.solution : type_of% @OMA.S_mo_421887.main := by
   intro t x ht
-  obtain ⟨l,h,hl,hh,hbound⟩ := covers_sound 11 covers_unit (Real.sin x ^ 2)
-    (by simpa using sq_nonneg (Real.sin x)) (by simpa using sin_sq_le_one x)
-  have hy : 4*t*(1-t) ≤ 1 := by nlinarith [sq_nonneg (2*t-1)]
-  have hu := upper_bound x (4*t*(1-t)) (mul_nonneg (mul_nonneg (by norm_num) ht.1)
-    (sub_nonneg.mpr ht.2)) hy l h hl hh
-  have hreal : (upper l h : ℝ) < 3/2 := by
-    simpa only [Rat.cast_div, Rat.cast_ofNat] using (Rat.cast_lt (K:=ℝ)).mpr hbound
-  apply lt_of_le_of_lt _ hreal
-  dsimp only at hu ⊢
-  apply le_trans _ hu
-  apply le_of_eq
-  ring
+  dsimp only
+  set s := Real.sin x ^ 2
+  have hs0 : 0 ≤ s := sq_nonneg _
+  have hs1 : s ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq x, sq_nonneg (Real.cos x)]
+  obtain ⟨l, h, hl, hh, hlt⟩ := covers_sound 11 covers_unit (by simpa using hs0) (by simpa using hs1)
+  have h2x : Real.sin (2 * x) ^ 2 = 4 * s * (1 - s) := by
+    rw [Real.sin_two_mul]; linear_combination 4 * s * Real.sin_sq_add_cos_sq x
+  have h3x : Real.sin (3 * x) ^ 2 = s * (3 - 4 * s) ^ 2 := by
+    rw [Real.sin_three_mul]; dsimp [s]; ring
+  have h4x : Real.sin (4 * x) ^ 2 = 4 * (1 - 2 * s) ^ 2 * (1 - (1 - 2 * s) ^ 2) := by
+    have : Real.sin (4 * x) ^ 2 = 4 * Real.sin (2 * x) ^ 2 * (1 - Real.sin (2 * x) ^ 2) := by
+      rw [show 4 * x = 2 * (2 * x) by ring, Real.sin_two_mul]
+      linear_combination 4 * Real.sin (2 * x) ^ 2 * Real.sin_sq_add_cos_sq (2 * x)
+    rw [this, h2x]; ring
+  set p := 4 * t * (1 - t) * Real.sin (4 * x) ^ 2
+  set u := 4 * Real.sin (3 * x) ^ 2 * (p * (1 - p))
+  have hp0 : 0 ≤ p := mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) ht.1) (sub_nonneg.mpr ht.2)) (sq_nonneg _)
+  have hp1 : p ≤ 1 := by
+    have : Real.sin (4 * x) ^ 2 ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq (4 * x), sq_nonneg (Real.cos (4 * x))]
+    nlinarith [sq_nonneg (2 * t - 1)]
+  have hp_le : p ≤ b₄ l h := by
+    have h4le : Real.sin (4 * x) ^ 2 ≤ b₄ l h := by
+      unfold b₄; push_cast; rw [h4x]
+      linarith [bump_le (msq_le (z := 1 - 2 * s) (c := 1 - 2 * h) (d := 1 - 2 * l) (by push_cast; linarith) (by push_cast; linarith))]
+    nlinarith [sq_nonneg (2 * t - 1), sq_nonneg (Real.sin (4 * x))]
+  have hc_le : Real.sin (3 * x) ^ 2 ≤ b₃ l h := by
+    unfold b₃; push_cast; rw [h3x]
+    exact mul_le_mul hh (msq_le (c := 3 - 4 * h) (d := 3 - 4 * l) (by push_cast; linarith) (by push_cast; linarith))
+      (sq_nonneg _) (hs0.trans hh)
+  have hu_le : u ≤ ((4 * b₃ l h * bump (b₄ l h) : ℚ) : ℝ) := by
+    push_cast
+    have := mul_le_mul (mul_le_mul_of_nonneg_left hc_le (by norm_num : (0 : ℝ) ≤ 4))
+      (bump_le hp_le) (mul_nonneg hp0 (sub_nonneg.mpr hp1)) (by nlinarith [sq_nonneg (Real.sin (3 * x))])
+    linarith
+  have hu0 : 0 ≤ u := mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (mul_nonneg hp0 (sub_nonneg.mpr hp1))
+  have hu1 : u ≤ 1 := by
+    have : Real.sin (3 * x) ^ 2 ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq (3 * x), sq_nonneg (Real.cos (3 * x))]
+    nlinarith [sq_nonneg (2 * p - 1), sq_nonneg (Real.sin (3 * x))]
+  have hLHS : 256 * t * (1 - t) * (1 - p) * (1 - 4 * (1 - p) * (1 - (1 - p)) * Real.sin (3 * x) ^ 2) *
+      (Real.sin x * Real.sin (2 * x) * Real.sin (3 * x) * Real.sin (4 * x)) ^ 2 =
+      64 * s ^ 2 * (1 - s) * (u * (1 - u)) := by
+    have : (Real.sin x * Real.sin (2 * x) * Real.sin (3 * x) * Real.sin (4 * x)) ^ 2 =
+        s * Real.sin (2 * x) ^ 2 * Real.sin (3 * x) ^ 2 * Real.sin (4 * x) ^ 2 := by dsimp [s]; ring
+    rw [this, h2x]; dsimp [u, p]; ring
+  rw [hLHS]
+  refine lt_of_le_of_lt ?_ (by simpa using (Rat.cast_lt (K := ℝ)).mpr hlt : (upper l h : ℝ) < 3 / 2)
+  unfold upper; push_cast
+  have hA : 64 * s ^ 2 * (1 - s) ≤ 64 * (h : ℝ) ^ 2 * (1 - l) := by
+    linarith [mul_le_mul (show s ^ 2 ≤ (h : ℝ) ^ 2 by nlinarith) (show 1 - s ≤ 1 - (l : ℝ) by linarith)
+      (by linarith) (sq_nonneg (h : ℝ))]
+  exact mul_le_mul hA (bump_le hu_le) (mul_nonneg hu0 (sub_nonneg.mpr hu1)) (by nlinarith [sq_nonneg (h : ℝ)])

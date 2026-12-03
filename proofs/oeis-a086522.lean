@@ -10,8 +10,6 @@ import OMAStatements.S_oeis_a086522
 -- term; 31, 7 repeats the term 7 = A086519(2); and 7, 31 is impossible because 7 occurs only as
 -- A086519(2), whose successor is 19 (a later 7 would repeat A086519(2)), and A086519(1) = 3.
 
-namespace OMA.A086522Proof
-
 open OMA.S_oeis_a086522
 
 theorem next_spec (l : List ℕ) (t : ℕ) :
@@ -71,8 +69,6 @@ theorem pair (t q : ℕ) (ht : t.Prime) (hq : q.Prime) (h : t + q = 2 * 19) :
   revert ht hq
   interval_cases t <;> norm_num
 
-end OMA.A086522Proof
-
 open OMA.S_oeis_a086522 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a086522.main := by
   have h19 : ¬ IsTerm 19 := by
@@ -88,7 +84,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a086522.main := by
     rw [e1, e2] at hsum
     rcases m with _ | k
     · change 3 + next [3] 3 = 2 * 19 at hsum
-      rw [OMA.A086522Proof.next1] at hsum
+      rw [next1] at hsum
       omega
     · obtain ⟨T, hT⟩ : ∃ T, T = next (pre k) ((pre k).headD 0) := ⟨_, rfl⟩
       have ht : (pre (k + 1)).headD 0 = T := by
@@ -99,9 +95,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a086522.main := by
         rfl
       obtain ⟨Q, hQ⟩ : ∃ Q, Q = next (pre (k + 1)) T := ⟨_, rfl⟩
       rw [ht, ← hQ] at hsum
-      have hTs := OMA.A086522Proof.next_spec (pre k) ((pre k).headD 0)
+      have hTs := next_spec (pre k) ((pre k).headD 0)
       rw [← hT] at hTs
-      have hQs := OMA.A086522Proof.next_spec (pre (k + 1)) T
+      have hQs := next_spec (pre (k + 1)) T
       rw [← hQ] at hQs
       rcases hTs with hT0 | ⟨hTp, hTn, -⟩
       · rcases hQs with hQ0 | ⟨hQp, -, -⟩
@@ -113,14 +109,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a086522.main := by
         · have h38 : T = 38 := by omega
           rw [h38] at hTp
           norm_num at hTp
-        · rcases OMA.A086522Proof.pair T Q hTp hQp hsum with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · rcases pair T Q hTp hQp hsum with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · rcases k with _ | j
             · change 31 = next (pre 1) 7 at hQ
-              rw [OMA.A086522Proof.pre1, OMA.A086522Proof.next2] at hQ
+              rw [pre1, next2] at hQ
               omega
-            · exact hTn (OMA.A086522Proof.mem7 j)
+            · exact hTn (mem7 j)
           · apply hQn
             rw [hpre]
             simp
-          · exact hQn (OMA.A086522Proof.mem7 k)
+          · exact hQn (mem7 k)
   exact ⟨h19, fun h => h19 (h 19 (by norm_num) (by norm_num))⟩

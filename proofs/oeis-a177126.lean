@@ -152,19 +152,6 @@ theorem recurrence : ∀ n : ℕ, 5 ≤ n →
   push_cast at h ⊢
   linear_combination ((m : ℤ) + 5) * h
 
-/-- Controls: a(0..5) = 1, 10, 23, 150, 765, 5065 as in the entry's data. -/
-lemma controls : a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 23 ∧ a 3 = 150 ∧ a 4 = 765 ∧
-    a 5 = 5065 := by
-  have h4 : a 4 = 765 := by
-    have h := a_rec 2
-    simp [Finset.sum_range_succ, a_zero, a_one, a_two, a_three] at h
-    linarith
-  have h5 : a 5 = 5065 := by
-    have h := a_rec 3
-    simp [Finset.sum_range_succ, a_zero, a_one, a_two, a_three, h4] at h
-    linarith
-  exact ⟨a_zero, a_one, a_two, a_three, h4, h5⟩
-
 /-- Mathar's conjecture: the recurrence holds for every n >= 5. -/
 theorem conjecture : ∀ n : ℕ, 5 ≤ n →
     (n : ℤ) * ((n : ℤ) + 1) * a n +

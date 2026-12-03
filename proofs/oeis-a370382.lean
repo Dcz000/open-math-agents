@@ -64,19 +64,11 @@ theorem factE (n : ℕ) : E (n + 1) = derivative ℚ (F n) := by
 
 theorem cc_subst {a : ℚ⟦X⟧} (ha : constantCoeff a = 0) (f : ℚ⟦X⟧) :
     constantCoeff (f.subst a : ℚ⟦X⟧) = constantCoeff f := by
-  have hA : HasSubst a := HasSubst.of_constantCoeff_zero' ha
-  have hz : constantCoeff (f - constantCoeff f • (1 : ℚ⟦X⟧)) = 0 := by
-    simp only [← coeff_zero_eq_constantCoeff_apply]
-    rw [map_sub, map_smul, coeff_one, if_pos rfl, smul_eq_mul, mul_one, sub_self]
-  have h0 : constantCoeff ((f - constantCoeff f • (1 : ℚ⟦X⟧)).subst a : ℚ⟦X⟧) = 0 :=
-    constantCoeff_subst_eq_zero ha _ hz
-  have h1 : ((f - constantCoeff f • (1 : ℚ⟦X⟧)).subst a : ℚ⟦X⟧) =
-      (f.subst a : ℚ⟦X⟧) - constantCoeff f • (1 : ℚ⟦X⟧) := by
-    rw [← coe_substAlgHom hA, map_sub, map_smul, map_one]
-  rw [h1] at h0
-  simp only [← coeff_zero_eq_constantCoeff_apply] at h0 ⊢
-  rw [map_sub, map_smul, coeff_one, if_pos rfl, smul_eq_mul, mul_one, sub_eq_zero] at h0
-  exact h0
+  rw [← coeff_zero_eq_constantCoeff_apply,
+    coeff_subst' (HasSubst.of_constantCoeff_zero' ha), finsum_eq_single _ 0]
+  · simp [coeff_zero_eq_constantCoeff_apply]
+  · intro d hd
+    simp [coeff_zero_eq_constantCoeff_apply, map_pow, ha, zero_pow hd]
 
 theorem solve : ∀ B : PowerSeries ℚ, B.constantCoeff = 1 →
     PowerSeries.derivative (R := ℚ) B = B + B ^ 2 * PowerSeries.logOf B →

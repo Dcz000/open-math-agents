@@ -56,21 +56,14 @@ lemma G_formula (n : ℕ) : ∀ t : ℚ, 1 ≤ t →
       · linarith
       · rw [neg_div]; linarith
     rw [ih _ hT]
-    have h1 : (((n + 1 : ℕ) : ℚ) + 1 + (-1) ^ (n + 1 + 1) / t) * (p (n + 1) : ℚ)
-        + (-1) ^ (n + 1) * (p n : ℚ)
-        = (t * (p (n + 1 + 1) : ℚ) + (-1) ^ (n + 1 + 1) * (p (n + 1) : ℚ)) / t := by
-      rw [p_rec n]
-      push_cast
+    have h (a b : ℚ) :
+        (((n : ℚ) + 1 + 1) + (-1) ^ (n + 1 + 1) / t) * a + (-1) ^ (n + 1) * b =
+        (t * (((n : ℚ) + 2) * a + (-1) ^ (n + 1) * b) + (-1) ^ (n + 1 + 1) * a) / t := by
       field_simp
       ring
-    have h2 : (((n + 1 : ℕ) : ℚ) + 1 + (-1) ^ (n + 1 + 1) / t) * (q (n + 1) : ℚ)
-        + (-1) ^ (n + 1) * (q n : ℚ)
-        = (t * (q (n + 1 + 1) : ℚ) + (-1) ^ (n + 1 + 1) * (q (n + 1) : ℚ)) / t := by
-      rw [q_rec n]
-      push_cast
-      field_simp
-      ring
-    rw [h1, h2, div_div_div_cancel_right₀ ht0]
+    rw [p_rec n, q_rec n]
+    push_cast
+    rw [h, h, div_div_div_cancel_right₀ ht0]
 
 lemma det (k : ℕ) : (p (k + 1) * q k - p k * q (k + 1)) ^ 2 = 1 := by
   induction k with
@@ -80,8 +73,8 @@ lemma det (k : ℕ) : (p (k + 1) * q k - p k * q (k + 1)) ^ 2 = 1 := by
         = (-1) ^ k * (p (k + 1) * q k - p k * q (k + 1)) := by
       rw [p_rec, q_rec]
       ring
-    rw [h, mul_pow, ih]
-    rcases neg_one_pow_eq_or ℤ k with h' | h' <;> rw [h'] <;> norm_num
+    rw [h, mul_pow, ih, pow_right_comm]
+    norm_num
 
 lemma q_mono (k : ℕ) : 0 ≤ q k ∧ q k < q (k + 1) := by
   induction k with
@@ -151,10 +144,7 @@ lemma c_eq (n : ℕ) : c (n + 1) = (U q (n + 1) : ℚ) ∧ c (n + 2) = (U q (n +
     exact israel_eq q q_rec n
 
 lemma x_eq (n : ℕ) : x n = (U p n : ℚ) / (U q n : ℚ) := by
-  have h := G_formula n 1 le_rfl
-  show G n 1 = _
-  rw [h]
-  simp [U]
+  simpa [G, U, x] using G_formula n 1 le_rfl
 
 end OMA.P_oeis_a262957
 

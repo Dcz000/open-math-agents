@@ -104,42 +104,6 @@ theorem incidentPairs_card_le (A : Finset Point) (p : Space) :
     exact Prod.ext rfl (same_source (mem_filter.mp hab).2 (mem_filter.mp hcd).2)
 
 
-/-- At most one line from each source lies in a fixed affine plane. -/
-theorem plane_line_cap (A : Finset Point) (g h i j : ℝ) (hn : g ≠ 0 ∨ h ≠ 0 ∨ i ≠ 0) :
-    ((A ×ˢ A).filter (fun ab ↦ ∀ t : ℝ, let p := (esLine ab.1 ab.2).atHeight t
-      g * p.2.1 + h * p.2.2 + i*t = j)).card ≤ A.card := by
-  apply card_le_card_of_injOn Prod.fst
-  · intro q hq
-    exact (mem_product.mp (mem_filter.mp hq).1).1
-  · rintro ⟨a,b⟩ hab ⟨c,d⟩ hcd he
-    change a = c at he
-    subst c
-    have hb := (mem_filter.mp hab).2
-    have hd := (mem_filter.mp hcd).2
-    have b0 := hb 0
-    have b1 := hb 1
-    have d0 := hd 0
-    have d1 := hd 1
-    simp only [esLine, ESLine.atHeight, zero_mul, one_mul, mul_zero, mul_one,
-      add_zero] at b0 b1 d0 d1
-    have nz : g^2 + h^2 ≠ 0 := by
-      intro e
-      have hg : g = 0 := by nlinarith [sq_nonneg h, sq_nonneg g]
-      have hh : h = 0 := by nlinarith [sq_nonneg g, sq_nonneg h]
-      rcases hn with hg'|hh'|hi
-      · exact hg' hg
-      · exact hh' hh
-      · apply hi
-        rw [hg, hh] at b0 b1
-        linarith only [b0,b1]
-    have e : g*(b 0-d 0) + h*(b 1-d 1) = 0 := by linarith only [b0,d0]
-    have f : g*(b 1-d 1) - h*(b 0-d 0) = 0 := by linarith only [b0,d0,b1,d1]
-    have ex : (g^2+h^2)*(b 0-d 0) = 0 := by linear_combination g*e - h*f
-    have ey : (g^2+h^2)*(b 1-d 1) = 0 := by linear_combination h*e + g*f
-    exact Prod.ext rfl (point_ext (sub_eq_zero.mp ((mul_eq_zero.mp ex).resolve_left nz))
-      (sub_eq_zero.mp ((mul_eq_zero.mp ey).resolve_left nz)))
-
-/-- Finite-set form of the two rich-point estimates for the Elekes–Sharir lines. -/
 def RichPointBound : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ A : Finset Point, ∀ k : ℕ, 2 ≤ k → k ≤ A.card →
     ∀ B : Finset Space, (∀ p ∈ B, k ≤ (incidentPairs A p).card) →
@@ -331,203 +295,19 @@ section Quadrics
 open MvPolynomial
 private abbrev Poly₂ := MvPolynomial (Fin 2) ℂ
 
-/-- General affine quadratic, in coordinates (x,y,z). -/
-def quadratic {R : Type*} [CommRing R] (c : Fin 10 → R) (x y z : R) : R :=
-  (c 0*x+c 1*y+c 2*z+c 3)*x + (c 4*y+c 5*z+c 6)*y + (c 7*z+c 8)*z+c 9
 
 private def leftCoord (a : Point) : ℂ := ⟨a 0,-a 1⟩
 private def rightCoord (b : Point) : ℂ := ⟨b 0,b 1⟩
 
-private noncomputable def slicePoly (c : Fin 10 → ℝ) : Poly₂ :=
-  quadratic (fun i ↦ C (c i : ℂ)) (X 0 + X 1) (C Complex.I * (X 0 - X 1)) (C Complex.I)
 
-private theorem eval_slice (c : Fin 10 → ℝ) (v : Fin 2 → ℂ) :
-    eval v (slicePoly c) = quadratic (fun i ↦ (c i : ℂ))
-      (v 0+v 1) (Complex.I*(v 0-v 1)) Complex.I := by
-  simp [slicePoly, quadratic]
 
-private theorem slice_degree (c : Fin 10 → ℝ) : (slicePoly c).totalDegree ≤ 2 := by
-  let x : Poly₂ := X 0 + X 1
-  let y : Poly₂ := C Complex.I * (X 0 - X 1)
-  have hx : x.totalDegree ≤ 1 := (totalDegree_add ..).trans (by simp)
-  have hy : y.totalDegree ≤ 1 := by
-    apply (totalDegree_mul ..).trans
-    simp only [totalDegree_C, zero_add]
-    exact (totalDegree_sub ..).trans (by simp)
-  have mulC (a : ℂ) (p : Poly₂) {d : ℕ} (hd : p.totalDegree ≤ d) :
-      (C a*p).totalDegree ≤ d :=
-    (totalDegree_mul ..).trans (by simpa only [totalDegree_C, zero_add] using hd)
-  have cc (a : ℂ) : (C a : Poly₂).totalDegree ≤ 1 := by simp
-  have sumD (p q : Poly₂) {d : ℕ} (hp : p.totalDegree ≤ d) (hq : q.totalDegree ≤ d) :
-      (p+q).totalDegree ≤ d := (totalDegree_add ..).trans (max_le hp hq)
-  have prodD (p q : Poly₂) (hp : p.totalDegree ≤ 1) (hq : q.totalDegree ≤ 1) :
-      (p*q).totalDegree ≤ 2 := (totalDegree_mul ..).trans (Nat.add_le_add hp hq)
-  change (quadratic _ x y _).totalDegree ≤ 2
-  unfold quadratic
-  apply sumD
-  · apply sumD
-    · apply sumD
-      · apply prodD _ _ _ hx
-        exact sumD _ _ (sumD _ _ (sumD _ _ (mulC _ _ hx) (mulC _ _ hy))
-          (mulC _ _ (cc _))) (cc _)
-      · apply prodD _ _ _ hy
-        exact sumD _ _ (sumD _ _ (mulC _ _ hy) (mulC _ _ (cc _))) (cc _)
-    · exact prodD _ _ (sumD _ _ (mulC _ _ (cc _)) (cc _)) (cc _)
-  · simp
 
-private theorem line_slice_zero (c : Fin 10 → ℝ) (a b : Point)
-    (h : ∀ t : ℝ, let p := (esLine a b).atHeight t; quadratic c p.2.1 p.2.2 t = 0) :
-    eval ![leftCoord a,rightCoord b] (slicePoly c) = 0 := by
-  have h0 := h 0
-  have hp := h 1
-  have hm := h (-1)
-  simp only [esLine, ESLine.atHeight, quadratic, zero_mul, mul_zero, one_mul, mul_one,
-    neg_one_mul, mul_neg_one, add_zero] at h0 hp hm
-  rw [eval_slice]
-  apply Complex.ext <;>
-    simp [quadratic, leftCoord, rightCoord, Complex.add_re, Complex.add_im, Complex.sub_re,
-      Complex.sub_im, Complex.mul_re, Complex.mul_im]
-  · linear_combination 2*h0 - hp/2 - hm/2
-  · linear_combination hp/2 - hm/2
 
-/-- A zero slice at imaginary height forces the original real quadratic to be
-a scalar multiple of 1+z². -/
-private theorem degenerate_slice (c : Fin 10 → ℝ) (hz : slicePoly c = 0) (x y t : ℝ) :
-    quadratic c x y t = c 7 * (1+t^2) := by
-  let v : Fin 2 → ℂ := ![((x : ℂ)-Complex.I*y)/2, ((x : ℂ)+Complex.I*y)/2]
-  have h := eval_slice c v
-  have hx : v 0 + v 1 = (x : ℂ) := by dsimp [v]; ring
-  have hy : Complex.I*(v 0 - v 1) = (y : ℂ) := by
-    dsimp [v]
-    linear_combination (-(y : ℂ))*Complex.I_mul_I
-  rw [hz, map_zero, hx, hy] at h
-  have hr := congrArg Complex.re h
-  have hi := congrArg Complex.im h
-  simp [quadratic, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im] at hr hi
-  unfold quadratic
-  linear_combination -hr - t*hi
-
-/-- Every proper affine quadric contains at most 4|A| Elekes–Sharir lines.
-At imaginary height each endpoint pair is a point of a Cartesian grid in ℂ².
-Schwartz–Zippel bounds the number on the specialized quadratic. -/
-theorem quadric_line_cap (A : Finset Point) (c : Fin 10 → ℝ)
-    (proper : ∃ x y z : ℝ, quadratic c x y z ≠ 0) :
-    ((A ×ˢ A).filter (fun ab ↦ ∀ t : ℝ, let p := (esLine ab.1 ab.2).atHeight t
-      quadratic c p.2.1 p.2.2 t = 0)).card ≤ 4*A.card := by
-  classical
-  let L := (A ×ˢ A).filter (fun ab ↦ ∀ t : ℝ, let p := (esLine ab.1 ab.2).atHeight t
-    quadratic c p.2.1 p.2.2 t = 0)
-  change L.card ≤ _
-  obtain hL | ⟨ab,hab⟩ := L.eq_empty_or_nonempty
-  · simp [hL]
-  have hq := (mem_filter.mp hab).2
-  have hn : slicePoly c ≠ 0 := by
-    intro hz
-    have hh := hq 0
-    dsimp only at hh
-    rw [degenerate_slice c hz] at hh
-    norm_num at hh
-    obtain ⟨x,y,z,hxyz⟩ := proper
-    exact hxyz (by rw [degenerate_slice c hz, hh, zero_mul])
-  let S := A.image leftCoord ∪ A.image rightCoord
-  have hs : S.Nonempty := ⟨_,mem_union_left _ (mem_image_of_mem _ (mem_product.mp (mem_filter.mp hab).1).1)⟩
-  let V := (Fintype.piFinset fun _ : Fin 2 ↦ S).filter (fun v ↦ eval v (slicePoly c) = 0)
-  have inj : L.card ≤ V.card := by
-    apply card_le_card_of_injOn (fun ab : Pair ↦ ![leftCoord ab.1,rightCoord ab.2])
-    · intro q hq
-      obtain ⟨hm,h⟩ := mem_filter.mp hq
-      refine mem_filter.mpr ⟨Fintype.mem_piFinset.mpr ?_,line_slice_zero c _ _ h⟩
-      intro i
-      fin_cases i
-      · exact mem_union_left _ (mem_image_of_mem _ (mem_product.mp hm).1)
-      · exact mem_union_right _ (mem_image_of_mem _ (mem_product.mp hm).2)
-    · intro q _ r _ he
-      have h₀ := congrFun he 0
-      have h₁ := congrFun he 1
-      change leftCoord q.1 = leftCoord r.1 at h₀
-      change rightCoord q.2 = rightCoord r.2 at h₁
-      exact Prod.ext (point_ext (congrArg Complex.re h₀)
-        (neg_inj.mp (congrArg Complex.im h₀)))
-        (point_ext (congrArg Complex.re h₁) (congrArg Complex.im h₁))
-  have hspos : 0 < (S.card : ℚ≥0) := by exact_mod_cast hs.card_pos
-  have hz := schwartz_zippel_totalDegree hn S
-  change (V.card : ℚ≥0) / (S.card : ℚ≥0)^2 ≤ _ at hz
-  rw [div_le_div_iff₀ (by positivity) hspos] at hz
-  have h' : (V.card : ℚ≥0)*S.card ≤ ((slicePoly c).totalDegree * (S.card : ℚ≥0))*S.card := by
-    simpa [pow_two,mul_assoc] using hz
-  have hV : V.card ≤ (slicePoly c).totalDegree * S.card := by
-    exact_mod_cast (le_of_mul_le_mul_right h' hspos)
-  have hS : S.card ≤ A.card + A.card := (card_union_le ..).trans (Nat.add_le_add card_image_le card_image_le)
-  exact inj.trans (hV.trans ((Nat.mul_le_mul (slice_degree c) hS).trans (by omega)))
 end Quadrics
 
 
-/-- Guth–Katz incidence estimate restricted to lines transverse to the height
-planes. Every such line has the unique parametrization used by ESLine. -/
-def LineIncidenceBound : Prop :=
-  ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ) (L : Finset ESLine), L.card = n^2 →
-    (∀ g h i j : ℝ, (g ≠ 0 ∨ h ≠ 0 ∨ i ≠ 0) →
-      (L.filter (fun l ↦ ∀ t : ℝ, let p := l.atHeight t
-        g*p.2.1 + h*p.2.2 + i*t = j)).card ≤ n) →
-    (∀ c : Fin 10 → ℝ, (∃ x y z : ℝ, quadratic c x y z ≠ 0) →
-      (L.filter (fun l ↦ ∀ t : ℝ, let p := l.atHeight t
-        quadratic c p.2.1 p.2.2 t = 0)).card ≤ 4*n) →
-    ∀ k : ℕ, 2 ≤ k → k ≤ n → ∀ B : Finset Space,
-      (∀ p ∈ B, k ≤ (L.filter (fun l ↦ l.Contains p)).card) →
-        (B.card : ℝ) * (k : ℝ)^2 ≤ C * (n : ℝ)^3
 
-theorem rich_of_line_incidence (h : LineIncidenceBound) : RichPointBound := by
-  classical
-  obtain ⟨C,hC,bound⟩ := h
-  refine ⟨C,hC,?_⟩
-  intro A
-  let f (ab : Pair) := esLine ab.1 ab.2
-  let L := (A ×ˢ A).image f
-  have cardL : L.card = A.card^2 := by
-    rw [card_image_iff.mpr esLine_injective.injOn, card_product, pow_two]
-  have filterL (P : ESLine → Prop) :
-      (L.filter P).card = ((A ×ˢ A).filter fun ab ↦ P (f ab)).card := by
-    unfold L
-    rw [filter_image, card_image_iff.mpr esLine_injective.injOn]
-  have core := bound A.card L cardL
-  apply fun k hk hkn B hb ↦ core ?_ ?_ k hk hkn B (fun p hp ↦ by rw [filterL]; exact hb p hp)
-  · intro g h i j hn
-    rw [filterL]
-    exact plane_line_cap A g h i j hn
-  · intro c hc
-    rw [filterL]
-    exact quadric_line_cap A c hc
 
-/-- The complete distinct-distance reduction, with the incidence theorem as
-its single remaining hypothesis. -/
-theorem solution_of_line_incidence (h : LineIncidenceBound) :
-    (∃ C : ℝ, 0 < C ∧ ∀ P : Finset (EuclideanSpace ℝ (Fin 2)), 2 ≤ P.card → ∑ u ∈ distanceSet P, (distanceMultiplicity P u : ℝ) ^ 2 ≤ C * (P.card : ℝ) ^ 3 * Real.log P.card) :=
-  solution_of_incidence (rich_of_line_incidence h)
-
-/-- Reversed displacements contribute at most one fourth endpoint per triple. -/
-theorem halfturn_count (A : Finset Point) :
-    ((A.offDiag ×ˢ A.offDiag).filter fun q ↦ q.1.2-q.1.1 = -(q.2.2-q.2.1)).card ≤ A.card^3 := by
-  refine le_trans (Finset.card_le_card_of_injOn (fun q => (q.1.1, q.1.2, q.2.1))
-    (t := A ×ˢ A ×ˢ A) ?_ ?_) ?_
-  · intro q hq
-    have hq' := Finset.mem_filter.mp (Finset.mem_coe.mp hq)
-    obtain ⟨hpq, -⟩ := hq'
-    obtain ⟨h1, h2⟩ := Finset.mem_product.mp hpq
-    have h1' := Finset.mem_offDiag.mp h1
-    have h2' := Finset.mem_offDiag.mp h2
-    simp only [Finset.mem_coe, Finset.mem_product]
-    exact ⟨h1'.1, h1'.2.1, h2'.1⟩
-  · intro q hq q' hq' heq
-    have h := (Finset.mem_filter.mp (Finset.mem_coe.mp hq)).2
-    have h' := (Finset.mem_filter.mp (Finset.mem_coe.mp hq')).2
-    simp only [Prod.mk.injEq] at heq
-    obtain ⟨e1, e2, e3⟩ := heq
-    have k : q.2.2 = q.2.1 - (q.1.2 - q.1.1) := by rw [h]; abel
-    have k' : q'.2.2 = q'.2.1 - (q'.1.2 - q'.1.1) := by rw [h']; abel
-    refine Prod.ext (Prod.ext e1 e2) (Prod.ext e3 ?_)
-    rw [k, k', e1, e2, e3]
-  · rw [Finset.card_product, Finset.card_product]
-    exact le_of_eq (by ring)
 
 end OMA
 
@@ -2175,16 +1955,6 @@ theorem zero_mem_grid : (0 : Fin n → ℤ) ∈ grid n N := by simp
 extremal. -/
 def IsBoundary (N : ℕ) (v : Fin n → ℤ) : Prop := ∃ i, v i = (N : ℤ) ∨ v i = -(N : ℤ)
 
-/-- Reflection preserves the boundary. -/
-theorem isBoundary_neg {v : Fin n → ℤ} (hv : IsBoundary N v) : IsBoundary N (-v) := by
-  obtain ⟨i, hi⟩ := hv
-  refine ⟨i, ?_⟩
-  simp only [Pi.neg_apply]
-  omega
-
-/- ### Labels -/
-
-/-- A coordinate together with a sign: `true` stands for `+`, `false` for `−`. -/
 abbrev Label (n : ℕ) := Fin n × Bool
 
 /-- The opposite label. -/
@@ -2199,12 +1969,6 @@ theorem negLabel_negLabel (p : Label n) : negLabel (negLabel p) = p := by
 @[simp]
 theorem negLabel_fst (p : Label n) : (negLabel p).1 = p.1 := rfl
 
-/-- `negLabel` has no fixed point. -/
-theorem negLabel_ne (p : Label n) : negLabel p ≠ p := by
-  simp [negLabel, Prod.ext_iff]
-
-/-- Membership in a set of labels closed under nothing: reflecting the label instead of the
-set. -/
 theorem mem_image_negLabel {t : Finset (Label n)} {p : Label n} :
     p ∈ t.image negLabel ↔ negLabel p ∈ t := by
   constructor
@@ -2313,12 +2077,6 @@ theorem signs_subset {t : Finset (Fin n → ℤ)} (hts : t ⊆ s) : signs t ⊆ 
   · obtain ⟨x, hx, hxi⟩ := mem_signs_true.1 hp
     exact mem_signs_true.2 ⟨x, hts hx, hxi⟩
 
-/-- Directions of a subset are directions. -/
-theorem directions_subset {t : Finset (Fin n → ℤ)} (hts : t ⊆ s) :
-    directions t ⊆ directions s :=
-  Finset.image_subset_image (signs_subset hts)
-
-/-- A simplex lies in one closed orthant: its signs contain no pair of opposite labels. -/
 theorem IsSimplex.not_mem_signs_negLabel (hs : IsSimplex N s) {p : Label n}
     (hp : p ∈ signs s) : negLabel p ∉ signs s := by
   obtain ⟨i, b⟩ := p
@@ -2825,14 +2583,6 @@ theorem le_raise (x : Fin n → ℤ) (p : Fin n) : x ≤ raise x p := by
   · simp
   · simp [h]
 
-/-- Lowering a coordinate decreases the point. -/
-theorem lower_le (x : Fin n → ℤ) (p : Fin n) : lower x p ≤ x := by
-  refine Pi.le_def.2 fun j => ?_
-  rcases eq_or_ne j p with rfl | h
-  · simp
-  · simp [h]
-
-/-- Raising in different coordinates gives different points. -/
 theorem raise_ne_raise {x : Fin n → ℤ} {p q : Fin n} (h : p ≠ q) : raise x p ≠ raise x q :=
   fun hcon => by simpa [h, raise_apply_of_ne x h] using congrFun hcon p
 

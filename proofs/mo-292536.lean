@@ -1,98 +1,61 @@
 import OMAStatements.S_mo_292536
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_292536.main) := by
-  intro hmain
-  let H : Subgroup (Equiv.Perm (Fin 4)) :=
-    { carrier := {g | ∀ x : Fin 4, g (x + 2) = g x + 2}
-      one_mem' := fun _ => rfl
-      mul_mem' := fun {f g} hf hg x => by
-        have hf' : ∀ z : Fin 4, f (z + 2) = f z + 2 := hf
-        have hg' : ∀ z : Fin 4, g (z + 2) = g z + 2 := hg
-        change f (g (x + 2)) = f (g x) + 2
-        rw [hg', hf']
-      inv_mem' := fun {f} hf x => by
-        have hf' : ∀ z : Fin 4, f (z + 2) = f z + 2 := hf
-        apply f.injective
-        change f (f.symm (x + 2)) = f (f.symm x + 2)
-        rw [f.apply_symm_apply, hf', f.apply_symm_apply] }
-  have htrans : MulAction.IsPretransitive H (Fin 4) := ⟨fun x y => by
-    let g : Equiv.Perm (Fin 4) :=
-      { toFun := fun z => z + (y - x)
-        invFun := fun z => z - (y - x)
-        left_inv := fun z => add_sub_cancel_right z (y - x)
-        right_inv := fun z => sub_add_cancel z (y - x) }
-    refine ⟨⟨g, fun z => by change (z + 2) + (y - x) = (z + (y - x)) + 2; abel⟩, ?_⟩
-    change x + (y - x) = y
-    exact add_sub_cancel x y⟩
-  let τ : Equiv.Perm (Fin 4) := Equiv.swap (0 : Fin 4) 2
-  have hτH : τ ∈ H := by
-    intro x
-    dsimp only [τ]
-    fin_cases x <;> decide
-  have hτ3 : (⟨τ, hτH⟩ : H) ∈ MulAction.stabilizer H (Fin.last 3) := by
-    change Equiv.swap (0 : Fin 4) 2 3 = 3
-    decide
-  let τS : MulAction.stabilizer H (Fin.last 3) := ⟨⟨τ, hτH⟩, hτ3⟩
-  have hS : ∀ g : MulAction.stabilizer H (Fin.last 3), g = 1 ∨ g = τS := by
-    intro g
-    have h3 : g.1.1 3 = 3 := g.2
-    have hH : ∀ z : Fin 4, g.1.1 (z + 2) = g.1.1 z + 2 := g.1.2
-    have h1 : g.1.1 1 = 1 := by
-      have h := hH 3
-      rw [h3, show (3 : Fin 4) + 2 = 1 by decide] at h
-      exact h
-    have hne3 : g.1.1 0 ≠ 3 := fun h =>
-      absurd (g.1.1.injective (h.trans h3.symm)) (by decide)
-    have hne1 : g.1.1 0 ≠ 1 := fun h =>
-      absurd (g.1.1.injective (h.trans h1.symm)) (by decide)
-    have h0 : g.1.1 0 = 0 ∨ g.1.1 0 = 2 := by
-      generalize g.1.1 0 = v at hne3 hne1 ⊢
-      fin_cases v <;> simp_all
-    rcases h0 with h0 | h0
-    · left
-      have h2 : g.1.1 2 = 2 := by
-        have h := hH 0
-        rw [h0, zero_add] at h
-        exact h
-      apply Subtype.ext; apply Subtype.ext; ext i
-      fin_cases i <;> simp [h0, h1, h2, h3]
-    · right
-      have h2 : g.1.1 2 = 0 := by
-        have h := hH 0
-        rw [h0, zero_add, show (2 : Fin 4) + 2 = 0 by decide] at h
-        exact h
-      have hτ0 : τS.1.1 0 = 2 := Equiv.swap_apply_left (0 : Fin 4) 2
-      have hτ1 : τS.1.1 1 = 1 := Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)
-      have hτ2 : τS.1.1 2 = 0 := Equiv.swap_apply_right (0 : Fin 4) 2
-      have hτ3 : τS.1.1 3 = 3 := Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)
-      apply Subtype.ext; apply Subtype.ext; apply Equiv.ext; intro i
-      fin_cases i
-      · exact h0.trans hτ0.symm
-      · exact h1.trans hτ1.symm
-      · exact h2.trans hτ2.symm
-      · exact h3.trans hτ3.symm
-  have hcyc : IsCyclic (MulAction.stabilizer H (Fin.last 3)) :=
-    isCyclic_iff_exists_zpowers_eq_top.mpr ⟨τS, eq_top_iff.mpr fun g _ => by
-      rcases hS g with rfl | rfl
-      · exact Subgroup.mem_zpowers_iff.mpr ⟨0, by simp⟩
-      · exact Subgroup.mem_zpowers_iff.mpr ⟨1, by simp⟩⟩
-  let eS : MulAction.stabilizer H (Fin.last 3) ≃ Bool :=
-    { toFun := fun g => g.1.1 0 == 2
-      invFun := fun b => if b then τS else 1
-      left_inv := fun g => by
-        rcases hS g with rfl | rfl
-        · change (if ((0 : Fin 4) == 2) then τS else 1) = 1
-          rfl
-        · change (if (Equiv.swap (0 : Fin 4) 2 0 == 2) then τS else 1) = τS
-          simp
-      right_inv := fun b => by
-        cases b
-        · change ((0 : Fin 4) == 2) = false
-          rfl
-        · change (Equiv.swap (0 : Fin 4) 2 0 == 2) = true
-          simp }
-  have hcard : Nat.card (MulAction.stabilizer H (Fin.last 3)) = 2 := by
-    rw [Nat.card_congr eS, Nat.card_eq_fintype_card, Fintype.card_bool]
-  have hdvd := hmain 3 H htrans hcyc
-  rw [hcard] at hdvd
+/-!
+Counterexample: the symmetry group of the square (dihedral group of order 8) acting on its four
+vertices. The action is transitive, so the stabiliser of the last vertex has order `8 / 4 = 2`; a
+group of prime order is cyclic, but `2` does not divide `n = 3`.
+-/
+
+namespace MO292536
+
+open Equiv
+
+/-- The eight symmetries of the square with vertices `0, 1, 2, 3` in cyclic order. -/
+def D4 : Finset (Perm (Fin 4)) :=
+  {1, finRotate 4, finRotate 4 ^ 2, finRotate 4 ^ 3, swap 0 2, swap 1 3,
+    swap 0 1 * swap 2 3, swap 0 3 * swap 1 2}
+
+theorem D4_mul : ∀ a ∈ D4, ∀ b ∈ D4, a * b ∈ D4 := by decide +kernel
+
+theorem D4_inv : ∀ a ∈ D4, a⁻¹ ∈ D4 := by decide +kernel
+
+theorem D4_trans : ∀ x y : Fin 4, ∃ g ∈ D4, g x = y := by decide +kernel
+
+theorem D4_one : (1 : Perm (Fin 4)) ∈ D4 := by decide +kernel
+
+/-- The dihedral group as a subgroup of the symmetric group on four points. -/
+def H : Subgroup (Perm (Fin 4)) where
+  carrier := {σ | σ ∈ D4}
+  mul_mem' := fun {a b} ha hb => D4_mul a ha b hb
+  one_mem' := D4_one
+  inv_mem' := fun {a} ha => D4_inv a ha
+
+theorem mem_H {g : Perm (Fin 4)} : g ∈ H ↔ g ∈ D4 := Iff.rfl
+
+theorem pretrans : MulAction.IsPretransitive H (Fin 4) := by
+  refine ⟨fun x y => ?_⟩
+  obtain ⟨g, hg, hxy⟩ := D4_trans x y
+  exact ⟨⟨g, mem_H.mpr hg⟩, hxy⟩
+
+theorem card_H : Nat.card H = 8 := by
+  rw [Nat.card_congr (Equiv.subtypeEquivRight fun g => mem_H (g := g)),
+    Nat.card_eq_fintype_card, Fintype.card_coe]
+  decide +kernel
+
+theorem card_stab : Nat.card (MulAction.stabilizer H (Fin.last 3)) = 2 := by
+  have hp := pretrans
+  have h1 := Subgroup.card_mul_index (MulAction.stabilizer H (Fin.last 3))
+  rw [MulAction.index_stabilizer_of_transitive, card_H, Nat.card_fin] at h1
   omega
+
+end MO292536
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_292536.main) := by
+  intro h
+  have hc := MO292536.card_stab
+  have hprime : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hcyc : IsCyclic (MulAction.stabilizer MO292536.H (Fin.last 3)) :=
+    isCyclic_of_prime_card hc
+  have h3 := h 3 MO292536.H MO292536.pretrans hcyc
+  rw [hc] at h3
+  exact absurd h3 (by decide)

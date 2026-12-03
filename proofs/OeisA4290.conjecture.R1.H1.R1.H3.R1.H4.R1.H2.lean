@@ -1,5 +1,11 @@
 import OMAReductions.R_OeisA4290_conjecture_R1_H1_R1_H3_R1_H4_R1
 
+/-!
+# OeisA4290.conjecture.R1.H1.R1.H3.R1.H4.R1.H2
+
+Shortened from the previously accepted proof by removing declarations it does not use.
+-/
+
 namespace DecimalComplementProduct
 
 private def repunit (k : ℕ) : ℕ := Nat.ofDigits 10 (List.replicate k 1)
@@ -107,86 +113,6 @@ theorem below_record (l : List ℕ) (bits : ∀ d ∈ l, d ≤ 1)
     exact Finset.single_le_sum (fun j _ => Nat.zero_le (10^j)) (Finset.mem_range.mpr (by omega))
   exact ⟨m, hlt.trans_le hpow, hm, hdvd, hbits⟩
 
-
-theorem witness_three_blocks (l : List ℕ) (bits : ∀ d ∈ l, d ≤ 1) (nonempty : 0 < l.length) :
-    let h := l.length
-    let n := 10^h * (1 + 9 * Nat.ofDigits 10 l) + 1
-    ∃ m : ℕ, 0 < m ∧ n ∣ m ∧ m < 10^(3*h) ∧
-      ∀ d ∈ Nat.digits 10 m, d = 0 ∨ d = 1 := by
-  let h := l.length
-  let b := Nat.ofDigits 10 l
-  let c := l.map (fun d => 1-d)
-  let q := List.replicate h 1
-  let n := 10^h * (1 + 9*b) + 1
-  let m := Nat.ofDigits 10 (q ++ c ++ l)
-  change ∃ m : ℕ, 0 < m ∧ n ∣ m ∧ m < 10^(3*h) ∧
-    ∀ d ∈ Nat.digits 10 m, d = 0 ∨ d = 1
-  have hsum : b + Nat.ofDigits 10 c = repunit h := complement_sum l bits
-  have hrep := repunit_eq h
-  have hpos : 0 < repunit h := by
-    have hp : (10 : ℕ)^1 ≤ 10^h := Nat.pow_le_pow_right (by decide) nonempty
-    omega
-  have hm : m = repunit h * n := by
-    have hm' : m = repunit h + 10^h * Nat.ofDigits 10 c + (10^h)^2 * b := by
-      have hc : c.length = h := by simp [c,h]
-      have hq : q.length = h := List.length_replicate
-      have hqc : (q ++ c).length = h+h := by simp [hq,hc]
-      change Nat.ofDigits 10 ((q ++ c) ++ l) = _
-      rw [Nat.ofDigits_append, Nat.ofDigits_append, hq, hqc, pow_add, pow_two]
-      rfl
-    apply Nat.add_right_cancel (m := 10^h*b)
-    calc
-      m + 10^h*b = repunit h + 10^h*(b+Nat.ofDigits 10 c) + (10^h)^2*b := by rw [hm']; ring
-      _ = repunit h + 10^h*repunit h + (10^h)^2*b := by rw [hsum]
-      _ = repunit h + 10^h*repunit h + 10^h*b*(9*repunit h+1) := by rw [hrep]; ring
-      _ = repunit h*n + 10^h*b := by dsimp [n]; ring
-  have hb : ∀ d ∈ q ++ c ++ l, d ≤ 1 := by
-    intro d hd
-    rcases List.mem_append.mp hd with hqc | hp
-    · rcases List.mem_append.mp hqc with hq | hc
-      · have : d = 1 := (List.mem_replicate.mp hq).2
-        omega
-      · obtain ⟨x,_,rfl⟩ := List.mem_map.mp hc
-        omega
-    · exact bits d hp
-  have hlen : (q ++ c ++ l).length = 3*h := by simp [q,c,h]; omega
-  refine ⟨m, ?_, ?_, ?_, ofDigits_binary _ hb⟩
-  · rw [hm]
-    exact Nat.mul_pos hpos (by dsimp [n]; omega)
-  · rw [hm]
-    exact dvd_mul_left n _
-  · rw [← hlen]
-    exact Nat.ofDigits_lt_base_pow_length (by decide) (fun d hd => by have := hb d hd; omega)
-
-
-
-theorem below_record_three_blocks (l : List ℕ) (bits : ∀ d ∈ l, d ≤ 1)
-    (nonempty : 0 < l.length) (not_full : 1 + 9 * Nat.ofDigits 10 l < 10^l.length) :
-    let h := l.length
-    let n := 10^h * (1 + 9 * Nat.ofDigits 10 l) + 1
-    0 < n ∧ n < 10^(2*h)-1 ∧
-      ∃ m < (10^(9*(2*h))-1)/9, 0 < m ∧ n ∣ m ∧
-        ∀ d ∈ Nat.digits 10 m, d = 0 ∨ d = 1 := by
-  let h := l.length
-  let b := Nat.ofDigits 10 l
-  let n := 10^h * (1 + 9*b) + 1
-  change 0 < n ∧ n < 10^(2*h)-1 ∧ _
-  obtain ⟨m, hm, hdvd, hlt, hbits⟩ := witness_three_blocks l bits nonempty
-  have hp : (10 : ℕ)^1 ≤ 10^h := Nat.pow_le_pow_right (by decide) nonempty
-  have hbound : 10^h * ((1+9*b)+1) ≤ 10^h * 10^h :=
-    Nat.mul_le_mul_left _ not_full
-  rw [Nat.mul_add, mul_one] at hbound
-  have hstrict : n < 10^(2*h)-1 := by
-    rw [Nat.mul_comm 2 h, pow_mul, pow_two]
-    dsimp [n]
-    omega
-  have hmax : 10^(3*h) ≤ (10^(9*(2*h))-1)/9 := by
-    rw [← Nat.geomSum_eq (m := 10) (by decide)]
-    exact Finset.single_le_sum (fun j _ => Nat.zero_le (10^j)) (Finset.mem_range.mpr (by omega))
-  exact ⟨by dsimp [n]; omega, hstrict, m, hlt.trans_le hmax, hm, hdvd, hbits⟩
-
-
-
 def firstMask (l : List (Fin 3)) : ℕ := Nat.ofDigits 10 (l.map (fun d => if d = 0 then 0 else 1))
 
 def secondMask (l : List (Fin 3)) : ℕ := Nat.ofDigits 10 (l.map (fun d => if d = 2 then 1 else 0))
@@ -266,8 +192,6 @@ theorem witness_three_blocks_masks (l : List (Fin 3)) (nonempty : 0 < l.length) 
   · rw [← hlen]
     exact Nat.ofDigits_lt_base_pow_length (by decide) (fun d hd => by have := hb d hd; omega)
 
-
-
 theorem below_record_three_blocks_masks (l : List (Fin 3)) (nonempty : 0 < l.length)
     (not_full : 1 + 9 * firstMask l < 10^l.length) :
     let h := l.length
@@ -300,7 +224,6 @@ theorem below_record_three_blocks_masks (l : List (Fin 3)) (nonempty : 0 < l.len
     rw [← Nat.geomSum_eq (m := 10) (by decide)]
     exact Finset.single_le_sum (fun j _ => Nat.zero_le (10^j)) (Finset.mem_range.mpr (by omega))
   exact ⟨by dsimp [n]; omega, hstrict, m, hlt.trans_le hmax, hm, hdvd, hbits⟩
-
 
 end DecimalComplementProduct
 

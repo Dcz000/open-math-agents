@@ -86,28 +86,21 @@ theorem vcat (m : ℕ) : padicValNat 2 (catalan m) + 1 = (Nat.digits 2 (m + 1)).
     simp only [show (2 : ℕ) - 1 = 1 from rfl, one_mul] at h
     omega
   have hc : (m + 1) * catalan m = Nat.centralBinom m := succ_mul_catalan_eq_centralBinom m
-  have hcb : Nat.centralBinom m * Nat.factorial m * Nat.factorial m =
-      Nat.factorial (2 * m) := by
-    rw [Nat.centralBinom_eq_two_mul_choose]
-    have := Nat.choose_mul_factorial_mul_factorial (show m ≤ 2 * m by omega)
-    rwa [show 2 * m - m = m by omega] at this
   have hcat : catalan m ≠ 0 := by
     intro h
     rw [h, mul_zero] at hc
     exact Nat.centralBinom_ne_zero m hc.symm
-  have v1 : padicValNat 2 (Nat.factorial (2 * m)) = padicValNat 2 (m + 1) +
-      padicValNat 2 (catalan m) + padicValNat 2 (Nat.factorial m) +
-        padicValNat 2 (Nat.factorial m) := by
-    rw [← hcb, ← hc, padicValNat.mul, padicValNat.mul, padicValNat.mul]
-    all_goals simp [hcat, Nat.factorial_ne_zero]
+  have hv := congrArg (padicValNat 2) hc
+  rw [padicValNat.mul (by omega : m + 1 ≠ 0) hcat] at hv
+  have hk := sub_one_mul_padicValNat_choose_eq_sub_sum_digits' (p := 2) (n := m) (k := m)
+  rw [← two_mul, ← Nat.centralBinom_eq_two_mul_choose, s_double] at hk
+  norm_num at hk
   have v2 : padicValNat 2 (Nat.factorial (m + 1)) =
       padicValNat 2 (m + 1) + padicValNat 2 (Nat.factorial m) := by
     rw [Nat.factorial_succ, padicValNat.mul]
     all_goals simp [Nat.factorial_ne_zero]
-  have l1 := L (2 * m)
   have l2 := L m
   have l3 := L (m + 1)
-  rw [s_double] at l1
   omega
 
 end OMAA095121Helpers

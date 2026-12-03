@@ -18,7 +18,7 @@
 #   - one comment lists every file with its verdict. Rejected files are not merged; they may be sent again.
 # Usage: batch_pr.sh <pull request number> | --queue (every open [batch] pull request, oldest first, at most
 # BATCH_QUEUE_MAX = 3) | --sweep (held credit of recent batches that became due) | --loop (open batches as they come,
-# and the sweep, for BATCH_LOOP_MINUTES).
+# the site's queue (tools/site_batch.sh, while the site is live) and the sweeps, for BATCH_LOOP_MINUTES).
 # Needs: REPO GH_TOKEN, WS (a sparse checkout of main with tools data reductions statements and full history, which this
 # job moves), BC (work dir), and for the Lean check OMA_FC ELAN_HOME (as the batch checker). Optional: LANES (checks run
 # at once, 2), BATCH_MAX (files, 200), HOLD_HOURS (48), DRY_RUN=1 (check and report only), CREDIT_ONLY=1 (send the
@@ -26,79 +26,10 @@
 # CHECK (the checker, default this checkout's tools/batch_check.sh).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2; exit 1; }
 REPO="${REPO:?}"; WS="${WS:?}"; BC="${BC:?}"
 LANES="${LANES:-2}"; BATCH_MAX="${BATCH_MAX:-200}"; DRY_RUN="${DRY_RUN:-0}"; CREDIT_ONLY="${CREDIT_ONLY:-0}"
 HOLD_HOURS="${HOLD_HOURS:-48}"; SWEEP="${SWEEP:-0}"
-# Every open batch's files, for the filing order between batches: "<path> <number> <author>" lines in $2, from the queue
-# file $1 ("<number> <author>" lines). Time-boxed (BATCH_MAP_SECONDS, 240): which heads exist comes from one ls-remote,
-# only heads not already in this checkout (from earlier passes) are fetched, in chunks, until the budget is spent; the
-# batches whose head could not be had are listed in $2.missing, and the map covers the others. Returns 1 only when
-# nothing could be read; then the batches go ahead without this check (logged), as they do for the batches not covered.
-build_open_paths() {
-  local queue=$1 out=$2 nums=() refs=() n a h mb sha ref chunk=() deadline left
-  [[ -r $queue ]] || return 1
-  : > "$out" && : > "$out.missing" || return 1
-  deadline=$(( $(date +%s) + ${BATCH_MAP_SECONDS:-240} ))
-  while read -r n a; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
-  (( ${#nums[@]} )) || return 0
-  timeout 60 git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || return 1
-  timeout 120 git -C "$WS" ls-remote origin "${refs[@]}" > "$out.heads" || return 1
-  # Local checks only from here: in this partial clone a missing object is otherwise fetched on demand, one at a time.
-  local GIT_NO_LAZY_FETCH=1; export GIT_NO_LAZY_FETCH
-  # fetch what this checkout does not have yet, 50 heads at a time, while the budget lasts
-  while read -r sha ref; do
-    n=${ref#refs/pull/}; n=${n%/head}
-    # GIT_NO_LAZY_FETCH: $WS is a partial clone, where a missing object makes git fetch it from origin one by one, with
-    # no time limit (37 silent minutes on 1 Dec, ~950 heads); a head not here is fetched below, in chunks, under the budget
-    if GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then git -C "$WS" update-ref "refs/batch/open/$n" "$sha"; continue; fi
-    chunk+=("+$ref:refs/batch/open/$n")
-    if (( ${#chunk[@]} >= 50 )); then
-      left=$(( deadline - $(date +%s) )); (( left > 10 )) || break
-      timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null || true
-      chunk=()
-    fi
-  done < "$out.heads"
-  left=$(( deadline - $(date +%s) ))
-  (( ${#chunk[@]} == 0 || left <= 10 )) || timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null || true
-  # the commit graph makes each merge-base below quick on this long history (written once, then kept up to date)
-  git -C "$WS" config fetch.writeCommitGraph true
-  [[ -f $WS/.git/objects/info/commit-graph || -d $WS/.git/objects/info/commit-graphs ]] ||
-    timeout 300 git -C "$WS" commit-graph write --reachable --split 2>/dev/null || true
-  while read -r n a; do
-    [[ $n =~ ^[1-9][0-9]*$ ]] || continue
-    if (( $(date +%s) > deadline + 120 )); then echo "$n" >> "$out.missing"; continue; fi   # out of time: not covered
-    sha=$(awk -v r="refs/pull/$n/head" '$2 == r { print $1; exit }' "$out.heads")
-    if [[ -z $sha ]] || ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then echo "$n" >> "$out.missing"; continue; fi
-    mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base refs/batch/main "$sha") || { echo "$n" >> "$out.missing"; continue; }
-    GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$sha" | awk -v n="$n" -v a="$a" '{ print $0 "\t" n "\t" a }' >> "$out" || return 1
-  done < "$queue"
-  [[ -s $out.missing ]] && echo "open batches not in the map this pass (no head on GitHub, or not fetched in time): $(wc -l < "$out.missing")" >&2
-  unset GIT_NO_LAZY_FETCH
-  return 0
-}
-list_open_batches() {  # $1 file: "<number> <author>" of the (up to 1,000) oldest open batches, oldest first; fails unless complete
-  local page got
-  : > "$1" || return 1
-  for (( page = 1; page <= 10; page++ )); do
-    # one line per result ("-" for a pull request whose title is not a batch), so a short page is the last one
-    got=$(timeout 60 gh api -X GET search/issues -f q="repo:$REPO is:pr is:open base:main in:title \"[batch]\"" -f sort=created \
-      -f order=asc -f per_page=100 -f page="$page" --jq 'if .incomplete_results then error("incomplete search")
-        else (.items[] | if (.title | test("^\\s*\\[batch\\]"; "i")) then "\(.number) \(.user.login)" else "-" end) end') || return 1
-    grep -v '^-$' <<< "$got" | grep . >> "$1"
-    (( $(grep -c . <<< "$got") == 100 )) || break
-  done
-  return 0
-}
-gap_wait_for() {  # $1 main as fetched: seconds before a landing may push (BATCH_PUSH_GAP after the last batch landing,
-                  # this job's or another's: the last batch commit on main)
-  local last on w
-  [[ ${BATCH_PUSH_GAP:-0} =~ ^[1-9][0-9]*$ ]] || { echo 0; return; }
-  last=$(head -c 20 "${BATCH_PUSH_STAMP:-/dev/null}" 2>/dev/null); [[ $last =~ ^[0-9]+$ ]] || last=0
-  on=$(git -C "$WS" log -1 --first-parent --since=1.hour.ago --format=%ct --grep='^\[batch\] ' "$1" 2>/dev/null)
-  [[ $on =~ ^[0-9]+$ ]] && (( on > last )) && last=$on
-  w=$(( last + BATCH_PUSH_GAP - $(date +%s) )); (( w <= BATCH_PUSH_GAP )) || w=$BATCH_PUSH_GAP; (( w > 0 )) || w=0
-  echo "$w"
-}
 case "${1:-}" in
   --queue)  # every open [batch] pull request, oldest first (one search call), each in its own run of this script
     timeout 60 gh api -X GET search/issues -f q="repo:$REPO is:pr is:open base:main in:title \"[batch]\"" -f sort=created \
@@ -125,6 +56,7 @@ case "${1:-}" in
       (( shard == 0 && $(date +%s) < end && $(date +%s) - last_sweep >= ${BATCH_SWEEP_MINUTES:-120} * 60 )) || return 0
       last_sweep=$(date +%s)
       SWEEP_DEADLINE=$end bash "$0" --sweep || true
+      [[ ! -f $ROOT/tools/site_batch.sh ]] || BC="$BC.site-sweep" bash "$ROOT/tools/site_batch.sh" --sweep || true   # the site's receipts (nothing unless live)
     }
     declare -A tried=()
     # Checked batches land together: one push for up to BATCH_GROUP_MAX of them, at the latest BATCH_GROUP_WAIT seconds
@@ -146,7 +78,7 @@ case "${1:-}" in
       export BATCH_OPEN_PATHS="$BC.open-paths"
       build_open_paths "$BC.queue" "$BC.open-paths" || { BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2; }
       did=0; declare -A this_pass=()
-      while read -r n author; do
+      while read -r n author _opened; do
         [[ $n =~ ^[1-9][0-9]*$ ]] && (( n % shards == shard )) || continue
         (( $(date +%s) - ${tried[$n]:-0} >= ${BATCH_RETRY_MINUTES:-20} * 60 )) || continue
         # one batch per author per pass: many batches from one author cannot hold up everyone else's
@@ -166,6 +98,13 @@ case "${1:-}" in
         fi
       done < "$BC.queue"
       land_group
+      # the site's queue (submissions received by the site, tools/site_batch.sh): one claim per pass in every shard
+      # (claims never overlap); a quick no when the site is not live
+      if (( $(date +%s) < end )) && [[ -f $ROOT/tools/site_batch.sh ]]; then
+        rm -rf "$BC.site"; BC="$BC.site" bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
+        grep -q 'landed [1-9]' "$BC.site.log" 2>/dev/null && did=1
+        cat "$BC.site.log" >&2; (( src == 0 )) || true
+      fi
       (( did )) || sleep "${BATCH_IDLE_SLEEP:-120}"
     done
     land_group
@@ -340,7 +279,19 @@ if (( ! TOO_MANY && ! CREDIT_ONLY )); then
     fi
     jq -r '.earliest | to_entries[] | [.key, (.value.pr | tostring), .value.by] | @tsv' <<< "$json" >> "$BC/earliest.tsv" ||
       die "the site's list of open pull requests is unreadable (filing order): tried again later" 4
+    # submissions received by the site and still in its queue (phase 2): an earlier receipt from another author goes
+    # first. A site without the queue (404) has none.
+    if [[ -n ${BATCH_RECEIPTS_FILE:-} ]]; then cp "$BATCH_RECEIPTS_FILE" "$BC/receipts.json" || die "cannot read BATCH_RECEIPTS_FILE" 4
+    else
+      code=$(curl -sS -m 30 -o "$BC/receipts.json" -w '%{http_code}' "${OMA_SITE:-https://lefttosolve.com}/api/queue?view=earliest&paths=$1&by=$by_q" 2>/dev/null) || code=000
+      [[ $code == 404 ]] && echo '{"earliest": {}}' > "$BC/receipts.json"
+      [[ $code == 200 || $code == 404 ]] || die "cannot read the site's queue (filing order): tried again later" 4
+    fi
+    # (a site that is not live has no queue that lands anything: its receipts hold nothing back, whatever it lists)
+    jq -r 'if .live == false then empty else ((.earliest // {}) | to_entries[] | [.key, (.value.seq | tostring), .value.handle, .value.receivedAt] | @tsv) end' "$BC/receipts.json" >> "$BC/receipts.tsv" ||
+      die "the site's queue is unreadable (filing order): tried again later" 4
   }
+  : > "$BC/receipts.tsv"
   q=""; nq=0
   for (( i = 0; i < N; i++ )); do   # queries of at most ~6,000 characters (Cloudflare refuses URLs over 16 KB)
     [[ -n ${KIND[$i]} && -z ${VERDICT[$i]} ]] || continue
@@ -358,6 +309,12 @@ if (( ! TOO_MANY && ! CREDIT_ONLY )); then
       VERDICT[$i]=rejected; REASON[$i]="an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first. Send this file again if that one is not merged"
       continue
     fi
+    read -r r_seq r_at < <(awk -F'\t' -v p="$p" -v me="$me" '$1 == p && tolower($3) != me { print $2, $4; exit }' "$BC/receipts.tsv") || true
+    if [[ ${r_seq:-} =~ ^[0-9]+$ ]] && r_t=$(date -u -d "$r_at" +%s 2>/dev/null) && (( r_t < opened )); then
+      VERDICT[$i]=rejected; REASON[$i]="an earlier submission received by the site (receipt $r_seq) has this file: it goes first. Send this file again if that one is not merged"
+      unset r_seq r_at; continue
+    fi
+    unset r_seq r_at
     b_pr=""
     [[ -z $BATCH_OPEN_PATHS ]] || b_pr=$(awk -F'\t' -v p="$p" -v pr="$PR" -v me="$me" '$1 == p && $2 + 0 < pr + 0 && tolower($3) != me { print $2; exit }' "$BATCH_OPEN_PATHS") ||
       die "cannot read the open batches (filing order): tried again later" 4
@@ -431,46 +388,8 @@ if (( ! TOO_MANY && ! CREDIT_ONLY && ! SAVED )); then
 fi
 
 
-# The ids flagged in the review files the merger reads (tools/flagged_hold.sh) at commit $1, one per line, in a file
-# (cached per commit). Fails when a review file is in that tree but cannot be read: the batch job's blob-less clone reads
-# file contents from GitHub, which fails under load, and an unreadable file must never count as "nothing flagged".
-flags_of() {
-  local c out src entry json
-  c=$("${G[@]}" rev-parse -q --verify "$1^{commit}") || return 1
-  out="$BC/flags.$c"
-  [[ -f $out ]] && { printf '%s\n' "$out"; return 0; }
-  : > "$out.tmp" || return 1
-  for src in content/open_review.json content/community_review.json; do
-    entry=$("${G[@]}" ls-tree "$c" -- "$src") || { rm -f "$out.tmp"; return 1; }
-    [[ -n $entry ]] || continue   # not in that tree: nothing flagged there
-    json=$("${G[@]}" cat-file blob "$(awk '{ print $3 }' <<< "$entry")") || { rm -f "$out.tmp"; return 1; }
-    jq -r '(.flagged // {}) | if type == "object" then keys[] else error("flagged is not an object") end' <<< "$json" >> "$out.tmp" ||
-      { rm -f "$out.tmp"; return 1; }
-  done
-  mv -f "$out.tmp" "$out" && printf '%s\n' "$out"
-}
-flagged_on() {  # $1 commit, $2 statement id: 0 flagged, 1 not flagged, 2 unknown (the review files could not be read)
-  local f
-  f=$(flags_of "$1") || return 2
-  grep -qxF -- "$2" "$f" && return 0
-  return 1
-}
 
 # --- land the accepted files -----------------------------------------------------------------------------------------
-prerequisite_of() {  # the statement or reduction a submission is checked against (none for a statement)
-  local p=$1 id target
-  id=$(basename "$p" .lean)
-  case "$p" in
-    statements/*) return 1 ;;
-    reductions/*)
-      target=${id%.R*}
-      if [[ $target =~ ^(.+\.R[0-9]+)\.H[0-9]+$ ]]; then printf 'reductions/%s.lean\n' "${BASH_REMATCH[1]}"
-      else printf 'statements/%s.lean\n' "$target"; fi ;;
-    proofs/*)
-      if [[ $id =~ ^(.+\.R[0-9]+)\.H[0-9]+$ ]]; then printf 'reductions/%s.lean\n' "${BASH_REMATCH[1]}"
-      else printf 'statements/%s.lean\n' "$id"; fi ;;
-  esac
-}
 index_of() { local q=$1 j; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} == "$q" ]] && { echo "$j"; return 0; }; done; return 1; }
 MERGED=""; PUSH_FAILED=0; HEAD_MOVED=0; NOTHING_LEFT=0; declare -a LANDED=() NEWPRE=()
 accepted_any=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted ]] && accepted_any=1; done
@@ -631,7 +550,6 @@ if (( CREDIT_ONLY )); then
     VERDICT[$i]=accepted; LANDED+=("$i")
   done < <("${G[@]}" diff --name-status --no-renames "$MERGED^1" "$MERGED")
 fi
-root_of() { local id=$1; while [[ $id =~ ^(.+)\.R[0-9]+(\.H[0-9]+)?$ ]]; do id=${BASH_REMATCH[1]}; done; printf '%s\n' "$id"; }
 flagged() { flagged_on refs/batch/main "$1"; }
 if [[ -n $MERGED ]]; then
   # Held: a proof or reduction whose statement (or reduction) reached main less than HOLD_HOURS before it, in this same
@@ -707,9 +625,6 @@ if [[ -n $MERGED ]]; then
 fi
 
 # --- report ----------------------------------------------------------------------------------------------------------
-md_cell() {  # text safe in a table cell: no line break, pipe, backtick, mention or HTML
-  printf '%s' "$1" | tr '\n\r' '  ' | sed -e 's/\\/\\\\/g' -e 's/|/\\|/g' -e "s/\`/'/g" -e 's/@/\&#64;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
-}
 pending=0; held_any=0
 {
   if (( CREDIT_ONLY )); then

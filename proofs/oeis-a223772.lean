@@ -103,7 +103,6 @@ theorem rec_next (ok : S → A → Prop) [∀ s a, Decidable (ok s a)] (nx : S �
   · simp [h]
 end kit
 
-
 section flags
 
 def KUni (s : List ℕ) : Prop := ∃ m, (s.take m).Pairwise (· ≤ ·) ∧ (s.drop m).Pairwise (· ≥ ·)
@@ -238,7 +237,6 @@ theorem runOK_iff : ∀ (l : List (Fin 2)) (f : Fin 3), runOK f l ↔ spec f l :
       · intro h; exact absurd (h 1 List.mem_cons_self) (by decide)
 end flags
 
-
 section extra
 
 instance rokDec : ∀ (f : Fin 3) (l : List (Fin 2)), Decidable (runOK f l)
@@ -247,104 +245,10 @@ instance rokDec : ∀ (f : Fin 3) (l : List (Fin 2)), Decidable (runOK f l)
     haveI := rokDec (fnx f b) l
     unfold runOK; infer_instance
 
-def pbk (f : Fin 3 → Fin 3) : Fin 3 → Fin 2 := fun j => if f j = 1 then 1 else 0
-def nxk (f : Fin 3 → Fin 3) (c : Fin 3 → Fin 2) : Fin 3 → Fin 3 := fun j => fnx (f j) (c j)
-
-theorem pbk_nxk (f : Fin 3 → Fin 3) (c : Fin 3 → Fin 2) : pbk (nxk f c) = c := by
-  funext j
-  unfold pbk nxk fnx
-  have := (c j).2
-  by_cases h : c j = 1
-  · simp [h]
-  · have : c j = 0 := by omega
-    simp [this]
-    split_ifs <;> decide
-
 theorem uni_run (l : List (Fin 2)) : KUni (l.map Fin.val) ↔ runOK 0 l := by
   rw [runOK_iff]; exact Iff.rfl
 
-theorem mono3 (v : Fin 3 → Fin 2) : Monotone v ↔ (v 0 ≤ v 1 ∧ v 1 ≤ v 2) := by
-  constructor
-  · intro h; exact ⟨h (by decide), h (by decide)⟩
-  · rintro ⟨h1, h2⟩ a b hab
-    fin_cases a <;> fin_cases b <;> simp at hab ⊢
-    · exact h1
-    · exact le_trans h1 h2
-    · exact h2
-
 end extra
-
-
-section win
-
-abbrev Col := Fin 3 → Fin 2
-
-def Win : List Col → Prop
-  | a :: b :: c :: t => ¬ (b 1 < a 2 ∧ b 1 < c 0) ∧ Win (b :: c :: t)
-  | _ => True
-
-def TC : Fin 2 → Col → List Col → Prop
-  | _, _, [] => True
-  | u, v, w :: l => ¬ (v 1 < u ∧ v 1 < w 0) ∧ TC (v 2) w l
-
-def mkU (u : Fin 2) : Col := fun i => if i = 2 then u else 0
-
-theorem win_congr (a a' b : Col) (l : List Col) (h : a 2 = a' 2) :
-    Win (a :: b :: l) ↔ Win (a' :: b :: l) := by
-  cases l with
-  | nil => simp [Win]
-  | cons c t => simp only [Win, h]
-
-theorem tc_win : ∀ (l : List Col) (u : Fin 2) (v : Col), TC u v l ↔ Win (mkU u :: v :: l) := by
-  intro l
-  induction l with
-  | nil => intro u v; simp [TC, Win]
-  | cons w l ih =>
-    intro u v
-    rw [TC, ih]
-    show _ ↔ ¬ (v 1 < (mkU u) 2 ∧ v 1 < w 0) ∧ Win (v :: w :: l)
-    rw [win_congr (mkU (v 2)) v w l (by simp [mkU])]
-    simp [mkU]
-
-theorem win_zero (l : List Col) : Win (mkU 0 :: l) ↔ Win l := by
-  cases l with
-  | nil => simp [Win]
-  | cons b t =>
-    cases t with
-    | nil => simp [Win]
-    | cons c r =>
-      show (¬ (b 1 < (mkU 0) 2 ∧ b 1 < c 0) ∧ Win (b :: c :: r)) ↔ Win (b :: c :: r)
-      simp [mkU]
-
-theorem tc_zero (l : List Col) : TC 0 (fun _ => 0) l ↔ Win l := by
-  have : (fun _ : Fin 3 => (0 : Fin 2)) = mkU 0 := by
-    funext i; simp [mkU]
-  rw [this, tc_win, win_zero, win_zero]
-
-theorem win_idx : ∀ l : List Col, Win l ↔
-    ∀ (j : ℕ) (h : j + 2 < l.length), ¬ (l[j + 1] 1 < l[j] 2 ∧ l[j + 1] 1 < l[j + 2] 0) := by
-  intro l
-  induction l with
-  | nil => simp [Win]
-  | cons a t ih =>
-    cases t with
-    | nil => simp [Win]
-    | cons b t' =>
-      cases t' with
-      | nil => simp [Win]
-      | cons c r =>
-        have ih' := ih
-        rw [show Win (a :: b :: c :: r) ↔ ¬ (b 1 < a 2 ∧ b 1 < c 0) ∧ Win (b :: c :: r) from Iff.rfl, ih']
-        constructor
-        · rintro ⟨h0, h1⟩ j hj
-          cases j with
-          | zero => exact h0
-          | succ j => exact h1 j (by simpa using hj)
-        · intro h
-          refine ⟨h 0 (by simp), fun j hj => ?_⟩
-          exact h (j + 1) (by simpa using hj)
-
-end win
 
 open PowerSeries in
 theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
@@ -376,7 +280,6 @@ theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSer
     · simp [h, hp n (by omega)]
   · intro j _ hj; simp [Ne.symm hj]
   · intro h; simp at h; simp [hp n (by omega)]
-
 
 def bit (f : Fin 3) : ℕ := if f = 1 then 1 else 0
 
@@ -687,7 +590,6 @@ theorem recS (n : ℕ) (hn : 7 < n) : (a n : ℤ) = (7 : ℤ) * (a (n - 1) : ℤ
     push_cast
     ring
   exact_mod_cast key
-
 
 theorem gf_main : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * (1 - PowerSeries.X) ^ 7 =
     7 - 21 * PowerSeries.X ^ 1 + 29 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 14 * PowerSeries.X ^ 4 - 7 * PowerSeries.X ^ 5 + 2 * PowerSeries.X ^ 6 := by

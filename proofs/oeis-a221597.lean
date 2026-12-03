@@ -4,8 +4,6 @@ namespace OMA.S_oeis_a221597
 
 open PowerSeries Finset
 
-
-
 /-- The values u and v differ by 2 or more (a bad pair: they do not differ by 1 or less). -/
 def bad (u v : ℕ) : Prop := u + 2 ≤ v ∨ v + 2 ≤ u
 
@@ -323,34 +321,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       if_false]
     rw [h]
     ring
-
-/-- Controls: the entry's data a(1..39). -/
-theorem controls : a 1 = 32 ∧ a 2 = 139 ∧ a 3 = 342 ∧ a 4 = 651 ∧ a 5 = 1068 ∧ a 6 = 1593 ∧
-    a 7 = 2226 ∧ a 8 = 2967 ∧ a 9 = 3816 ∧ a 10 = 4773 ∧ a 11 = 5838 ∧ a 12 = 7011 ∧ a 13 = 8292 ∧
-    a 14 = 9681 ∧ a 15 = 11178 ∧ a 16 = 12783 ∧ a 17 = 14496 ∧ a 18 = 16317 ∧ a 19 = 18246 ∧
-    a 20 = 20283 ∧ a 21 = 22428 ∧ a 22 = 24681 ∧ a 23 = 27042 ∧ a 24 = 29511 ∧ a 25 = 32088 ∧
-    a 26 = 34773 ∧ a 27 = 37566 ∧ a 28 = 40467 ∧ a 29 = 43476 ∧ a 30 = 46593 ∧ a 31 = 49818 ∧
-    a 32 = 53151 ∧ a 33 = 56592 ∧ a 34 = 60141 ∧ a 35 = 63798 ∧ a 36 = 67563 ∧ a 37 = 71436 ∧
-    a 38 = 75417 ∧ a 39 = 79506 :=
-  ⟨ by exact_mod_cast small1, by exact_mod_cast small2, by exact_mod_cast small3,
-    val 4 _, val 5 _,
-    val 6 _, val 7 _,
-    val 8 _, val 9 _,
-    val 10 _, val 11 _,
-    val 12 _, val 13 _,
-    val 14 _, val 15 _,
-    val 16 _, val 17 _,
-    val 18 _, val 19 _,
-    val 20 _, val 21 _,
-    val 22 _, val 23 _,
-    val 24 _, val 25 _,
-    val 26 _, val 27 _,
-    val 28 _, val 29 _,
-    val 30 _, val 31 _,
-    val 32 _, val 33 _,
-    val 34 _, val 35 _,
-    val 36 _, val 37 _,
-    val 38 _, val 39 _⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

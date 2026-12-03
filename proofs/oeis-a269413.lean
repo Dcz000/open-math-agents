@@ -142,16 +142,6 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
     · show Fin.cons v (Fin.tail g) = g
       rw [← h0, Fin.cons_self_tail]
 
-/-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
-def pcs (j : ℕ) (v : Fin j) : ℕ :=
-  (Finset.univ.filter (fun h : Fin k → Fin j =>
-    Function.Surjective (Fin.cons v h : Fin (k + 1) → Fin j) ∧
-      P (fun i => ((Fin.cons v h : Fin (k + 1) → Fin j) i : ℕ)))).card
-
-theorem pc_succ (j : ℕ) : pc P j = ∑ v : Fin j, pcs P j v := by
-  unfold pc pcs
-  exact card_by_head (fun g : Fin (k + 1) → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))
-
 end Head
 
 lemma ch2 (n : ℕ) : ((n + 1).choose 2 : ℚ) = (n + 1) * n / 2 := by
@@ -477,22 +467,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       q + 9 = 5 by omega, show ¬ q + 9 = 6 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Hardin's empirical formula, for all n. -/
-theorem empirical (n : ℕ) : (a n : ℚ) = n ^ 7 + 7 * n ^ 6 + 11 * n ^ 5 + (8 / 3) * n ^ 4 - (11 / 6) * n ^ 3 + (1 / 3) * n ^ 2 - (1 / 6) * n := by
-  rw [a_eq]
-  ring
-
-/-- Controls: the entry's data a(1..23). -/
-theorem controls : a 1 = 20 ∧ a 2 = 957 ∧ a 3 = 10132 ∧ a 4 = 56890 ∧ a 5 = 223320 ∧ a 6 = 695135 ∧
-    a 7 = 1837752 ∧ a 8 = 4302612 ∧ a 9 = 9168780 ∧ a 10 = 18124865 ∧ a 11 = 33696300 ∧
-    a 12 = 59523022 ∧ a 13 = 100692592 ∧ a 14 = 164133795 ∧ a 15 = 259075760 ∧ a 16 = 397577640 ∧
-    a 17 = 595133892 ∧ a 18 = 871360197 ∧ a 19 = 1250765060 ∧ a 20 = 1763612130 ∧
-    a 21 = 2446878280 ∧ a 22 = 3345312487 ∧ a 23 = 4512600552 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_⟩ <;>
-  · rw [← Nat.cast_inj (R := ℚ), a_eq]
-    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

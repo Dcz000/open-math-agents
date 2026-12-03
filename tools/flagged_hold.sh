@@ -126,17 +126,18 @@ flaghold_skip_set() {
     return 0
   # the ids flagged on main now, when a review file differs from a saved hold's (flagged_hold's test, per id)
   local flagged="$dir/.flagged.$or.$cr"
-  if [[ ! -e $flagged ]] && awk -v or="$or" -v cr="$cr" '$5 != or || $6 != cr {found = 1} END {exit !found}' "$dir/.skip.ctx"; then
+  if [[ ! -e $flagged ]] && awk -v open_blob="$or" -v community_blob="$cr" \
+      '$5 != open_blob || $6 != community_blob {found = 1} END {exit !found}' "$dir/.skip.ctx"; then
     rm -f -- "$dir"/.flagged.*
     { git -C "$base" cat-file blob "$or" | jq -r "$FLAGHOLD_KEYS" &&
       { [[ $cr == - ]] || git -C "$base" cat-file blob "$cr" | jq -r "$FLAGHOLD_KEYS"; }; } > "$flagged.tmp" 2>/dev/null &&
       mv -f -- "$flagged.tmp" "$flagged" || rm -f -- "$flagged.tmp"
   fi
-  awk -v or="$or" -v cr="$cr" -v now="$now" -v max="$max" -v T="$dir/.skip.tree" -v F="$flagged" '
+  awk -v open_blob="$or" -v community_blob="$cr" -v now="$now" -v max="$max" -v T="$dir/.skip.tree" -v F="$flagged" '
     BEGIN { while ((getline line < T) > 0) { split(line, a, "\t"); split(a[1], m, " "); oid[a[2]] = m[3] }
             while ((getline line < F) > 0) held[line] = 1 }
     { pf = (("proofs/" $4 ".lean") in oid) ? oid["proofs/" $4 ".lean"] : "-"
-      same = ($5 == or && $6 == cr)
+      same = ($5 == open_blob && $6 == community_blob)
       if ((same || ($4 in held)) && $7 == pf && now - $8 >= 0 && now - $8 < max) print $2 "." $3 }' "$dir/.skip.ctx" |
     while IFS= read -r key; do [[ -e "$root/done/pr.$key" ]] || printf '%s\n' "$key"; done
 }

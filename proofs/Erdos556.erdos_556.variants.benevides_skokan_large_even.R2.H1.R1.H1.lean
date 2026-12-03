@@ -68,8 +68,6 @@ theorem partner_ne (c : Fin 3) (a : Fin 4) : partner c a ≠ a := by
 theorem partner_colour (c : Fin 3) (a : Fin 4) : pairColour a (partner c a) = c := by
   fin_cases c <;> fin_cases a <;> decide
 
-theorem partner_involution (c : Fin 3) (a : Fin 4) : partner c (partner c a) = a := by
-  fin_cases c <;> fin_cases a <;> decide
 
 theorem different_components {a b : Fin 4} {c : Fin 3}
     (hab : a ≠ b) (hc : c ≠ pairColour a b) :
@@ -230,63 +228,6 @@ section EC1Module2
 
 open SimpleGraph
 
-theorem cycle_of_internal_path_and_complete_join {V : Type*} (G : SimpleGraph V)
-    {m s : ℕ} (hm : 2 ≤ m) (hs : s < m)
-    (p : Fin (m+s) ↪ V) (q : Fin (m-s) ↪ V)
-    (hdisj : ∀ i j, p i ≠ q j) (hcross : ∀ i j, G.Adj (p i) (q j))
-    (hpath : ∀ i j : Fin (m+s), j.val = i.val + 1 → j.val ≤ 2*s → G.Adj (p i) (p j)) :
-    cycleGraph (2*m) ⊑ G := by
-  classical
-  let inA (i : Fin (2*m)) : Prop := i.val < 2*s ∨ i.val % 2 = 0
-  let ai (i : Fin (2*m)) : Fin (m+s) :=
-    ⟨if i.val < 2*s then i.val else s+i.val/2, by
-      have := i.isLt
-      split <;> omega⟩
-  let bi (i : Fin (2*m)) : Fin (m-s) := ⟨i.val/2-s, by have := i.isLt; omega⟩
-  let f (i : Fin (2*m)) : V := if inA i then p (ai i) else q (bi i)
-  have hinj : Function.Injective f := by
-    intro a b hab
-    by_cases ha : inA a <;> by_cases hb : inA b
-    · have he := congrArg Fin.val (p.injective
-        (by simpa only [f, if_pos ha, if_pos hb] using hab : p (ai a) = p (ai b)))
-      dsimp only [ai] at he
-      dsimp only [inA] at ha hb
-      apply Fin.ext
-      split at he <;> split at he <;> omega
-    · exact (hdisj _ _ (by simpa only [f, if_pos ha, if_neg hb] using hab)).elim
-    · exact (hdisj _ _ (by simpa only [f, if_neg ha, if_pos hb] using hab.symm)).elim
-    · have he := congrArg Fin.val (q.injective
-        (by simpa only [f, if_neg ha, if_neg hb] using hab : q (bi a) = q (bi b)))
-      dsimp only [inA] at ha hb
-      dsimp only [bi] at he
-      exact Fin.ext (by omega)
-  have step (a b : Fin (2*m)) (hz : (b-a).val = 1) : G.Adj (f a) (f b) := by
-    have hsize := a.isLt
-    have hbsize := b.isLt
-    rw [Fin.val_sub] at hz
-    have hab : b.val = a.val+1 ∨ (a.val+1 = 2*m ∧ b.val = 0) := by
-      by_cases hle : a.val ≤ b.val
-      · rw [show 2*m-a.val+b.val = 2*m+(b.val-a.val) by omega,
-          Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)] at hz
-        exact Or.inl (by omega)
-      · rw [Nat.mod_eq_of_lt (by omega)] at hz
-        exact Or.inr (by omega)
-    by_cases ha : inA a <;> by_cases hb : inA b
-    · simp only [f, if_pos ha, if_pos hb]
-      dsimp only [inA] at ha hb
-      apply hpath <;> dsimp only [ai]
-      · split <;> split <;> omega
-      · split <;> omega
-    · simpa only [f, if_pos ha, if_neg hb] using hcross (ai a) (bi b)
-    · simpa only [f, if_neg ha, if_pos hb] using (hcross (ai b) (bi a)).symm
-    · dsimp only [inA] at ha hb
-      omega
-  let hom : cycleGraph (2*m) →g G := ⟨f, by
-    intro a b hab
-    rcases cycleGraph_adj'.mp hab with h | h
-    · exact (step b a h).symm
-    · exact step a b h⟩
-  exact ⟨⟨hom, hinj⟩⟩
 
 namespace FourBlockPaths
 
@@ -317,41 +258,6 @@ theorem extend_fin_embedding {A : Type*} [Fintype A] {k l : ℕ}
     change Fin.Embedding.snoc g hx (Fin.castLE hkn i).castSucc = f i
     rw [Fin.Embedding.snoc_castSucc, hg]
 
-/-- A path of at least `2*s` edges in `A` combines with a complete join to `B`.
-The first `2*s+1` path vertices are retained and the embedding is filled by unused vertices of `A`.
-The final splice is the lemma from @abduljaleel's note55332. -/
-theorem cycle_of_path_and_complete_join {V : Type*} [DecidableEq V]
-    (G : SimpleGraph V) (A B : Finset V) {m s : ℕ}
-    (hm : 2 ≤ m) (hs : s < m) (hA : m + s ≤ A.card) (hB : m - s ≤ B.card)
-    (hdisj : Disjoint A B) (hcross : ∀ x ∈ A, ∀ y ∈ B, G.Adj x y)
-    {u v : A} (p : (G.induce (A : Set V)).Walk u v)
-    (hp : p.IsPath) (hlen : 2 * s ≤ p.length) : cycleGraph (2 * m) ⊑ G := by
-  classical
-  let path : Fin (2 * s + 1) ↪ A :=
-    ⟨fun i => p.getVert i.val, fun i j hij => Fin.ext
-      (hp.getVert_injOn (by show i.val ≤ p.length; have := i.isLt; omega)
-        (by show j.val ≤ p.length; have := j.isLt; omega) hij)⟩
-  have hinit : 2 * s + 1 ≤ m + s := by omega
-  obtain ⟨g, hg⟩ := extend_fin_embedding hinit path (by simpa using hA)
-  obtain ⟨h⟩ : Nonempty (Fin (m - s) ↪ B) :=
-    Function.Embedding.nonempty_of_card_le (by simpa using hB)
-  let p' : Fin (m + s) ↪ V := ⟨fun i => (g i).val, Subtype.val_injective.comp g.injective⟩
-  let q' : Fin (m - s) ↪ V := ⟨fun i => (h i).val, Subtype.val_injective.comp h.injective⟩
-  have initial (i : Fin (m + s)) (hi : i.val ≤ 2 * s) :
-      p' i = (p.getVert i.val).val := by
-    have he := congrArg Subtype.val (hg ⟨i.val, by omega⟩)
-    exact he
-  refine cycle_of_internal_path_and_complete_join G hm hs p' q' ?_ ?_ ?_
-  · intro i j he
-    apply Finset.disjoint_left.mp hdisj (g i).property
-    change p' i ∈ B
-    rw [he]
-    exact (h j).property
-  · intro i j
-    exact hcross _ (g i).property _ (h j).property
-  · intro i j hij hj
-    rw [initial i (by omega), initial j hj, hij]
-    exact p.adj_getVert_succ (by omega)
 
 end FourBlockPaths
 
@@ -527,143 +433,6 @@ open SimpleGraph Finset
 
 namespace MatchingSplice
 
-theorem cycle_of_slots {V : Type*} (G : SimpleGraph V)
-    {b k : ℕ} (hb : 2 ≤ b) (hk : k ≤ b)
-    (x z : Fin b ↪ V) (y : Fin b → V)
-    (hy : ∀ i j, i.val < k → j.val < k → y i = y j → i = j)
-    (hxy : ∀ i j, j.val < k → x i ≠ y j)
-    (hxz : ∀ i j, x i ≠ z j)
-    (hyz : ∀ i j, i.val < k → y i ≠ z j)
-    (hmatch : ∀ i, i.val < k → G.Adj (x i) (y i))
-    (hsingle : ∀ i, k ≤ i.val → G.Adj (x i) (z i))
-    (hdouble : ∀ i, i.val < k → G.Adj (y i) (z i))
-    (hnext : ∀ i, G.Adj (z i) (x (finRotate b i))) :
-    cycleGraph (2 * b + k) ⊑ G := by
-  classical
-  let ix (a : Fin (2*b+k)) : Fin b :=
-    ⟨if a.val < 3*k then a.val / 3 else k + (a.val - 3*k) / 2, by
-      have := a.isLt
-      split <;> omega⟩
-  let isX (a : Fin (2*b+k)) : Prop :=
-    (a.val < 3*k ∧ a.val % 3 = 0) ∨
-      (3*k ≤ a.val ∧ (a.val - 3*k) % 2 = 0)
-  let isY (a : Fin (2*b+k)) : Prop := a.val < 3*k ∧ a.val % 3 = 1
-  let f (a : Fin (2*b+k)) : V :=
-    if isX a then x (ix a) else if isY a then y (ix a) else z (ix a)
-  have xrep (a) (ha : isX a) :
-      (a.val = 3 * (ix a).val ∧ (ix a).val < k) ∨
-      (a.val = 2 * (ix a).val + k ∧ k ≤ (ix a).val) := by
-    dsimp only [ix, isX] at *
-    split <;> omega
-  have yrep (a) (ha : isY a) :
-      a.val = 3 * (ix a).val + 1 ∧ (ix a).val < k := by
-    dsimp only [ix, isY] at *
-    split <;> omega
-  have zrep (a) (ha : ¬ isX a) (ha' : ¬ isY a) :
-      (a.val = 3 * (ix a).val + 2 ∧ (ix a).val < k) ∨
-      (a.val = 2 * (ix a).val + k + 1 ∧ k ≤ (ix a).val) := by
-    dsimp only [ix, isX, isY] at *
-    split <;> omega
-  have hinj : Function.Injective f := by
-    intro a c hac
-    by_cases ha : isX a
-    · by_cases hc : isX c
-      · have he := congrArg Fin.val (x.injective (by simpa only [f, if_pos ha, if_pos hc] using hac))
-        have ha' := xrep a ha
-        have hc' := xrep c hc
-        apply Fin.ext
-        omega
-      · by_cases hcy : isY c
-        · exact (hxy _ _ (yrep c hcy).2 (by simpa only [f, if_pos ha, if_neg hc, if_pos hcy] using hac)).elim
-        · exact (hxz _ _ (by simpa only [f, if_pos ha, if_neg hc, if_neg hcy] using hac)).elim
-    · by_cases hay : isY a
-      · by_cases hc : isX c
-        · exact (hxy _ _ (yrep a hay).2 (by simpa only [f, if_neg ha, if_pos hay, if_pos hc] using hac.symm)).elim
-        · by_cases hcy : isY c
-          · have he := congrArg Fin.val (hy (ix a) (ix c) (yrep a hay).2 (yrep c hcy).2
-              (by simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_pos hcy] using hac))
-            have ha' := yrep a hay
-            have hc' := yrep c hcy
-            exact Fin.ext (by omega)
-          · exact (hyz _ _ (yrep a hay).2
-              (by simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_neg hcy] using hac)).elim
-      · by_cases hc : isX c
-        · exact (hxz _ _ (by simpa only [f, if_neg ha, if_neg hay, if_pos hc] using hac.symm)).elim
-        · by_cases hcy : isY c
-          · exact (hyz _ _ (yrep c hcy).2
-              (by simpa only [f, if_neg ha, if_neg hay, if_neg hc, if_pos hcy] using hac.symm)).elim
-          · have he := congrArg Fin.val (z.injective
-              (by simpa only [f, if_neg ha, if_neg hay, if_neg hc, if_neg hcy] using hac))
-            have ha' := zrep a ha hay
-            have hc' := zrep c hc hcy
-            apply Fin.ext
-            omega
-  have rotval (i : Fin b) : (finRotate b i).val = (i.val+1)%b := by
-    rw [finRotate_apply]
-    simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < b)]
-  have step (a c : Fin (2*b+k)) (hstep : (c-a).val = 1) : G.Adj (f a) (f c) := by
-    have haLt := a.isLt
-    have hcLt := c.isLt
-    have hiaLt := (ix a).isLt
-    have hicLt := (ix c).isLt
-    rw [Fin.val_sub] at hstep
-    have hac : c.val = a.val+1 ∨ (a.val+1 = 2*b+k ∧ c.val=0) := by
-      by_cases hle : a.val ≤ c.val
-      · rw [show 2*b+k-a.val+c.val = (2*b+k)+(c.val-a.val) by omega,
-          Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)] at hstep
-        exact Or.inl (by omega)
-      · rw [Nat.mod_eq_of_lt (by omega)] at hstep
-        exact Or.inr (by omega)
-    by_cases ha : isX a
-    · have har := xrep a ha
-      have hc : ¬ isX c := by
-        intro h
-        have hcr := xrep c h
-        omega
-      by_cases hcy : isY c
-      · have hcr := yrep c hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        simpa only [f, if_pos ha, if_neg hc, if_pos hcy, he] using hmatch (ix c) hcr.2
-      · have hcr := zrep c hc hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        have hi : k ≤ (ix c).val := by omega
-        simpa only [f, if_pos ha, if_neg hc, if_neg hcy, he] using hsingle (ix c) hi
-    · by_cases hay : isY a
-      · have har := yrep a hay
-        have hc : ¬ isX c := by
-          intro h
-          have hcr := xrep c h
-          omega
-        have hcy : ¬ isY c := by
-          intro h
-          have hcr := yrep c h
-          omega
-        have hcr := zrep c hc hcy
-        have he : ix a = ix c := Fin.ext (by omega)
-        simpa only [f, if_neg ha, if_pos hay, if_neg hc, if_neg hcy, ← he] using hdouble (ix a) har.2
-      · have har := zrep a ha hay
-        have hc : isX c := by
-          by_contra hn
-          by_cases hyc : isY c
-          · have hcr := yrep c hyc
-            omega
-          · have hcr := zrep c hn hyc
-            omega
-        have hcr := xrep c hc
-        have he : finRotate b (ix a) = ix c := by
-          apply Fin.ext
-          rw [rotval]
-          by_cases hlast : (ix a).val+1=b
-          · rw [hlast, Nat.mod_self]
-            omega
-          · rw [Nat.mod_eq_of_lt (by omega)]
-            omega
-        simpa only [f, if_neg ha, if_neg hay, if_pos hc, he] using hnext (ix a)
-  refine ⟨⟨⟨f, ?_⟩, hinj⟩⟩
-  intro a c hac
-  rcases cycleGraph_adj'.mp hac with h | h
-  · exact (step c a h).symm
-  · exact step a c h
 
 end MatchingSplice
 
@@ -3615,54 +3384,11 @@ theorem sI:IsHamiltonian (qE G) ↔ IsHamiltonian G :=by
     contrapose hG
     exact yt hG
   · exact IsHamiltonian.mono (rs _) hG
-private theorem wg (hV:3 ≤ Fintype.card V) :
-    (⊤ : SimpleGraph V).IsHamiltonian:=by
-  classical
-  obtain ⟨r,hr⟩ : ∃ r,Fintype.card V =r+3:=
-    ⟨Fintype.card V -3,by omega⟩
-  let e :Fin (r+3) ≃ V:=by
-    simpa [hr] using (Fintype.equivFin V).symm
-  let f :cycleGraph (r+3) →g (⊤ : SimpleGraph V) :=
-    ⟨fun x ↦ e x,fun {a b} hab ↦ by
-      simp only [top_adj,ne_eq]
-      exact e.injective.ne hab.ne⟩
-  let p := (cycleGraph.cycle r).map f
-  intro _
-  refine ⟨f 0,p,?_⟩
-  rw [Walk.isHamiltonianCycle_iff_isCycle_and_length_eq]
-  refine ⟨?_,?_⟩
-  · exact cycleGraph.isCycle_cycle.map e.injective
-  · simp [p,hr]
-theorem x3 [DecidableRel G.Adj] (hV: (Fintype.card V) ≥ 3)
-    (hG: ∀ u,2*G.degree u ≥ (Fintype.card V)) : G.IsHamiltonian:=by
-  classical
-  suffices G.qE= (⊤ : SimpleGraph V) from
-    sI.mp (this ▸ wg hV)
-  rw [eq_top_iff]
-  intro u v ne
-  simp only [top_adj,ne_eq] at ne
-  apply rK G ne
-  calc
-    (Fintype.card V) ≤ G.degree u +G.degree v :=by
-      have:=hG u
-      have:=hG v
-      omega
-    _ ≤ G.qE.degree u +G.qE.degree v :=
-      add_le_add (G.degree_le_of_le (v:=u) (rs G))
-        (G.degree_le_of_le (v:=v) (rs G))
 end SimpleGraph
 end d0
 section cB
 namespace Erdos556
 open SimpleGraph
-def ed {k n :ℕ} (h:k ≤ n) :
-    (pathGraph k).Copy (pathGraph n) where
-  toHom:=
-    { toFun:=Fin.castLE h
-      map_rel':=by
-        intro a b hab
-        simpa only [pathGraph_adj,Fin.val_castLE] using hab}
-  injective':=fun _ _ he=> Fin.ext (congrArg (Fin.val (n:=n)) he)
 theorem wH {V:Type*} [Fintype V] [DecidableEq V]
     (G:SimpleGraph V) [DecidableRel G.Adj] {u v :V} (p:G.Walk u v) (hp:p.IsHamiltonian)
     (hcard:3 ≤ Fintype.card V) (hdeg:Fintype.card V ≤ G.degree u +G.degree v) :
@@ -3986,15 +3712,6 @@ theorem ty {V:Type*} [Fintype V]
     (hmax: ∀ {a b :V} (p:G.Walk a b),p.IsPath → p.length ≤ k) :
     2*G.edgeFinset.card ≤ k*Fintype.card V :=
   a3 (Fintype.card V) V G rfl k hmax
-theorem z6 {V:Type*} [Fintype V]
-    (G:SimpleGraph V) [DecidableRel G.Adj] (k:ℕ)
-    (he:k*Fintype.card V < 2 *G.edgeFinset.card) :
-    ∃ (a b :V) (p:G.Walk a b),p.IsPath ∧ k < p.length:=by
-  classical
-  by_contra h
-  push Not at h
-  have hb:=ty G k (fun p hp=> h _ _ p hp)
-  omega
 end Erdos556
 end dh
 
@@ -4009,12 +3726,6 @@ theorem edge_bound_of_path_length_le {V : Type*} [Fintype V]
     2 * G.edgeFinset.card ≤ k * Fintype.card V :=
   Erdos556.ty G k hmax
 
-/-- More than `k * |V| / 2` edges force a path with more than `k` edges. -/
-theorem exists_long_path_of_edges {V : Type*} [Fintype V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (k : ℕ)
-    (he : k * Fintype.card V < 2 * G.edgeFinset.card) :
-    ∃ (a b : V) (p : G.Walk a b), p.IsPath ∧ k < p.length :=
-  Erdos556.z6 G k he
 
 end ErdosGallaiPath
 
@@ -5080,35 +4791,6 @@ theorem cycle_of_green_parts_with_path {V : Type*} [DecidableEq V]
     dsimp [k,l,b] at *
     omega
 
-/-- A clique core provides the prescribed internal three-vertex path. -/
-theorem cycle_of_green_parts_of_clique {V : Type*} [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (X Y A B S : Finset V) {m e : ℕ}
-    (hm : 100*e+1000 ≤ m)
-    (hAX : A ⊆ X) (hBY : B ⊆ Y) (hXY : Disjoint X Y)
-    (hS : Disjoint S (X∪Y))
-    (hE : (X\A).card ≤ e) (hF : (Y\B).card ≤ e) (hScard : S.card ≤ 3)
-    (hXsize : m+1 ≤ X.card+S.card) (hYsize : m-1 ≤ Y.card)
-    (hcross : ∀a ∈ A,∀z ∈ B,G.Adj a z)
-    (hEholes : ∀x ∈ X\A,(B.filter (fun z=>¬G.Adj x z)).card ≤ 12)
-    (hFholes : ∀y ∈ Y\B,(A.filter (fun a=>¬G.Adj y a)).card ≤ 12)
-    (hSholes : ∀x ∈ S,(B.filter (fun z=>¬G.Adj x z)).card ≤ 6)
-    (hclique : ∀a ∈ A,∀z ∈ A,a≠ z → G.Adj a z) :
-    cycleGraph (2*m) ⊑ G := by
-  classical
-  have hEX := card_sdiff_add_card_eq_card hAX
-  have hA3 : 3 ≤ A.card := by omega
-  obtain ⟨p⟩ : Nonempty (Fin 3 ↪ A) :=
-    Function.Embedding.nonempty_of_card_le (by simpa using hA3)
-  let P : Fin 3 ↪ V := ⟨fun i=>(p i).val,Subtype.val_injective.comp p.injective⟩
-  apply cycle_of_green_parts_with_path G X Y A B S hm hAX hBY hXY hS hE hF
-    hScard hXsize hYsize hcross hEholes hFholes hSholes P (fun i=>(p i).property)
-  intro i
-  apply hclique _ (p i.castSucc).property _ (p i.succ).property
-  intro he
-  have hv := congrArg Fin.val (P.injective he)
-  simp only [Fin.val_castSucc,Fin.val_succ] at hv
-  omega
 
 end EC1GraphPacking
 
@@ -5780,34 +5462,6 @@ theorem exists_special_relabel
     · simpa only [π.apply_symm_apply] using ha
     · simpa only [π.apply_symm_apply] using hb
 
-/-- The complete exceptional set is invariant under pattern-preserving
-colour and block relabeling. -/
-theorem special_set_relabel
-    {V : Type*} [Fintype V] [DecidableEq V]
-    (c : Fin 3 → SimpleGraph V) [∀ i, DecidableRel (c i).Adj]
-    (W : Fin 4 → Finset V)
-    (σ : Equiv.Perm (Fin 3)) (π : Equiv.Perm (Fin 4))
-    (hp : ∀ a b : Fin 4, a ≠ b →
-      EC1Pattern.pairColour (π a) (π b)=σ (EC1Pattern.pairColour a b)) :
-    univ.filter (fun v => (∀ i, v ∉ W (π i)) ∧
-      ∃ k, Special (fun i => c (σ i)) (fun b => W (π b)) k v) =
-    univ.filter (fun v => (∀ i, v ∉ W i) ∧ ∃ k, Special c W k v) := by
-  classical
-  ext v
-  simp only [mem_filter, mem_univ, true_and]
-  constructor
-  · rintro ⟨hout,⟨i,t⟩,ht⟩
-    refine ⟨?_,?_⟩
-    · intro j
-      simpa only [π.apply_symm_apply] using hout (π.symm j)
-    · obtain ⟨u,hu⟩ := (exists_special_relabel c W σ π hp i v).mp ⟨t,ht⟩
-      exact ⟨(σ i,u),hu⟩
-  · rintro ⟨hout,⟨i,t⟩,ht⟩
-    refine ⟨fun j => hout (π j),?_⟩
-    have h : ∃ u : Fin 2, Special c W (σ (σ.symm i),u) v := by
-      simpa only [σ.apply_symm_apply] using (show ∃ u : Fin 2, Special c W (i,u) v from ⟨t,ht⟩)
-    obtain ⟨u,hu⟩ := (exists_special_relabel c W σ π hp (σ.symm i) v).mpr h
-    exact ⟨(σ.symm i,u),hu⟩
 
 end EC1HubTypes
 

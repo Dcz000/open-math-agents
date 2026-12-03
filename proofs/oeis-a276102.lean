@@ -437,196 +437,28 @@ lemma core3 (t v : ℕ) (hv : v < 30) :
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core4 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 3) / 5 - (5 * t + v / 6 + 5 - 3) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 3) / 5 - (w / 6 + 5 - 3) / 5)) ≤ w ∧ (w / 6 + 5 - 3) / 5 ≤ (w + 5 - 3) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 3) / 5 = 1 * t + (v / 6 + 5 - 3) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 3) / 5 = 6 * t + (v + 5 - 3) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 3) / 5 = y0 at k ⊢
-  generalize (v + 5 - 3) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core5 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 1) / 5 - (5 * t + v / 6 + 5 - 1) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 1) / 5 - (w / 6 + 5 - 1) / 5)) ≤ w ∧ (w / 6 + 5 - 1) / 5 ≤ (w + 5 - 1) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 1) / 5 = 1 * t + (v / 6 + 5 - 1) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 1) / 5 = 6 * t + (v + 5 - 1) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 1) / 5 = y0 at k ⊢
-  generalize (v + 5 - 1) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core6 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 4) / 5 - (5 * t + v / 6 + 5 - 4) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 4) / 5 - (w / 6 + 5 - 4) / 5)) ≤ w ∧ (w / 6 + 5 - 4) / 5 ≤ (w + 5 - 4) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 4) / 5 = 1 * t + (v / 6 + 5 - 4) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 4) / 5 = 6 * t + (v + 5 - 4) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 4) / 5 = y0 at k ⊢
-  generalize (v + 5 - 4) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core7 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 2) / 5 - (5 * t + v / 6 + 5 - 2) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 2) / 5 - (w / 6 + 5 - 2) / 5)) ≤ w ∧ (w / 6 + 5 - 2) / 5 ≤ (w + 5 - 2) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 2) / 5 = 1 * t + (v / 6 + 5 - 2) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 2) / 5 = 6 * t + (v + 5 - 2) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 2) / 5 = y0 at k ⊢
-  generalize (v + 5 - 2) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core8 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 2) / 5 - (5 * t + v / 6 + 5 - 2) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 2) / 5 - (w / 6 + 5 - 2) / 5)) ≤ w ∧ (w / 6 + 5 - 2) / 5 ≤ (w + 5 - 2) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 2) / 5 = 1 * t + (v / 6 + 5 - 2) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 2) / 5 = 6 * t + (v + 5 - 2) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 2) / 5 = y0 at k ⊢
-  generalize (v + 5 - 2) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core9 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 4) / 5 - (5 * t + v / 6 + 5 - 4) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 4) / 5 - (w / 6 + 5 - 4) / 5)) ≤ w ∧ (w / 6 + 5 - 4) / 5 ≤ (w + 5 - 4) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 4) / 5 = 1 * t + (v / 6 + 5 - 4) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 4) / 5 = 6 * t + (v + 5 - 4) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 4) / 5 = y0 at k ⊢
-  generalize (v + 5 - 4) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core10 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 1) / 5 - (5 * t + v / 6 + 5 - 1) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 1) / 5 - (w / 6 + 5 - 1) / 5)) ≤ w ∧ (w / 6 + 5 - 1) / 5 ≤ (w + 5 - 1) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 1) / 5 = 1 * t + (v / 6 + 5 - 1) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 1) / 5 = 6 * t + (v + 5 - 1) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 1) / 5 = y0 at k ⊢
-  generalize (v + 5 - 1) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core11 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 3) / 5 - (5 * t + v / 6 + 5 - 3) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 3) / 5 - (w / 6 + 5 - 3) / 5)) ≤ w ∧ (w / 6 + 5 - 3) / 5 ≤ (w + 5 - 3) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 3) / 5 = 1 * t + (v / 6 + 5 - 3) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 3) / 5 = 6 * t + (v + 5 - 3) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 3) / 5 = y0 at k ⊢
-  generalize (v + 5 - 3) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core12 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 4) / 5 - (5 * t + v / 6 + 5 - 4) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 4) / 5 - (w / 6 + 5 - 4) / 5)) ≤ w ∧ (w / 6 + 5 - 4) / 5 ≤ (w + 5 - 4) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 4) / 5 = 1 * t + (v / 6 + 5 - 4) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 4) / 5 = 6 * t + (v + 5 - 4) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 4) / 5 = y0 at k ⊢
-  generalize (v + 5 - 4) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core13 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 3) / 5 - (5 * t + v / 6 + 5 - 3) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 3) / 5 - (w / 6 + 5 - 3) / 5)) ≤ w ∧ (w / 6 + 5 - 3) / 5 ≤ (w + 5 - 3) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 3) / 5 = 1 * t + (v / 6 + 5 - 3) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 3) / 5 = 6 * t + (v + 5 - 3) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 3) / 5 = y0 at k ⊢
-  generalize (v + 5 - 3) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core14 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 2) / 5 - (5 * t + v / 6 + 5 - 2) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 2) / 5 - (w / 6 + 5 - 2) / 5)) ≤ w ∧ (w / 6 + 5 - 2) / 5 ≤ (w + 5 - 2) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 2) / 5 = 1 * t + (v / 6 + 5 - 2) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 2) / 5 = 6 * t + (v + 5 - 2) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 2) / 5 = y0 at k ⊢
-  generalize (v + 5 - 2) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 1000000 in
-lemma core15 (t v : ℕ) (hv : v < 30) :
-    ((15 * t + v / 2) + (10 * t + v / 3)) + (((30 * t + v + 5 - 1) / 5 - (5 * t + v / 6 + 5 - 1) / 5)) ≤ (30 * t + v) := by
-  have key : ∀ w < 30, (w / 2 + w / 3) + (((w + 5 - 1) / 5 - (w / 6 + 5 - 1) / 5)) ≤ w ∧ (w / 6 + 5 - 1) / 5 ≤ (w + 5 - 1) / 5 := by decide +kernel
-  have k := key v hv
-  have s0_1 : (5 * t + v / 6 + 5 - 1) / 5 = 1 * t + (v / 6 + 5 - 1) / 5 := by omega
-  have s0_6 : (30 * t + v + 5 - 1) / 5 = 6 * t + (v + 5 - 1) / 5 := by omega
-  rw [s0_1, s0_6]
-  generalize (v / 6 + 5 - 1) / 5 = y0 at k ⊢
-  generalize (v + 5 - 1) / 5 = y1 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 3 = x3 at k ⊢
-  generalize v / 6 = x6 at k ⊢
-  omega
-
 lemma local_aux (n q r : ℕ) (hq : 0 < q) (hr : 1 * n % 5 * inv5 q % 5 = r)
     (hcore : ∀ t v : ℕ, v < 30 → ((15 * t + v / 2) + (10 * t + v / 3)) +
       (((30 * t + v + 5 - r) / 5 - (5 * t + v / 6 + 5 - r) / 5)) ≤ (30 * t + v)) :
@@ -673,40 +505,40 @@ lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 5 = 1 ∨ q % 5 = 2 ∨ q %
     exact local_aux n q _ hq hr1 core3
   · -- q % 5 = 2, n % 5 = 1
     have hr1 : 1 * n % 5 * inv5 q % 5 = 3 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core4
+    exact local_aux n q _ hq hr1 core2
   · -- q % 5 = 2, n % 5 = 2
     have hr1 : 1 * n % 5 * inv5 q % 5 = 1 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core5
+    exact local_aux n q _ hq hr1 core0
   · -- q % 5 = 2, n % 5 = 3
     have hr1 : 1 * n % 5 * inv5 q % 5 = 4 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core6
+    exact local_aux n q _ hq hr1 core3
   · -- q % 5 = 2, n % 5 = 4
     have hr1 : 1 * n % 5 * inv5 q % 5 = 2 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core7
+    exact local_aux n q _ hq hr1 core1
   · -- q % 5 = 3, n % 5 = 1
     have hr1 : 1 * n % 5 * inv5 q % 5 = 2 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core8
+    exact local_aux n q _ hq hr1 core1
   · -- q % 5 = 3, n % 5 = 2
     have hr1 : 1 * n % 5 * inv5 q % 5 = 4 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core9
+    exact local_aux n q _ hq hr1 core3
   · -- q % 5 = 3, n % 5 = 3
     have hr1 : 1 * n % 5 * inv5 q % 5 = 1 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core10
+    exact local_aux n q _ hq hr1 core0
   · -- q % 5 = 3, n % 5 = 4
     have hr1 : 1 * n % 5 * inv5 q % 5 = 3 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core11
+    exact local_aux n q _ hq hr1 core2
   · -- q % 5 = 4, n % 5 = 1
     have hr1 : 1 * n % 5 * inv5 q % 5 = 4 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core12
+    exact local_aux n q _ hq hr1 core3
   · -- q % 5 = 4, n % 5 = 2
     have hr1 : 1 * n % 5 * inv5 q % 5 = 3 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core13
+    exact local_aux n q _ hq hr1 core2
   · -- q % 5 = 4, n % 5 = 3
     have hr1 : 1 * n % 5 * inv5 q % 5 = 2 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core14
+    exact local_aux n q _ hq hr1 core1
   · -- q % 5 = 4, n % 5 = 4
     have hr1 : 1 * n % 5 * inv5 q % 5 = 1 := by rw [Nat.mul_mod 1 n, hn]; simp only [inv5, hq', Nat.reducePow, Nat.reduceMod, Nat.reduceMul]
-    exact local_aux n q _ hq hr1 core15
+    exact local_aux n q _ hq hr1 core0
 
 lemma frac_case : ∀ n : ℕ, ∃ z : ℤ, ffact (6 * (n : ℝ)) * ffact ((n : ℝ) / 5) / (ffact (3 * (n : ℝ)) * ffact (2 * (n : ℝ)) * ffact (6 * (n : ℝ) / 5)) = z := by
   intro n

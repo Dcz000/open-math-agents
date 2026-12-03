@@ -472,104 +472,59 @@ lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 3 * (1 + X) * 
     simp only [if_pos (show 6 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega), if_pos (show 2 ≤ n by omega), if_pos (show 1 ≤ n by omega), if_pos (show 0 ≤ n by omega), if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega), Nat.sub_zero]
     linarith
 
-lemma bracketLower : ∀ n : ℕ, 8 * (a n : ℚ) < 3 * ((n : ℚ) + 2) ^ 2 := by
+set_option maxHeartbeats 400000 in
+lemma bracketQ : ∀ n : ℕ, 8 * (a n : ℚ) < 3 * ((n : ℚ) + 2) ^ 2 ∧ 3 * ((n : ℚ) + 2) ^ 2 ≤ 8 * ((a n : ℚ) + 1) := by
   intro n
-  by_cases small : n < 4
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
-    exact ⟨(n - 4) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = 13 + 18 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 4 by omega]
-      exact value0 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 18 + 21 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 5 by omega]
-      exact value1 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 23 + 24 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 6 by omega]
-      exact value2 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 30 + 27 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 7 by omega]
-      exact value3 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-
-lemma bracketUpper : ∀ n : ℕ, 3 * ((n : ℚ) + 2) ^ 2 ≤ 8 * ((a n : ℚ) + 1) := by
-  intro n
-  by_cases small : n < 4
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
-    exact ⟨(n - 4) / 4, by omega⟩
-  rcases hk with hk | hk | hk | hk
-  · have v0 : (a n : ℚ) = 13 + 18 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 4 by omega]
-      exact value0 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 18 + 21 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 5 by omega]
-      exact value1 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 23 + 24 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 6 by omega]
-      exact value2 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
-  · have v0 : (a n : ℚ) = 30 + 27 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
-      rw [show n = 4 * k + 7 by omega]
-      exact value3 k
-    simp only [v0]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [one_pow]
-      all_goals ring_nf <;> norm_num <;> linarith only []
+  refine ⟨?_, ?_⟩
+  all_goals
+    by_cases small : n < 4
+    · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3] at *
+    obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 4 * k + 4 ∨ n = 4 * k + 5 ∨ n = 4 * k + 6 ∨ n = 4 * k + 7 := by
+      exact ⟨(n - 4) / 4, by omega⟩
+    rcases hk with hk | hk | hk | hk
+    · have v0 : (a n : ℚ) = 13 + 18 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
+        rw [show n = 4 * k + 4 by omega]
+        exact value0 k
+      simp only [v0]
+      try rw [hk]
+      all_goals
+        push_cast
+        norm_num [pow_succ, pow_add, pow_mul]
+        all_goals try simp only [one_pow]
+        all_goals ring_nf <;> norm_num <;> linarith only []
+    · have v0 : (a n : ℚ) = 18 + 21 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
+        rw [show n = 4 * k + 5 by omega]
+        exact value1 k
+      simp only [v0]
+      try rw [hk]
+      all_goals
+        push_cast
+        norm_num [pow_succ, pow_add, pow_mul]
+        all_goals try simp only [one_pow]
+        all_goals ring_nf <;> norm_num <;> linarith only []
+    · have v0 : (a n : ℚ) = 23 + 24 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
+        rw [show n = 4 * k + 6 by omega]
+        exact value2 k
+      simp only [v0]
+      try rw [hk]
+      all_goals
+        push_cast
+        norm_num [pow_succ, pow_add, pow_mul]
+        all_goals try simp only [one_pow]
+        all_goals ring_nf <;> norm_num <;> linarith only []
+    · have v0 : (a n : ℚ) = 30 + 27 * ((k : ℕ) : ℚ) + 6 * ((k : ℕ) : ℚ) ^ 2 := by
+        rw [show n = 4 * k + 7 by omega]
+        exact value3 k
+      simp only [v0]
+      try rw [hk]
+      all_goals
+        push_cast
+        norm_num [pow_succ, pow_add, pow_mul]
+        all_goals try simp only [one_pow]
+        all_goals ring_nf <;> norm_num <;> linarith only []
 
 lemma bracket (n : ℕ) : 8 * a n < 3 * (n+2)^2 ∧ 3*(n+2)^2 ≤ 8*(a n+1) := by
-  exact ⟨by exact_mod_cast bracketLower n, by exact_mod_cast bracketUpper n⟩
+  exact ⟨by exact_mod_cast (bracketQ n).1, by exact_mod_cast (bracketQ n).2⟩
 
 lemma floorJump (k : ℕ) :
     ⌊Real.sqrt (8 * ((k : ℝ)+1) / 3)⌋ ≠ ⌊Real.sqrt (8 * (k : ℝ) / 3)⌋ ↔

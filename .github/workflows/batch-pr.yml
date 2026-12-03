@@ -58,6 +58,7 @@ jobs:
             .github
       - name: Sandbox (bubblewrap) and work directory
         run: |
+          date +%s > "$RUNNER_TEMP/job-start"   # for the restart's time budget (Start the next loop)
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
           # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor; bubblewrap needs them
@@ -120,7 +121,10 @@ jobs:
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
-        # running (a new dispatch would replace a queued one, e.g. a maintainer's).
+        # running (a new dispatch would replace a queued one, e.g. a maintainer's). GitHub refuses dispatches for long
+        # stretches (3 Dec: HTTP 500/502 from 03:01 to 04:19 UTC, the loop stopped for 45 minutes), and the schedule
+        # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
+        # failure to list the runs is retried, not taken for "another run is going".
         if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,11 +134,19 @@ jobs:
           if [[ -z $PR ]] && (( $(date +%s) - start < 1800 )); then
             echo "the loop ended within 30 minutes: not restarted (the schedule starts the next)"; exit 0
           fi
-          for t in 1 2 3 4 5; do
-            others=$(gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 20 --json databaseId,status --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length') || others=1
-            if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
-            gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main && exit 0
-            sleep $(( 20 * t ))
+          # until 293 minutes after the job started (its limit is 300); each call is cut off after 60 seconds
+          js=$(cat "$RUNNER_TEMP/job-start" 2>/dev/null) && [[ $js =~ ^[0-9]+$ ]] || js=$(( start - 600 ))
+          deadline=$(( js + 293 * 60 )); t=0
+          while :; do
+            t=$(( t + 1 ))
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 20 --json databaseId,status --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed")] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            (( $(date +%s) + 240 < deadline )) || break   # the next try: up to 120 s of sleep and 2 x 60 s of calls
+            sleep $(( t < 6 ? 20 * t : 120 ))
           done
-          echo "could not start the next loop; the schedule starts it" >&2
+          echo "could not start the next loop in $t tries; the schedule starts it" >&2

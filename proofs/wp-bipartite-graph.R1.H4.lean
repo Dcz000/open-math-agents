@@ -1850,290 +1850,79 @@ instance (w : List (Fin 4)) : Decidable (Obstructed w) := by
   unfold Obstructed
   infer_instance
 
-theorem check_012 : ∀ d e f g h : Fin 4, Obstructed [0,1,2,d,e,f,g,h] := by
-  decide +kernel
-
 end Crown.CrownFourFinite
 
 /- Source module Crown.CrownFourFiniteData -/
 namespace Crown.CrownFourFinite
 
-theorem check_000 : ∀ d e f g h : Fin 4, Obstructed [0,0,0,d,e,f,g,h] := by
+theorem check_00 : ∀ c d e f g h : Fin 4, Obstructed [0,0,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_001 : ∀ d e f g h : Fin 4, Obstructed [0,0,1,d,e,f,g,h] := by
+theorem check_01 : ∀ c d e f g h : Fin 4, Obstructed [0,1,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_002 : ∀ d e f g h : Fin 4, Obstructed [0,0,2,d,e,f,g,h] := by
+theorem check_02 : ∀ c d e f g h : Fin 4, Obstructed [0,2,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_003 : ∀ d e f g h : Fin 4, Obstructed [0,0,3,d,e,f,g,h] := by
+theorem check_03 : ∀ c d e f g h : Fin 4, Obstructed [0,3,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_010 : ∀ d e f g h : Fin 4, Obstructed [0,1,0,d,e,f,g,h] := by
+theorem check_10 : ∀ c d e f g h : Fin 4, Obstructed [1,0,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_011 : ∀ d e f g h : Fin 4, Obstructed [0,1,1,d,e,f,g,h] := by
+theorem check_11 : ∀ c d e f g h : Fin 4, Obstructed [1,1,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_013 : ∀ d e f g h : Fin 4, Obstructed [0,1,3,d,e,f,g,h] := by
+theorem check_12 : ∀ c d e f g h : Fin 4, Obstructed [1,2,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_020 : ∀ d e f g h : Fin 4, Obstructed [0,2,0,d,e,f,g,h] := by
+theorem check_13 : ∀ c d e f g h : Fin 4, Obstructed [1,3,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_021 : ∀ d e f g h : Fin 4, Obstructed [0,2,1,d,e,f,g,h] := by
+theorem check_20 : ∀ c d e f g h : Fin 4, Obstructed [2,0,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_022 : ∀ d e f g h : Fin 4, Obstructed [0,2,2,d,e,f,g,h] := by
+theorem check_21 : ∀ c d e f g h : Fin 4, Obstructed [2,1,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_023 : ∀ d e f g h : Fin 4, Obstructed [0,2,3,d,e,f,g,h] := by
+theorem check_22 : ∀ c d e f g h : Fin 4, Obstructed [2,2,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_030 : ∀ d e f g h : Fin 4, Obstructed [0,3,0,d,e,f,g,h] := by
+theorem check_23 : ∀ c d e f g h : Fin 4, Obstructed [2,3,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_031 : ∀ d e f g h : Fin 4, Obstructed [0,3,1,d,e,f,g,h] := by
+theorem check_30 : ∀ c d e f g h : Fin 4, Obstructed [3,0,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_032 : ∀ d e f g h : Fin 4, Obstructed [0,3,2,d,e,f,g,h] := by
+theorem check_31 : ∀ c d e f g h : Fin 4, Obstructed [3,1,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_033 : ∀ d e f g h : Fin 4, Obstructed [0,3,3,d,e,f,g,h] := by
+theorem check_32 : ∀ c d e f g h : Fin 4, Obstructed [3,2,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_100 : ∀ d e f g h : Fin 4, Obstructed [1,0,0,d,e,f,g,h] := by
+theorem check_33 : ∀ c d e f g h : Fin 4, Obstructed [3,3,c,d,e,f,g,h] := by
   decide +kernel
 
-theorem check_101 : ∀ d e f g h : Fin 4, Obstructed [1,0,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_102 : ∀ d e f g h : Fin 4, Obstructed [1,0,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_103 : ∀ d e f g h : Fin 4, Obstructed [1,0,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_110 : ∀ d e f g h : Fin 4, Obstructed [1,1,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_111 : ∀ d e f g h : Fin 4, Obstructed [1,1,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_112 : ∀ d e f g h : Fin 4, Obstructed [1,1,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_113 : ∀ d e f g h : Fin 4, Obstructed [1,1,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_120 : ∀ d e f g h : Fin 4, Obstructed [1,2,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_121 : ∀ d e f g h : Fin 4, Obstructed [1,2,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_122 : ∀ d e f g h : Fin 4, Obstructed [1,2,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_123 : ∀ d e f g h : Fin 4, Obstructed [1,2,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_130 : ∀ d e f g h : Fin 4, Obstructed [1,3,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_131 : ∀ d e f g h : Fin 4, Obstructed [1,3,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_132 : ∀ d e f g h : Fin 4, Obstructed [1,3,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_133 : ∀ d e f g h : Fin 4, Obstructed [1,3,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_200 : ∀ d e f g h : Fin 4, Obstructed [2,0,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_201 : ∀ d e f g h : Fin 4, Obstructed [2,0,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_202 : ∀ d e f g h : Fin 4, Obstructed [2,0,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_203 : ∀ d e f g h : Fin 4, Obstructed [2,0,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_210 : ∀ d e f g h : Fin 4, Obstructed [2,1,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_211 : ∀ d e f g h : Fin 4, Obstructed [2,1,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_212 : ∀ d e f g h : Fin 4, Obstructed [2,1,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_213 : ∀ d e f g h : Fin 4, Obstructed [2,1,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_220 : ∀ d e f g h : Fin 4, Obstructed [2,2,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_221 : ∀ d e f g h : Fin 4, Obstructed [2,2,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_222 : ∀ d e f g h : Fin 4, Obstructed [2,2,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_223 : ∀ d e f g h : Fin 4, Obstructed [2,2,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_230 : ∀ d e f g h : Fin 4, Obstructed [2,3,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_231 : ∀ d e f g h : Fin 4, Obstructed [2,3,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_232 : ∀ d e f g h : Fin 4, Obstructed [2,3,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_233 : ∀ d e f g h : Fin 4, Obstructed [2,3,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_300 : ∀ d e f g h : Fin 4, Obstructed [3,0,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_301 : ∀ d e f g h : Fin 4, Obstructed [3,0,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_302 : ∀ d e f g h : Fin 4, Obstructed [3,0,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_303 : ∀ d e f g h : Fin 4, Obstructed [3,0,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_310 : ∀ d e f g h : Fin 4, Obstructed [3,1,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_311 : ∀ d e f g h : Fin 4, Obstructed [3,1,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_312 : ∀ d e f g h : Fin 4, Obstructed [3,1,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_313 : ∀ d e f g h : Fin 4, Obstructed [3,1,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_320 : ∀ d e f g h : Fin 4, Obstructed [3,2,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_321 : ∀ d e f g h : Fin 4, Obstructed [3,2,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_322 : ∀ d e f g h : Fin 4, Obstructed [3,2,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_323 : ∀ d e f g h : Fin 4, Obstructed [3,2,3,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_330 : ∀ d e f g h : Fin 4, Obstructed [3,3,0,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_331 : ∀ d e f g h : Fin 4, Obstructed [3,3,1,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_332 : ∀ d e f g h : Fin 4, Obstructed [3,3,2,d,e,f,g,h] := by
-  decide +kernel
-
-theorem check_333 : ∀ d e f g h : Fin 4, Obstructed [3,3,3,d,e,f,g,h] := by
-  decide +kernel
 
 theorem all_words : ∀ a b c d e f g h : Fin 4, Obstructed [a,b,c,d,e,f,g,h] := by
-  intro a b c
-  fin_cases a
-  · fin_cases b
-    · fin_cases c
-      · exact check_000
-      · exact check_001
-      · exact check_002
-      · exact check_003
-    · fin_cases c
-      · exact check_010
-      · exact check_011
-      · exact check_012
-      · exact check_013
-    · fin_cases c
-      · exact check_020
-      · exact check_021
-      · exact check_022
-      · exact check_023
-    · fin_cases c
-      · exact check_030
-      · exact check_031
-      · exact check_032
-      · exact check_033
-  · fin_cases b
-    · fin_cases c
-      · exact check_100
-      · exact check_101
-      · exact check_102
-      · exact check_103
-    · fin_cases c
-      · exact check_110
-      · exact check_111
-      · exact check_112
-      · exact check_113
-    · fin_cases c
-      · exact check_120
-      · exact check_121
-      · exact check_122
-      · exact check_123
-    · fin_cases c
-      · exact check_130
-      · exact check_131
-      · exact check_132
-      · exact check_133
-  · fin_cases b
-    · fin_cases c
-      · exact check_200
-      · exact check_201
-      · exact check_202
-      · exact check_203
-    · fin_cases c
-      · exact check_210
-      · exact check_211
-      · exact check_212
-      · exact check_213
-    · fin_cases c
-      · exact check_220
-      · exact check_221
-      · exact check_222
-      · exact check_223
-    · fin_cases c
-      · exact check_230
-      · exact check_231
-      · exact check_232
-      · exact check_233
-  · fin_cases b
-    · fin_cases c
-      · exact check_300
-      · exact check_301
-      · exact check_302
-      · exact check_303
-    · fin_cases c
-      · exact check_310
-      · exact check_311
-      · exact check_312
-      · exact check_313
-    · fin_cases c
-      · exact check_320
-      · exact check_321
-      · exact check_322
-      · exact check_323
-    · fin_cases c
-      · exact check_330
-      · exact check_331
-      · exact check_332
-      · exact check_333
+  intro a b
+  fin_cases a <;> fin_cases b
+  · exact check_00
+  · exact check_01
+  · exact check_02
+  · exact check_03
+  · exact check_10
+  · exact check_11
+  · exact check_12
+  · exact check_13
+  · exact check_20
+  · exact check_21
+  · exact check_22
+  · exact check_23
+  · exact check_30
+  · exact check_31
+  · exact check_32
+  · exact check_33
 
 end Crown.CrownFourFinite
 

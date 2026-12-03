@@ -18,13 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a363957.main := by
         have : c = 1 := by omega
         simp [this] at hcz
         omega
-      have hz' : z ≤ c^z := by
-        have H : ∀ k : ℕ, k+1 ≤ c^k := by
-          intro k
-          induction k with
-          | zero => simp
-          | succ k ih => rw [pow_succ]; nlinarith
-        exact le_trans (by omega : z ≤ z+1) (H z)
+      have hz' : z ≤ c^z := (Nat.lt_pow_self h2).le
       exact ⟨hn, ⟨a,by omega,b,by omega,⟨ha,hb⟩,hab⟩, c,by omega,z,by omega,⟨hc,hz⟩,hcz⟩
   refine ⟨spec, ?_⟩
   intro N

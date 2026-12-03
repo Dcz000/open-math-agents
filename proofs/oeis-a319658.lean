@@ -151,26 +151,20 @@ theorem vals : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 1 ∧ a 4 = 2 ∧ a 5 = 1 ∧ a 6 =
 theorem gf : mk (fun m => (a (m + 1) : ℤ)) * (1 - X) =
     1 + (2 * X + X ^ 3 + X ^ 5 + X ^ 7 + X ^ 13) * (1 - X) := by
   obtain ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14⟩ := vals
-  set F : PowerSeries ℤ := mk (fun m => (a (m + 1) : ℤ)) with hF
-  have product : F * (1 - X) = F + (-1 : ℤ) • (F * X ^ 1) := by
-    simp only [zsmul_eq_mul]; push_cast; ring
-  have rhs : (1 + (2 * X + X ^ 3 + X ^ 5 + X ^ 7 + X ^ 13) * (1 - X) : PowerSeries ℤ) =
-      (1 : ℤ) • X ^ 0 + (2 : ℤ) • (X : PowerSeries ℤ) ^ 1 + (-2 : ℤ) • X ^ 2 + (1 : ℤ) • X ^ 3 +
-        (-1 : ℤ) • X ^ 4 + (1 : ℤ) • X ^ 5 + (-1 : ℤ) • X ^ 6 + (1 : ℤ) • X ^ 7 +
-        (-1 : ℤ) • X ^ 8 + (1 : ℤ) • X ^ 13 + (-1 : ℤ) • X ^ 14 := by
-    simp only [zsmul_eq_mul]; push_cast; ring
-  rw [product, rhs]
-  ext n
-  simp only [map_add, map_zsmul, coeff_mul_X_pow', hF, coeff_mk, coeff_X_pow, smul_eq_mul]
-  by_cases h : 14 < n
-  · have h1 := a_big (n + 1) (by omega)
-    have h2 := a_big (n - 1 + 1) (by omega)
-    simp only [show 1 ≤ n by omega, show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,
-      show n ≠ 3 by omega, show n ≠ 4 by omega, show n ≠ 5 by omega, show n ≠ 6 by omega,
-      show n ≠ 7 by omega, show n ≠ 8 by omega, show n ≠ 13 by omega, show n ≠ 14 by omega,
-      if_true, if_false, h1, h2]
-    norm_num
-  · have h15 := a_big 15 le_rfl
-    interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, h15]
+  have hseries : mk (fun m => (a (m + 1) : ℤ)) =
+      mk 1 + (2 : ℤ) • X + X ^ 3 + X ^ 5 + X ^ 7 + X ^ 13 := by
+    ext n
+    simp only [map_add, map_zsmul, smul_eq_mul, coeff_mk, coeff_X, coeff_X_pow, Pi.one_apply]
+    by_cases h : 14 ≤ n
+    · simp [a_big (n + 1) (by omega),
+        show n ≠ 1 by omega, show n ≠ 3 by omega, show n ≠ 5 by omega,
+        show n ≠ 7 by omega, show n ≠ 13 by omega]
+    · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8,
+        v9, v10, v11, v12, v13, v14]
+  rw [hseries]
+  simp only [zsmul_eq_mul, Int.cast_ofNat]
+  rw [show (mk 1 : PowerSeries ℤ) + 2 * X + X ^ 3 + X ^ 5 + X ^ 7 + X ^ 13 =
+      mk 1 + (2 * X + X ^ 3 + X ^ 5 + X ^ 7 + X ^ 13) by ring,
+    add_mul, mk_one_mul_one_sub_eq_one]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a319658.main := ⟨gf, a_big⟩

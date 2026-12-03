@@ -363,27 +363,6 @@ theorem sol_b (n : ℕ) (hn : 1 ≤ n) :
     push_cast
     ring
 
-/-- Controls: the entry's first listed terms a(1) = 4, a(2) = 2, a(3) = 2, a(4) = 5, and
-c(1) = 3, for every pair with the defining property. -/
-theorem controls :
-    (s 3 : ℤ) - (s 2 : ℤ) = 4 ∧ (s 6 : ℤ) - (s 5 : ℤ) = 2 ∧ (s 9 : ℤ) - (s 8 : ℤ) = 2 ∧
-      (s 12 : ℤ) - (s 11 : ℤ) = 5 ∧ c 1 = 3 := by
-  have a1 : (s 3 : ℤ) - (s 2 : ℤ) = (fixA 0 : ℤ) := sol_a h 1 (by omega)
-  have a2 : (s 6 : ℤ) - (s 5 : ℤ) = (fixA 1 : ℤ) := sol_a h 2 (by omega)
-  have a3 : (s 9 : ℤ) - (s 8 : ℤ) = (fixA 2 : ℤ) := sol_a h 3 (by omega)
-  have a4 : (s 12 : ℤ) - (s 11 : ℤ) = (fixA 3 : ℤ) := sol_a h 4 (by omega)
-  have f0 : fixA 0 = 4 := by decide
-  have f1 : fixA 1 = 2 := by decide
-  have f2 : fixA 2 = 2 := by decide
-  have f3 : fixA 3 = 5 := by decide
-  have c1 := cz_one h
-  rw [cz_pos c (show 1 ≤ 1 by omega)] at c1
-  rw [f0] at a1
-  rw [f1] at a2
-  rw [f2] at a3
-  rw [f3] at a4
-  exact ⟨by exact_mod_cast a1, by exact_mod_cast a2, by exact_mod_cast a3, by exact_mod_cast a4, c1⟩
-
 end
 
 end A023634P

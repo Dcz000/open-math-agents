@@ -10,27 +10,25 @@ import Mathlib
 -- D = {(1,2),(2,1),(2,2)}. A, B, C all meet row 0, and D meets A and C in row 1 and B in
 -- row 2, so four different colours would be needed, but only three are available.
 
-namespace MO335895
 
-def cl : Fin 3 × Fin 3 → Fin 4 := fun x =>
+noncomputable def cl : Fin 3 × Fin 3 → Fin 4 := fun x =>
   (![![2, 0, 1], ![0, 2, 3], ![1, 3, 3]] : Fin 3 → Fin 3 → Fin 4) x.1 x.2
 
 theorem key : ∀ a b c d : Fin 3, a = b ∨ a = c ∨ b = c ∨ a = d ∨ b = d ∨ c = d := by
   decide
 
-end MO335895
 
 open OMA.S_mo_335895 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_335895.main) := by
   intro h
-  have hsym : SymmetricBlocks 3 (Setoid.ker MO335895.cl) := by
+  have hsym : SymmetricBlocks 3 (Setoid.ker cl) := by
     intro i j
-    show MO335895.cl (i, j) = MO335895.cl (j, i)
+    show cl (i, j) = cl (j, i)
     revert i j
     decide
-  obtain ⟨color, h1, h2, h3⟩ := h 3 (Setoid.ker MO335895.cl) hsym
+  obtain ⟨color, h1, h2, h3⟩ := h 3 (Setoid.ker cl) hsym
   have hne : ∀ x y : Fin 3 × Fin 3, (x.1 = y.1 ∨ x.2 = y.2) →
-      MO335895.cl x ≠ MO335895.cl y → color x ≠ color y := by
+      cl x ≠ cl y → color x ≠ color y := by
     intro x y hxy hcl hc
     exact hcl (h3 x y hxy hc)
   have hAB := hne (0, 1) (0, 2) (Or.inl rfl) (by decide)
@@ -42,14 +40,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_335895.main) := by
   have e1 := h1 1 0
   have e2 : color (1, 1) = color (0, 0) := by
     apply h2
-    show MO335895.cl (1, 1) = MO335895.cl (0, 0)
+    show cl (1, 1) = cl (0, 0)
     decide
   have e3 := h1 2 0
   have e4 := h1 2 1
   rw [e1] at hAD
   rw [e2] at hCD
   rw [e3, e4] at hBD
-  rcases MO335895.key (color (0, 1)) (color (0, 2)) (color (0, 0)) (color (1, 2)) with
+  rcases key (color (0, 1)) (color (0, 2)) (color (0, 0)) (color (1, 2)) with
     h' | h' | h' | h' | h' | h'
   · exact hAB h'
   · exact hAC h'

@@ -34,9 +34,6 @@ theorem level_eq_div_pow (x₀ : ℝ) (i : ℕ) : level x₀ i = x₀ / 2 ^ i :=
   | zero => simp [level]
   | succ i ih => rw [level, ih, pow_succ, div_div]
 
-theorem level_pos {x₀ : ℝ} (hx : 0 < x₀) (i : ℕ) : 0 < level x₀ i := by
-  rw [level_eq_div_pow]
-  positivity
 
 theorem level_antitone {x₀ : ℝ} (hx : 0 ≤ x₀) : Antitone (level x₀) := by
   apply antitone_nat_of_succ_le
@@ -102,80 +99,9 @@ theorem sum_lossRate_lt {x₀ : ℝ} {n : ℕ} (hactive : 5000 < level x₀ n) :
 
 variable {Point : Type*} [DecidableEq Point]
 
-/-- Exact telescoping of the number of target points lost. -/
-theorem card_telescope (targets : ℕ → Finset Point) (m : ℕ)
-    (hsub : ∀ i < m, targets (i + 1) ⊆ targets i) :
-    (targets m).card + ∑ i ∈ range m, ((targets i) \ (targets (i + 1))).card =
-      (targets 0).card := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [sum_range_succ]
-    have hstep := card_sdiff_add_card_eq_card (hsub m (Nat.lt_succ_self m))
-    have hp := ih (fun i hi => hsub i (Nat.lt_succ_of_lt hi))
-    omega
 
-/-- The exact real-valued lower bound obtained by summing the per-stage loss budgets. -/
-theorem card_retained_lower (targets : ℕ → Finset Point) (x₀ k : ℝ) (m : ℕ)
-    (hsub : ∀ i < m, targets (i + 1) ⊆ targets i)
-    (hloss : ∀ i < m, (((targets i) \ (targets (i + 1))).card : ℝ) ≤
-      k * lossRate (level x₀ i)) :
-    ((targets 0).card : ℝ) - k * (∑ i ∈ range m, lossRate (level x₀ i)) ≤
-      (targets m).card := by
-  have hcast := congrArg (fun a : ℕ => (a : ℝ)) (card_telescope targets m hsub)
-  push_cast at hcast
-  have hsum : (∑ i ∈ range m, (((targets i) \ (targets (i + 1))).card : ℝ)) ≤
-      k * (∑ i ∈ range m, lossRate (level x₀ i)) := by
-    rw [mul_sum]
-    exact sum_le_sum fun i hi => hloss i (mem_range.mp hi)
-  linarith
 
-/-- The aggregate loss is strictly below the manuscript's geometric bound. -/
-theorem card_loss_lt (targets : ℕ → Finset Point) {x₀ k : ℝ} {n : ℕ}
-    (hk : 0 < k) (hactive : 5000 < level x₀ n)
-    (hsub : ∀ i ≤ n, targets (i + 1) ⊆ targets i)
-    (hloss : ∀ i ≤ n, (((targets i) \ (targets (i + 1))).card : ℝ) ≤
-      k * lossRate (level x₀ i)) :
-    ((targets 0).card : ℝ) - (targets (n + 1)).card < 4 * k / (3 * 5000 ^ 2) := by
-  have h := card_retained_lower targets x₀ k (n + 1)
-    (fun i hi => hsub i (Nat.lt_succ_iff.mp hi)) (fun i hi => hloss i (Nat.lt_succ_iff.mp hi))
-  have hb := mul_lt_mul_of_pos_left (sum_lossRate_lt hactive) hk
-  linarith
 
-/-- Retaining the intersection with each output container preserves more than
-`0.11 k` good centers at every prefix, including the terminal prefix. -/
-theorem retention_each_prefix (targets containers : ℕ → Finset Point) {x₀ k : ℝ} {n : ℕ}
-    (hk : 0 < k) (hactive : 5000 < level x₀ n)
-    (hstart : k / 9 ≤ (targets 0).card)
-    (hnext : ∀ i ≤ n, targets (i + 1) = targets i ∩ containers i)
-    (hloss : ∀ i ≤ n, (((targets i) \ containers i).card : ℝ) ≤
-      k * lossRate (level x₀ i)) :
-    ∀ m ≤ n + 1, (11 / 100 : ℝ) * k < (targets m).card := by
-  have hx : 0 ≤ x₀ := by
-    have he := level_eq_div_pow x₀ n
-    have hp : (0 : ℝ) < 2 ^ n := by positivity
-    rw [he, lt_div_iff₀ hp] at hactive
-    linarith
-  intro m hm
-  cases m with
-  | zero => linarith
-  | succ j =>
-    have hj : j ≤ n := by omega
-    have hprefix := hactive.trans_le (level_antitone hx hj)
-    have hsub (i : ℕ) (hi : i ≤ j) : targets (i + 1) ⊆ targets i := by
-      rw [hnext i (hi.trans hj)]
-      exact inter_subset_left
-    have hstep (i : ℕ) (hi : i ≤ j) :
-        (((targets i) \ targets (i + 1)).card : ℝ) ≤ k * lossRate (level x₀ i) := by
-      rw [hnext i (hi.trans hj)]
-      have heq : targets i \ (targets i ∩ containers i) = targets i \ containers i := by
-        ext a
-        simp only [mem_sdiff, mem_inter]
-        tauto
-      rw [heq]
-      exact hloss i (hi.trans hj)
-    have hb := card_loss_lt targets hk hprefix hsub hstep
-    linarith
 
 end
 
@@ -272,11 +198,6 @@ lemma dft_convolution (f g : ZMod p → ℂ) (a : ZMod p) :
   rw [show -(z * a) = -(u * a) + -((z - u) * a) by ring, AddChar.map_add_eq_mul]
   ring
 
-lemma normalizedDFT_convolution (f g : ZMod p → ℂ) (a : ZMod p) :
-    normalizedDFT (convolution f g) a =
-      (p : ℂ) * normalizedDFT f a * normalizedDFT g a := by
-  simp only [normalizedDFT, dft_convolution]
-  field_simp
 
 lemma dft_uniformLaw (S : Finset (ZMod p)) (a : ZMod p) :
     ZMod.dft (uniformLaw S) a = ZMod.dft (indicator S) a / (S.card : ℂ) := by
@@ -288,9 +209,6 @@ lemma dft_indicator_eq_card_mul_uniformLaw (S : Finset (ZMod p)) (hS : S.Nonempt
   have hcard : (S.card : ℂ) ≠ 0 := by exact_mod_cast hS.card_ne_zero
   rw [dft_uniformLaw, mul_comm (S.card : ℂ), div_mul_cancel₀ _ hcard]
 
-private lemma sum_indicator {R : Type*} [Semiring R] (S : Finset (ZMod p)) :
-    (∑ z : ZMod p, (indicator S z : R)) = (S.card : R) := by
-  simp [indicator]
 
 lemma dft_centeredKernel (S : Finset (ZMod p)) (μ : ZMod p → ℝ) (a : ZMod p) :
     ZMod.dft (fun z ↦ (centeredKernel S μ z : ℂ)) a =
@@ -319,14 +237,6 @@ lemma dft_discrepancy (U S : Finset (ZMod p)) (μ : ZMod p → ℝ) (a : ZMod p)
   rw [h, dft_convolution, ZMod.dft_comp_neg (fun t ↦ (centeredKernel S μ t : ℂ))]
   exact congrArg (ZMod.dft (indicator U) a * ·) (dft_centeredKernel S μ (-a))
 
-/-- Centering cancels the zero Fourier mode when the fitted masses sum to one. -/
-lemma sum_discrepancy_eq_zero (U S : Finset (ZMod p)) (μ : ZMod p → ℝ)
-    (hμ : ∑ z : ZMod p, μ z = 1) : ∑ z : ZMod p, discrepancy U S μ z = 0 := by
-  have hfitMass : ∑ z : ZMod p, (μ z : ℂ) = 1 := by exact_mod_cast hμ
-  have hzero := dft_discrepancy U S μ (0 : ZMod p)
-  simp only [neg_zero, ZMod.dft_apply_zero, sum_indicator, hfitMass, mul_one, sub_self,
-    mul_zero] at hzero
-  exact_mod_cast hzero
 
 private lemma inverse_sum (f : ZMod p → ℂ) (x : ZMod p) :
     (∑ a : ZMod p, ZMod.stdAddChar (a * x) * ZMod.dft f a) = (p : ℂ) * f x := by
@@ -369,14 +279,6 @@ def FourierFit (S : Finset (ZMod p)) (μ : ZMod p → ℝ) (B : ℝ) : Prop :=
   ∀ a : ZMod p, ‖ZMod.dft (indicator S) a -
     (S.card : ℂ) * ZMod.dft (fun z ↦ (μ z : ℂ)) a‖ ≤ B
 
-lemma fourierFit_iff_normalizedDFT (S : Finset (ZMod p)) (μ : ZMod p → ℝ) (B : ℝ) :
-    FourierFit S μ B ↔ ∀ a : ZMod p, ‖normalizedDFT (indicator S) a -
-      (S.card : ℂ) * normalizedDFT (fun z ↦ (μ z : ℂ)) a‖ ≤ B / (p : ℝ) := by
-  have hp : 0 < (p : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne p))
-  simp only [FourierFit, normalizedDFT, ← mul_div_assoc, ← sub_div, norm_div,
-    Complex.norm_natCast, div_le_div_iff_of_pos_right hp]
-
-/-- Passing from the normalized empirical law of `S` to (5) costs a factor of `|S|`. -/
 lemma fourierFit_iff_uniformLaw (S : Finset (ZMod p)) (μ : ZMod p → ℝ) (hS : S.Nonempty)
     (B : ℝ) : FourierFit S μ (B * S.card) ↔ ∀ a : ZMod p,
       ‖ZMod.dft (uniformLaw S) a - ZMod.dft (fun z ↦ (μ z : ℂ)) a‖ ≤ B := by
@@ -435,16 +337,6 @@ lemma exceptional_fraction_le (U S : Finset (ZMod p)) (μ : ZMod p → ℝ) {B �
     _ ≤ (B ^ 2 * ((U.card : ℝ) / p)) / δ ^ 2 := (le_div_iff₀ (sq_pos_of_pos hδ)).2 hscaled
     _ = _ := by ring
 
-/-- An upper bound on the number of exceptional positions for any positive threshold. -/
-lemma exceptional_card_le (U S : Finset (ZMod p)) (μ : ZMod p → ℝ) {B δ : ℝ}
-    (hfit : FourierFit S μ B) (hδ : 0 < δ) :
-    ((exceptional (discrepancy U S μ) δ).card : ℝ) ≤ (B / δ) ^ 2 * U.card := by
-  have hp : 0 < (p : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne p))
-  have h := exceptional_fraction_le U S μ hfit hδ
-  rw [← mul_div_assoc, div_le_div_iff_of_pos_right hp] at h
-  exact h
-
-/-- The threshold `0.001 r |S| / k` used for exceptional positions. -/
 noncomputable def cutoff (r s k : ℕ) : ℝ := (0.001 : ℝ) * r * s / k
 
 lemma exceptional_fraction_section5 (U S : Finset (ZMod p)) (μ : ZMod p → ℝ)
@@ -1230,30 +1122,6 @@ theorem sliceProbability_abs_ge_le {s : Finset α} {k : ℕ} {f : Finset α → 
       rw [two_mul]
       exact add_le_add (sliceProbability_ge_le hk hf hL hu) (sliceProbability_le_le hk hf hL hu)
 
-/-- If the variance parameter vanishes, the observable is constant on the slice. -/
-theorem eq_sliceMean_of_variance_zero {s : Finset α} {k : ℕ} {f : Finset α → ℝ} {L : ℝ}
-    (hk : k ≤ s.card) (hf : ExchangeLipschitz s k f L) (hL : 0 ≤ L)
-    (hv : (k : ℝ) * L ^ 2 = 0) {A : Finset α} (hA : A ∈ s.powersetCard k) :
-    f A = sliceMean s k f := by
-  let m := sliceMean s k f
-  let S := s.powersetCard k
-  let d : ℝ := S.card
-  by_contra hne
-  have hd : 0 < d := by
-    change 0 < (S.card : ℝ)
-    exact_mod_cast (Finset.card_pos.mpr ⟨A, hA⟩ : 0 < S.card)
-  have hne' : f A - m ≠ 0 := sub_ne_zero.mpr hne
-  let t := d / (f A - m)
-  have ht : t * (f A - m) = d := div_mul_cancel₀ _ hne'
-  have hmgf := sliceMean_exp_centered_le hk hf hL t
-  rw [hv, zero_mul, zero_div, Real.exp_zero] at hmgf
-  change (∑ B ∈ S, Real.exp (t * (f B - m))) / d ≤ 1 at hmgf
-  have hsum : (∑ B ∈ S, Real.exp (t * (f B - m))) ≤ d := by
-    simpa only [one_mul] using (div_le_iff₀ hd).mp hmgf
-  have hpoint : Real.exp (t * (f A - m)) ≤ ∑ B ∈ S, Real.exp (t * (f B - m)) :=
-    Finset.single_le_sum (fun B _ ↦ Real.exp_nonneg (t * (f B - m))) hA
-  rw [ht] at hpoint
-  linarith [Real.add_one_le_exp d, hpoint.trans hsum]
 
 end
 
@@ -1441,29 +1309,6 @@ theorem probability_eq_mean_union (s : Finset α) (k₁ k₂ : ℕ)
   congr 1
   exact sum_congr rfl (fun _ hA ↦ conditional_union hA E)
 
-/-- The union itself has the uniform law on the slice of size k₁ + k₂. -/
-theorem probability_union (s : Finset α) (k₁ k₂ : ℕ) (E : Finset α → Prop) :
-    probability (orderedPairs s k₁ k₂) (fun q ↦ E (q.1 ∪ q.2)) =
-      sliceProbability s (k₁ + k₂) E := by
-  rw [probability_eq_mean_union]
-  let U := s.powersetCard (k₁ + k₂)
-  have hs (A : Finset α) (hA : A ∈ U) :
-      sliceProbability A k₁ (fun B ↦ E (B ∪ (A \ B))) = if E A then 1 else 0 := by
-    have hcard := (mem_powersetCard.mp hA).2
-    have hpos : A.card.choose k₁ ≠ 0 := (Nat.choose_pos (by omega)).ne'
-    have hfilter : ((A.powersetCard k₁).filter fun B ↦ E (B ∪ (A \ B))) =
-        ((A.powersetCard k₁).filter fun _ ↦ E A) := by
-      apply filter_congr
-      intro B hB
-      rw [show B ∪ (A \ B) = A from sup_sdiff_cancel_right (mem_powersetCard.mp hB).1]
-    unfold sliceProbability
-    rw [hfilter]
-    by_cases he : E A
-    · simp [he, hpos]
-    · simp [he]
-  change (∑ A ∈ U, sliceProbability A k₁ (fun B ↦ E (B ∪ (A \ B)))) / U.card = _
-  rw [sum_congr rfl hs, ← sum_filter]
-  simp only [sum_const, nsmul_eq_mul, mul_one, sliceProbability, U]
 
 omit [DecidableEq α] in
 theorem mean_le_of_forall_le {S : Finset α} {f : α → ℝ} {b : ℝ} (hb : 0 ≤ b)
@@ -1684,17 +1529,6 @@ theorem card_nearPrivateCenters_ge [NeZero p] {A T : Finset (ZMod p)}
   have hbad := (le_div_iff₀ hthreshold).mpr (hsum.trans (total_nonprivate_incidence_le_real hcover))
   linarith
 
-/-- For a one-percent cover, at most `0.02 * p` incidences are nonprivate. -/
-theorem total_nonprivate_incidence_onePercent [NeZero p] {A T : Finset (ZMod p)}
-    (hcover : A + T = Finset.univ) (hk : 0 < A.card)
-    (hsmall : (T.card : ℝ) ≤ 1.01 * p / A.card) :
-    ((∑ t ∈ T, (nonprivateLabels A T A t).card : ℕ) : ℝ) ≤ 0.02 * p := by
-  have hk' : (0 : ℝ) < A.card := by exact_mod_cast hk
-  have hsmall' := (le_div_iff₀ hk').mp hsmall
-  nlinarith only [hsmall', total_nonprivate_incidence_le_real hcover]
-
-/-- The section 2 bounds for the number of centers with at most `0.0225 * |A|`
-nonprivate labels. The square bound applies in particular to `|A| = Nat.sqrt p`. -/
 theorem card_nearPrivateCenters_onePercent [NeZero p] {A T : Finset (ZMod p)}
     (hcover : A + T = Finset.univ) (hk : 0 < A.card) (hsquare : A.card ^ 2 ≤ p)
     (hsmall : (T.card : ℝ) ≤ 1.01 * p / A.card) :
@@ -1932,18 +1766,6 @@ def smallCovers [NeZero p] (A : Finset (ZMod p)) : Finset (Finset (ZMod p)) :=
 def coverKey (T : Finset (ZMod p)) : List ℕ :=
   (T.image ZMod.val).sort
 
-theorem coverKey_injective [NeZero p] : Function.Injective (coverKey (p := p)) := by
-  intro T U h
-  have hi : T.image ZMod.val = U.image ZMod.val := by
-    simpa only [coverKey, sort_toFinset] using congrArg List.toFinset h
-  ext t
-  exact ⟨fun ht ↦ by
-    obtain ⟨u, hu, hval⟩ := mem_image.mp (hi ▸ mem_image_of_mem ZMod.val ht)
-    rwa [ZMod.val_injective p hval] at hu, fun hu ↦ by
-    obtain ⟨v, hv, hval⟩ := mem_image.mp (hi.symm ▸ mem_image_of_mem ZMod.val hu)
-    rwa [ZMod.val_injective p hval] at hv⟩
-
-/-- The first eligible cover in lexicographic order, and the empty set when none exists. -/
 def canonicalCover [NeZero p] (A : Finset (ZMod p)) : Finset (ZMod p) :=
   if h : (smallCovers A).Nonempty then (exists_min_image (smallCovers A) coverKey h).choose
   else ∅
@@ -1955,34 +1777,11 @@ theorem canonicalCover_spec [NeZero p] {A : Finset (ZMod p)} (h : (smallCovers A
   rw [dif_pos h]
   exact (exists_min_image (smallCovers A) coverKey h).choose_spec
 
-theorem canonicalCover_nearPrivate_card [NeZero p] {A : Finset (ZMod p)}
-    (hcover : (smallCovers A).Nonempty) (hk : 0 < A.card) (hsquare : A.card ^ 2 ≤ p) :
-    (A.card : ℝ) / 9 ≤ (nearPrivateCenters A (canonicalCover A) (0.0225 * A.card)).card := by
-  obtain ⟨hcov, hbudget⟩ := (mem_filter.mp (canonicalCover_spec hcover).1).2
-  obtain ⟨h₁, h₂, h₃⟩ := card_nearPrivateCenters_onePercent hcov hk hsquare hbudget
-  exact h₃.trans (h₂.trans h₁)
-
-/-- Failure is a strict exceedance at a near-private center in either half. -/
 def BalanceFailure (A T A₁ A₂ : Finset (ZMod p)) : Prop :=
   ∃ t ∈ nearPrivateCenters A T (0.0225 * A.card),
     (0.0114 : ℝ) * A.card < (nonprivateLabels A T A₁ t).card ∨
     (0.0114 : ℝ) * A.card < (nonprivateLabels A T A₂ t).card
 
-/-- On a balanced split, any two sets of near-private centers satisfy both bounds in (3). -/
-theorem balanced_halves_bounds_of_nearPrivate {A T A₁ A₂ R S : Finset (ZMod p)}
-    (hsplit : A₁ ∪ A₂ = A) (hdisjoint : Disjoint A₁ A₂) (hhalf : A₁.card = A.card / 2)
-    (hR : R ⊆ nearPrivateCenters A T (0.0225 * A.card))
-    (hS : S ⊆ nearPrivateCenters A T (0.0225 * A.card))
-    (hbalanced : ¬ BalanceFailure A T A₁ A₂) :
-    let U := A₁ + R
-    (((A.card / 2 : ℕ) : ℝ) - 0.0114 * A.card) * R.card ≤ U.card ∧
-      ((∑ z ∈ A₂, ((({z} : Finset (ZMod p)) + S) ∩ U).card : ℕ) : ℝ) ≤
-        0.0114 * (A.card : ℝ) * S.card := by
-  apply Green39.balanced_halves_bounds hsplit hdisjoint hhalf
-    (fun _ ht ↦ (mem_nearPrivateCenters.mp (hR ht)).1)
-    (fun _ ht ↦ (mem_nearPrivateCenters.mp (hS ht)).1)
-  · exact fun t ht ↦ le_of_not_gt (fun h ↦ hbalanced ⟨t, hR ht, Or.inl h⟩)
-  · exact fun t ht ↦ le_of_not_gt (fun h ↦ hbalanced ⟨t, hS ht, Or.inr h⟩)
 
 private theorem nonprivateLabels_eq_inter {A T B : Finset (ZMod p)} (hB : B ⊆ A) (t : ZMod p) :
     nonprivateLabels A T B t = B ∩ nonprivateLabels A T A t := by
@@ -2106,59 +1905,7 @@ theorem canonical_balance_failure_bound [NeZero p] {k : ℕ} (hk : 225 ≤ k) :
 open Filter
 open scoped Topology
 
-/-- Joint failure probability in the actual square-root-sized split model. -/
-def canonicalBalanceFailureProbability (p : ℕ) : ℝ :=
-  if hp : p = 0 then 0
-  else
-    letI : NeZero p := ⟨hp⟩
-    let k := p.sqrt
-    probability (orderedPairs (univ : Finset (ZMod p)) (k / 2) (k - k / 2))
-      CanonicalBalanceFailure
 
-/-- The joint failure probability tends to zero even along all positive moduli. -/
-theorem tendsto_canonical_balance_failure :
-    Tendsto canonicalBalanceFailureProbability atTop (𝓝 0) := by
-  let C : ℝ := 200000000
-  let y (p : ℕ) : ℝ := (p.sqrt : ℝ) / C
-  have hroot : Tendsto Nat.sqrt atTop atTop := by
-    refine tendsto_atTop.mpr fun k ↦ (eventually_ge_atTop (k ^ 2)).mono ?_
-    exact fun _ hp ↦ Nat.le_sqrt'.mpr hp
-  have hy : Tendsto y atTop atTop :=
-    Tendsto.atTop_div_const (by positivity) (tendsto_natCast_atTop_atTop.comp hroot)
-  have hf : Tendsto (fun p : ℕ ↦ y p ^ (2 : ℕ) * Real.exp (-y p)) atTop (𝓝 0) :=
-    (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).comp hy
-  have hc : Tendsto (fun _ : ℕ ↦ 8 * C ^ (2 : ℕ)) atTop (𝓝 (8 * C ^ (2 : ℕ))) :=
-    tendsto_const_nhds
-  have ht : Tendsto (fun p ↦ (8 * C ^ (2 : ℕ)) * (y p ^ (2 : ℕ) * Real.exp (-y p)))
-      atTop (𝓝 0) := by
-    simpa only [mul_zero] using hc.mul hf
-  refine squeeze_zero' (Eventually.of_forall ?_) ?_ ht
-  · intro p
-    unfold canonicalBalanceFailureProbability
-    split
-    · rfl
-    · unfold probability
-      positivity
-  · filter_upwards [eventually_ge_atTop (225 ^ 2 : ℕ)] with p hp
-    have hk : 225 ≤ p.sqrt := Nat.le_sqrt'.mpr hp
-    have hp0 : p ≠ 0 := by omega
-    let _ : NeZero p := ⟨hp0⟩
-    rw [canonicalBalanceFailureProbability, dif_neg hp0]
-    refine (canonical_balance_failure_bound hk).trans ?_
-    have hp' : (p : ℝ) ≤ ((p.sqrt : ℝ) + 1) ^ 2 := by
-      exact_mod_cast (Nat.lt_succ_sqrt' p).le
-    have hroot' : (1 : ℝ) ≤ p.sqrt := by exact_mod_cast (show 1 ≤ p.sqrt by omega)
-    have hcoeff : (2 : ℝ) * p ≤ 8 * (p.sqrt : ℝ) ^ 2 := by
-      have hsq := pow_le_pow_left₀ (show (0 : ℝ) ≤ (p.sqrt : ℝ) + 1 by positivity)
-        (show (p.sqrt : ℝ) + 1 ≤ 2 * p.sqrt by linarith only [hroot']) 2
-      nlinarith only [hp', hsq]
-    calc
-      _ ≤ (8 * (p.sqrt : ℝ) ^ 2) * Real.exp (-(p.sqrt : ℝ) / 200000000) :=
-        mul_le_mul_of_nonneg_right hcoeff (Real.exp_nonneg _)
-      _ = _ := by
-        unfold y C
-        rw [neg_div]
-        ring
 
 end
 
@@ -2418,15 +2165,6 @@ theorem exists_fourierFit_sparsify (F : Finset (ZMod p)) (μ : ZMod p → ℝ)
   obtain ⟨⟨hsub, hsize⟩, hfitS⟩ := (mem_filter.mp hS).imp_left mem_powersetCard.mp
   exact ⟨S, hsub, hsize, hsize.symm ▸ hfitS⟩
 
-/-- The version with the (5η) fit expressed for the uniform probability law on `F`. -/
-theorem exists_fourierFit_sparsify_of_uniformLaw (F : Finset (ZMod p)) (μ : ZMod p → ℝ)
-    (sStar : ℕ) {η : ℝ} (hF : F.Nonempty) (hη : 0 ≤ η)
-    (hfit : ∀ a : ZMod p,
-      ‖ZMod.dft (uniformLaw F) a - ZMod.dft (fun z ↦ (μ z : ℂ)) a‖ ≤ 5 * η)
-    (hsize : sStar < F.card → 0 < sStar →
-      8 * Real.log (4 * (p : ℝ)) < (sStar : ℝ) * η ^ 2) :
-    ∃ S ⊆ F, S.card = min F.card sStar ∧ FourierFit S μ (7 * η * S.card) :=
-  exists_fourierFit_sparsify F μ sStar hη ((fourierFit_iff_uniformLaw F μ hF _).mpr hfit) hsize
 
 end
 
@@ -2647,20 +2385,6 @@ theorem card_uncovered_le_sum_card_outsideHits (A P T : Finset G)
       mem_inter.mpr ⟨mem_add.mpr ⟨a, ha, t, mem_singleton_self _, he⟩, hx⟩⟩
   exact (card_le_card hsub).trans card_biUnion_le
 
-/-- A pointwise cap on outside hits bounds how many holes the outside part of
-any cover can account for. -/
-theorem card_uncovered_le_card_outside_mul (A P T : Finset G)
-    (hcover : A + T = univ) (C : ℕ)
-    (hcap : ∀ t ∈ T \ P, (outsideHits A P t).card ≤ C) :
-    (uncovered A P).card ≤ (T \ P).card * C := by
-  calc
-    _ ≤ ∑ t ∈ T \ P, (outsideHits A P t).card :=
-      card_uncovered_le_sum_card_outsideHits A P T hcover
-    _ ≤ ∑ _t ∈ T \ P, C := sum_le_sum hcap
-    _ = _ := by rw [sum_const, nsmul_eq_mul, Nat.cast_id]
-
-/-- The two cardinality estimates in §1 force the stated lower bound for the
-outside portion of every cover. -/
 theorem le_card_outside_of_bounds (A P T : Finset G) (hcover : A + T = univ)
     {k : ℕ} {δ ρ : ℝ} (hk : 0 < k) (hδ : 0 ≤ δ) (hρ : 0 < ρ)
     (hholes : (1 - δ) * (Fintype.card G : ℝ) * ρ ≤ (uncovered A P).card)
@@ -2966,11 +2690,6 @@ theorem rho_nonneg (p k m : ℕ) : 0 ≤ rho p k m := by
   unfold rho
   positivity
 
-theorem rho_pos {p k m : ℕ} (hk : k ≤ p - m) : 0 < rho p k m := by
-  unfold rho
-  have := Nat.choose_pos hk
-  have := Nat.choose_pos (hk.trans (Nat.sub_le p m))
-  positivity
 
 theorem mean_holes (P : Finset (ZMod p)) :
     sliceMean univ k (fun A ↦ ((uncovered A P).card : ℝ)) = (p : ℝ) * rho p k P.card := by
@@ -3565,24 +3284,6 @@ private theorem complement_density_le {s A₁ D : Finset α} {k₁ : ℕ} {η : 
       mul_le_mul_of_nonneg_left hpop (sq_nonneg _)
     _ = _ := by ring
 
-/-- The binomial bound conditional only on A₁. The bad set is fixed on this fiber. -/
-theorem conditional_witness_hits_binomial {s A₁ : Finset α} {k₁ k₂ : ℕ} {η : ℝ}
-    (hA₁ : A₁ ∈ s.powersetCard k₁) (hk : k₁ + k₂ ≤ s.card)
-    (hhalf : 2 * k₁ ≤ s.card) (hs : 0 < s.card) (D : Finset α → Finset α)
-    (hD : ((D A₁).card : ℝ) ≤ (71000 * η) ^ 2 * s.card) :
-    let r := ⌈(0.24 : ℝ) * (k₁ + k₂ : ℕ)⌉₊
-    probability ((orderedPairs s k₁ k₂).filter fun q ↦ q.1 = A₁)
-        (fun q ↦ (0.24 : ℝ) * (k₁ + k₂ : ℕ) ≤ (q.2 ∩ D q.1).card) ≤
-      (k₂.choose r : ℝ) * (2 * (71000 * η) ^ 2) ^ r := by
-  dsimp only
-  have hj : k₂ ≤ (s \ A₁).card := by
-    rw [card_sdiff_of_subset (mem_powersetCard.mp hA₁).1, (mem_powersetCard.mp hA₁).2]
-    omega
-  rw [conditional_first hA₁ (fun q ↦ (0.24 : ℝ) * (k₁ + k₂ : ℕ) ≤ (q.2 ∩ D q.1).card)]
-  exact sliceProbability_hits_real_binomial (s \ A₁) (D A₁) hj
-    (complement_density_le hA₁ hhalf hs hD)
-
-/-- The §5 bound conditional only on A₁. -/
 theorem conditional_witness_hits {s A₁ : Finset α} {k₁ k₂ : ℕ} {η : ℝ}
     (hA₁ : A₁ ∈ s.powersetCard k₁) (hk : k₁ + k₂ ≤ s.card)
     (hhalf : 2 * k₁ ≤ s.card) (hs : 0 < s.card) (D : Finset α → Finset α)
@@ -3613,24 +3314,6 @@ theorem witness_hits_probability {s : Finset α} {k₁ k₂ : ℕ} {η : ℝ}
   rw [← conditional_first hA₁ (fun q ↦ (0.24 : ℝ) * (k₁ + k₂ : ℕ) ≤ (q.2 ∩ D q.1).card)]
   exact conditional_witness_hits hA₁ hk hhalf hs D (hD A₁ hA₁) hη
 
-/-- The base of the §5 exponential bound is below one at every active level. -/
-theorem section5_eta_small {x : ℝ} (hx : 0 ≤ x) :
-    2 * (71000 * Real.exp (-1000 - 0.22 * x)) ^ 2 ≤ 1 := by
-  have h₂ : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp 1]
-  have hpow : (2 : ℝ) ^ 17 ≤ Real.exp 17 := by
-    have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h₂ 17
-    norm_num only [Real.exp_one_pow, Nat.cast_ofNat] at h ⊢
-    exact h
-  have hη : Real.exp (-1000 - 0.22 * x) ≤ 1 / (2 : ℝ) ^ 17 := calc
-    _ ≤ Real.exp (-17) := Real.exp_le_exp.mpr (by linarith only [hx])
-    _ = 1 / Real.exp 17 := by rw [Real.exp_neg, one_div]
-    _ ≤ _ := one_div_le_one_div_of_le (by positivity) hpow
-  calc
-    _ ≤ 2 * (71000 * (1 / (2 : ℝ) ^ 17)) ^ 2 :=
-      mul_le_mul_of_nonneg_left
-        (pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left hη (by norm_num)) 2)
-        (by norm_num)
-    _ ≤ 1 := by norm_num
 
 end
 
@@ -3923,13 +3606,6 @@ noncomputable section
 /-- The maximum number of centers kept from the fitted piece. -/
 def sparsificationCap (k : ℕ) : ℕ := k / 1000
 
-/-- Natural division gives the floor used for the sample cap in the review. -/
-theorem sparsificationCap_eq_floor (k : ℕ) :
-    sparsificationCap k = ⌊(0.001 : ℝ) * k⌋₊ := by
-  rw [show (0.001 : ℝ) * k = (k : ℝ) / 1000 by ring]
-  exact (Nat.floor_div_eq_div k 1000).symm
-
-/-- The fitting tolerance at level `x`. -/
 def sparsificationEta (x : ℝ) : ℝ := Real.exp (-1000 - 0.22 * x)
 
 /-- The rate `k^0.56` is uniform over levels up to `log (2k)`. -/
@@ -4024,17 +3700,6 @@ theorem sparsification_scale_eventually_sqrt (M : ℝ) (hM : 0 ≤ M) :
   have hpPos : 0 < p := Nat.sqrt_pos.mp (by omega)
   exact hK p.sqrt ((le_max_left K 3).trans hsqrt) p hpPos (by exact_mod_cast hp2) x hx
 
-/-- Equation (5) holds uniformly over all active levels for sufficiently large
-moduli, with the paper's cap and tolerance. -/
-theorem exists_fourierFit_sparsify_eventually :
-    ∀ᶠ p : ℕ in atTop, ∀ [NeZero p], ∀ x : ℝ, x ≤ Real.log ((p : ℝ) / p.sqrt) →
-      ∀ (F : Finset (ZMod p)) (μ : ZMod p → ℝ),
-        FourierFit F μ (5 * sparsificationEta x * F.card) →
-        ∃ S ⊆ F, S.card = min F.card (sparsificationCap p.sqrt) ∧
-          FourierFit S μ (7 * sparsificationEta x * S.card) := by
-  filter_upwards [sparsification_scale_eventually_sqrt 8 (by norm_num)] with p hp
-  intro _ x hx F μ hfit
-  exact exists_fourierFit_sparsify F μ _ (Real.exp_nonneg _) hfit (fun _ _ ↦ hp x hx)
 
 end
 
@@ -5441,56 +5106,8 @@ noncomputable section
 open Split OnePercent.Fourier
 variable {p : ℕ} [NeZero p]
 
-theorem probability_eq_splitProb {α : Type*} [DecidableEq α] (s : Finset α) (a b : ℕ)
-    (E : Finset α → Finset α → Prop) :
-    probability (orderedPairs s a b) (fun q => E q.1 q.2) = Smooth.splitProb s a b E := by
-  rw [probability_eq_mean_first]
-  unfold Smooth.splitProb Smooth.splitMean
-  simp_rw [Smooth.sm_event]
-  rfl
 
-def smoothBound (p k : ℝ) := 2*exp (-k/320000000000000000) +
-  p*exp (10^24 - (10^24/2)*sqrt k) + p*exp (-(9:ℝ)/10000*sqrt k)
 
-theorem one_law (μ : Law p) (hn : ∀ z, 0 ≤ μ z) (hm : ∑ z, μ z = 1)
-    (hc : ∀ z, μ z ≤ 2/(10^24*(p.sqrt:ℝ))) (hk : 100000 ≤ p.sqrt) :
-    probability (orderedPairs (univ:Points p) (half p.sqrt) (rest p.sqrt)) (fun q => ¬typical μ q)
-      ≤ smoothBound p p.sqrt := by
-  let k := p.sqrt
-  let a := half k
-  let b := rest k
-  let c := (51:ℝ)/(100*k)
-  have hab : a+b=k := by dsimp [a,b,half,rest]; omega
-  have hpc : Fintype.card (ZMod p) ≤ 2*k^2 := by
-    rw [ZMod.card]
-    have h := Nat.lt_succ_sqrt' p
-    dsimp [k]
-    nlinarith [Nat.mul_le_mul_left p.sqrt (show 3 ≤ p.sqrt by omega)]
-  have h := Smooth.paper_equation_four (G:=ZMod p) ({μ} : Finset (Law p)) id (k:=k) (a:=a) (b:=b)
-    (by dsimp [k]; omega) hab (by dsimp [a,k,half]; omega) (by dsimp [b,k,rest]; omega)
-    (by dsimp [a,half]; omega) (by simpa [k] using Nat.sqrt_le' p) hpc
-    (by simpa using hn) (by simpa using hm) (by simpa using hc)
-  let E (A B : Points p) := (k:ℝ)/100000000 < Smooth.l1 μ b B ∨
-    ∃ v, (1:ℝ)/1000 < ∑ z ∈ B, Smooth.excess μ A c v z
-  have he : probability (orderedPairs (univ:Points p) a b) (fun q => E q.1 q.2) ≤ smoothBound p k := by
-    rw [probability_eq_splitProb]
-    simpa [E,c,smoothBound,ZMod.card] using h
-  refine (probability_mono ?_).trans he
-  intro q hq hbad
-  have h2 := (mem_orderedPairs.mp hq).2.2.2.1
-  by_contra hnot
-  change ¬ (_ ∨ _) at hnot
-  push Not at hnot
-  apply hbad
-  have hconv (u : ZMod p) : convolution (indicator q.2) μ u = Smooth.conv μ q.2 u := convolution_indicator _ _ _
-  have hsm (z : ZMod p) : smoothed q.1 μ z = Smooth.conv (fun t => μ (-t)) q.1 z := by
-    simp only [smoothed_eq_convolution,convolution_indicator,Smooth.conv]
-  constructor
-  · rw [show (0.00000001:ℝ)*(p.sqrt:ℝ) = k/100000000 by dsimp [k]; ring]
-    simpa only [hconv,h2,Smooth.l1,ZMod.card] using hnot.1
-  · intro v
-    simpa only [Smooth.excess,← hsm,show c = 0.51/(p.sqrt:ℝ) by dsimp [c,k]; ring,
-      show (1:ℝ)/1000 = 0.001 by norm_num] using hnot.2 v
 
 theorem power_margin {a b : ℝ} (h : a < b) (M : ℝ) :
     ∀ᶠ y : ℝ in atTop, M*y^a ≤ y^b := by
@@ -5500,40 +5117,6 @@ theorem power_margin {a b : ℝ} (h : a < b) (M : ℝ) :
     _ ≤ y^(b-a)*y^a := mul_le_mul_of_nonneg_right hM (rpow_nonneg hy.le _)
     _ = _ := by rw [←rpow_add hy]; congr 1; ring
 
-theorem smoothBound_eventually :
-    ∀ᶠ k : ℝ in atTop, ∀ p : ℝ, 0 ≤ p → p ≤ 2*k^2 → smoothBound p k ≤ exp (-(k^(0.48:ℝ))) := by
-  filter_upwards [eventually_ge_atTop (2:ℝ),
-    (tendsto_rpow_atTop (by norm_num : (0:ℝ)<0.48)).eventually_ge_atTop 4,
-    power_margin (a:=0.48) (b:=1) (by norm_num) (10^19),
-    power_margin (a:=0.48) (b:=0.5) (by norm_num) 10000,
-    (isLittleO_log_rpow_atTop (by norm_num : (0:ℝ)<0.48)).def (by norm_num : (0:ℝ)<1/3)]
-    with k hk hz hlinear hroot hlog p hp hpc
-  let z := k^(0.48:ℝ)
-  have hk0 : 0 < k := lt_of_lt_of_le (by norm_num : (0:ℝ)<2) hk
-  rw [rpow_one] at hlinear
-  have hsqrt : (10000:ℝ)*z ≤ sqrt k := by simpa only [Real.sqrt_eq_rpow,show (1:ℝ)/2=0.5 by norm_num] using hroot
-  have hl : log k ≤ (1/3:ℝ)*z := by
-    change ‖log k‖ ≤ (1/3:ℝ)*‖k^(0.48:ℝ)‖ at hlog
-    simpa [z,Real.norm_of_nonneg (log_nonneg ((by norm_num : (1:ℝ) ≤ 2).trans hk)),Real.norm_of_nonneg (rpow_nonneg hk0.le _)] using hlog
-  have hpz : p ≤ exp z := by
-    calc
-      _ ≤ k^3 := hpc.trans (by nlinarith [mul_nonneg (sq_nonneg k) (sub_nonneg.mpr hk)])
-      _ = exp (3*log k) := by rw [show (3:ℝ) = (↑(3:ℕ):ℝ) by norm_num,exp_nat_mul,exp_log hk0]
-      _ ≤ _ := exp_le_exp.mpr (by linarith)
-  change 4 ≤ z at hz
-  change (10:ℝ)^19*z ≤ k at hlinear
-  have h₁ : exp (-k/320000000000000000) ≤ exp (-2*z) := exp_le_exp.mpr (by linarith only [hlinear,hz])
-  have prod (u : ℝ) (hu : u ≤ -3*z) : p*exp u ≤ exp (-2*z) := by
-    apply (mul_le_mul_of_nonneg_right hpz (exp_pos _).le).trans
-    rw [←exp_add]; exact exp_le_exp.mpr (by linarith)
-  have h₂ := prod (10^24 - (10^24/2)*sqrt k) (by linarith only [hsqrt,hz])
-  have h₃ := prod (-(9:ℝ)/10000*sqrt k) (by linarith only [hsqrt,hz])
-  have h₄ : (4:ℝ) ≤ exp z := by linarith only [Real.add_one_le_exp z,hz]
-  unfold smoothBound
-  calc
-    _ ≤ 4*exp (-2*z) := by linarith only [h₁,h₂,h₃]
-    _ ≤ exp z * exp (-2*z) := mul_le_mul_of_nonneg_right h₄ (exp_pos _).le
-    _ = _ := by rw [←exp_add]; congr 1; change z + -2*z = -z; ring
 
 end
 end Green39.Assembly
@@ -5581,13 +5164,6 @@ theorem balance_decay : Tendsto (fun p : Prime => 4*(p.val.sqrt:ℝ)^2 * exp (-(
   congr 2
   ring_nf
 
-theorem eventually_active : ∀ᶠ p : Prime in atTop, 5000 < log ((p.val:ℝ)/p.val.sqrt) := by
-  filter_upwards [(tendsto_log_atTop.comp prime_root_real).eventually_gt_atTop 5000,
-    prime_root.eventually_ge_atTop 1] with p h hk
-  have hk0 : (0:ℝ)<p.val.sqrt := Nat.cast_pos.mpr (show 0 < p.val.sqrt by omega)
-  apply h.trans_le (log_le_log hk0 ((le_div_iff₀ hk0).mpr ?_))
-  change (p.val.sqrt:ℝ) * (p.val.sqrt:ℝ) ≤ (p.val:ℝ)
-  exact_mod_cast Nat.sqrt_le p.val
 end
 end Green39.Assembly
 
@@ -5825,28 +5401,6 @@ theorem trajectory_law (f : ℕ → ι → ℝ) (η : ℝ) (n : ℕ) :
   | succ n ih =>
     exact ⟨tilt_pos ih.1 _ _, sum_tilt ih.1 _ _⟩
 
-/-- Any sequence of valid separating instructions must stop by the stated bound.
-The target may be supported on an arbitrary subset, and the tests may be adaptive. -/
-theorem iterations_le {ν : ι → ℝ} (hν : ∀ x, 0 ≤ ν x) (hνs : ∑ x, ν x = 1)
-    {η : ℝ} (hη : 0 < η) (hη' : η ≤ 1) (f : ℕ → ι → ℝ) (n : ℕ)
-    (hf : ∀ j < n, ∀ x, |f j x| ≤ 1)
-    (hg : ∀ j < n, η/2 ≤ testMean ν (f j) - testMean (trajectory f η j) (f j)) :
-    (n : ℝ) ≤ 16 * log (Fintype.card ι : ℝ) / η^2 := by
-  have htel (j : ℕ) (hj : j ≤ n) :
-      potential ν (trajectory f η j) + j*(η^2/16) ≤ log (Fintype.card ι : ℝ) := by
-    induction j with
-    | zero => simp [trajectory,uniform_potential hνs]
-    | succ j ih =>
-      have hj' : j < n := by omega
-      obtain ⟨hp,hs⟩ := trajectory_law f η j
-      have hd := update_decrement hp hs hνs (hf j hj') hη.le hη' (hg j hj')
-      have hprev := ih hj'.le
-      simp only [trajectory,Nat.cast_succ]
-      linarith
-  obtain ⟨hp,hs⟩ := trajectory_law f η n
-  have h := potential_nonneg hν hp hs
-  apply (le_div_iff₀ (sq_pos_of_pos hη)).mpr
-  linarith [htel n le_rfl]
 
 
 end
@@ -6293,18 +5847,7 @@ theorem peelBudget_spec {η ξ : ℝ} (he : 0 < η) (he' : η ≤ 1/2) (hξ : 0 
     _ < exp (-log (2/ξ)) := exp_lt_exp.mpr (by linarith)
     _ = _ := by rw [exp_neg,exp_log (by positivity)]; field_simp
 
-theorem wordBudget_le (p : ℕ) (hp : 1 ≤ p) {η : ℝ} (he : 0 < η) :
-    (wordBudget p η : ℝ) ≤ 16*log p/η^2 + 1 := by
-  simp only [wordBudget,Nat.cast_add,Nat.cast_one,add_le_add_iff_right]
-  exact Nat.floor_le (div_nonneg (mul_nonneg (by norm_num)
-    (log_nonneg (by exact_mod_cast hp))) (sq_pos_of_pos he).le)
 
-theorem peelBudget_le {η ξ : ℝ} (he : 0 < η) (hξ : 0 < ξ) (hξ' : ξ ≤ 1) :
-    (peelBudget η ξ : ℝ) ≤ (2/η)*log (2/ξ) + 1 := by
-  simp only [peelBudget,Nat.cast_add,Nat.cast_one,add_le_add_iff_right]
-  exact Nat.floor_le (mul_nonneg (by positivity) (log_nonneg ((le_div_iff₀ hξ).mpr (by linarith))))
-
-/-- In particular a successful transcript never uses an implicit search-depth parameter. -/
 theorem cyclic_stage_explicit {p : ℕ} [NeZero p] (V : Finset (ZMod p)) {k η ξ K : ℝ}
     (hk : 0 < k) (hV : V.card ≤ 2*k) (he : 0 < η) (he' : η ≤ 1/2)
     (hξ : 0 < ξ) (hK : 0 < K) :
@@ -6366,13 +5909,6 @@ def wordCount (a : ℕ) : ℕ → ℕ
   | 0 => 1
   | n + 1 => 1 + a * wordCount a n
 
-theorem wordCount_eq_sum (a n : ℕ) :
-    wordCount a n = ∑ i ∈ range (n + 1), a ^ i := by
-  induction n with
-  | zero => simp [wordCount]
-  | succ n ih =>
-    rw [wordCount, ih, sum_range_succ' (fun i => a ^ i) (n + 1), mul_sum, pow_zero]
-    simp only [pow_succ', Nat.add_comm 1]
 
 theorem card_words (alphabet : Finset A) (n : ℕ) :
     (words alphabet n).card = wordCount alphabet.card n := by
@@ -6647,17 +6183,6 @@ theorem inv_inverseEta_le_half {x : ℝ} (hx : 0 ≤ x) :
   rw [← one_div, div_le_iff₀ (by linarith : 0 < inverseEta x)]
   linarith
 
-/-- This integer budget satisfies the strict inequality required by the potential argument. -/
-theorem runBudget_suffices (p : ℕ) (x : ℝ) :
-    16 * log (p : ℝ) < (runBudget p x : ℝ) * (inverseEta x)⁻¹ ^ 2 := by
-  have he : 0 < inverseEta x := exp_pos _
-  have hceil := Nat.le_ceil (16 * log (p : ℝ) * inverseEta x ^ 2)
-  have hb : 16 * log (p : ℝ) * inverseEta x ^ 2 < (runBudget p x : ℝ) := by
-    unfold runBudget
-    push_cast
-    linarith only [hceil]
-  rw [inv_pow, ← div_eq_mul_inv]
-  exact (lt_div_iff₀ (pow_pos he 2)).mpr hb
 
 theorem runBudget_le {p : ℕ} {x : ℝ} (hp : 0 < p) (hx : 0 ≤ x) :
     (runBudget p x : ℝ) ≤ 18 * inverseEta x ^ 2 * (1 + log (p : ℝ)) := by
@@ -6685,47 +6210,6 @@ theorem removalBudget_lt {x : ℝ} (hx : 1 ≤ x) :
   push_cast
   linarith
 
-/-- Applying the allotted number of removals, each losing at least the fraction
-`η/2` of the current target, leaves fewer than `k/x²` points. -/
-theorem removalBudget_suffices {x k size : ℝ}
-    (hx : 1 ≤ x) (hk : 0 < k) (hsize : size ≤ 2 * k) :
-    (1 - (inverseEta x)⁻¹ / 2) ^ removalBudget x * size < k * lossRate x := by
-  have hx0 : 0 < x := by linarith
-  let E := inverseEta x
-  have hE : 1 ≤ E := inverseEta_one_le hx0.le
-  have hE0 : 0 < E := zero_lt_one.trans_le hE
-  let t := E⁻¹ / 2
-  have ht : 0 < t := div_pos (inv_pos.mpr hE0) (by norm_num)
-  have hbase : 0 ≤ 1 - t := by
-    change 0 ≤ 1 - E⁻¹ / 2
-    rw [← one_div]
-    have hinv := (div_le_iff₀ hE0).mpr (show (1 : ℝ) ≤ 1 * E by simpa using hE)
-    linarith
-  have hceil := Nat.le_ceil (2 * E * log (2 * x ^ 2))
-  have hcount : 2 * E * log (2 * x ^ 2) < (removalBudget x : ℝ) := by
-    unfold removalBudget
-    push_cast
-    change 2 * E * log (2 * x ^ 2) < 2 + (⌈2 * E * log (2 * x ^ 2)⌉₊ : ℝ)
-    linarith only [hceil]
-  have hprod : log (2 * x ^ 2) < (removalBudget x : ℝ) * t := calc
-    _ = (2 * E * log (2 * x ^ 2)) * t := by
-      dsimp only [t]
-      field_simp [hE0.ne']
-    _ < _ := mul_lt_mul_of_pos_right hcount ht
-  have hpow : (1 - t) ^ removalBudget x < (2 * x ^ 2)⁻¹ := calc
-    _ ≤ exp (-t) ^ removalBudget x :=
-      pow_le_pow_left₀ hbase (by linarith [add_one_le_exp (-t)]) _
-    _ = exp ((removalBudget x : ℝ) * (-t)) := (exp_nat_mul _ _).symm
-    _ < exp (-log (2 * x ^ 2)) := exp_lt_exp.mpr (by linarith only [hprod])
-    _ = _ := by rw [exp_neg, exp_log (by positivity)]
-  change (1 - t) ^ removalBudget x * size < k * lossRate x
-  calc
-    _ ≤ (1 - t) ^ removalBudget x * (2 * k) :=
-      mul_le_mul_of_nonneg_left hsize (pow_nonneg hbase _)
-    _ < (2 * x ^ 2)⁻¹ * (2 * k) := mul_lt_mul_of_pos_right hpow (by positivity)
-    _ = _ := by
-      unfold lossRate
-      field_simp
 
 private theorem log_alphabet_le {p : ℕ} (hp : 0 < p) :
     log (1 + ((univ : Finset (Instruction p)).card : ℝ)) ≤ 6 * (1 + log (p : ℝ)) := by
@@ -6901,72 +6385,7 @@ theorem Stage.logCard_last_containers [DecidableEq P]
   convert h using 1
   ring
 
-/-- Log overhead of the level count. In this application `x₀ = log (p/k)`. -/
-theorem last_active_index_le {x₀ : ℝ} {n : ℕ} (hactive : 5000 < level x₀ n) :
-    (n : ℝ) < log (x₀ / 5000) / log 2 := by
-  have hpos : (0 : ℝ) < 2 ^ n := by positivity
-  have hx : (2 : ℝ) ^ n < x₀ / 5000 := by
-    rw [level_eq_div_pow, lt_div_iff₀ hpos] at hactive
-    apply (lt_div_iff₀ (by norm_num : (0 : ℝ) < 5000)).mpr
-    linarith
-  have hlog := log_lt_log hpos hx
-  rw [log_pow] at hlog
-  exact (lt_div_iff₀ (log_pos (by norm_num : (1 : ℝ) < 2))).mpr hlog
 
-/-- All levels through an active stage, with a common run-length constant. -/
-theorem logCard_all_laws [DecidableEq V]
-    (stage : ℕ → Stage S (Instruction p) V P) (L : ℕ → ℕ)
-    {k n : ℕ} {C : ℝ}
-    (hp : 0 < p) (hk : 0 < k) (hsqrt : p < (k + 1) ^ 2) (hC : 1 ≤ C)
-    (hactive : 5000 < level (log ((p : ℝ) / k)) n)
-    (hL : ∀ i ≤ n, (L i : ℝ) ≤
-      C * inverseEta (level (log ((p : ℝ) / k)) i) ^ 2 * (1 + log (p : ℝ))) :
-    logCard ((range (n + 1)).biUnion (fun i => (stage i).lawList univ (L i))) ≤
-      log (1 + (n + 1 : ℕ)) +
-        7 * C * exp 2000 * (4 * (k : ℝ)) ^ (11 / 25 : ℝ) * (1 + log (p : ℝ)) ^ 2 := by
-  let x₀ := log ((p : ℝ) / k)
-  have hx : 0 ≤ x₀ := by
-    rw [level_eq_div_pow, lt_div_iff₀ (by positivity : (0 : ℝ) < 2 ^ n)] at hactive
-    linarith [show 0 < (5000 : ℝ) * 2 ^ n by positivity]
-  refine le_trans (logCard_biUnion_le _ _ (by positivity : 0 ≤
-    7 * C * exp 2000 * (4 * (k : ℝ)) ^ (11 / 25 : ℝ) * (1 + log (p : ℝ)) ^ 2) ?_) ?_
-  · intro i hi
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    exact (stage i).logCard_laws_power hp hk hsqrt hC
-      (hactive.trans_le (level_antitone hx hin))
-      (show level x₀ i ≤ x₀ from level_antitone hx (Nat.zero_le i)) (hL i hin)
-  · rw [card_range]
-
-/-- All stage container lists together pay one additive level-count term. -/
-theorem logCard_all_containers [DecidableEq P]
-    (stage : ℕ → Stage S (Instruction p) V P) (L R : ℕ → ℕ)
-    {k n : ℕ} {C : ℝ}
-    (hp : 0 < p) (hk : 0 < k) (hsqrt : p < (k + 1) ^ 2) (hC : 1 ≤ C)
-    (hactive : 5000 < level (log ((p : ℝ) / k)) n)
-    (hL : ∀ i ≤ n, (L i : ℝ) ≤
-      C * inverseEta (level (log ((p : ℝ) / k)) i) ^ 2 * (1 + log (p : ℝ)))
-    (hR : ∀ i ≤ n, R i ≤ removalBudget (level (log ((p : ℝ) / k)) i)) :
-    logCard ((range (n + 1)).biUnion (fun i => (stage i).containerList univ (L i) (R i))) ≤
-      log (1 + (n + 1 : ℕ)) +
-        48 * C * exp 3000 * (4 * (k : ℝ)) ^ (33 / 50 : ℝ) *
-          (1 + log (p : ℝ)) ^ 2 * (1 + log (1 + log (p : ℝ))) := by
-  let x₀ := log ((p : ℝ) / k)
-  have hx : 0 ≤ x₀ := by
-    rw [level_eq_div_pow, lt_div_iff₀ (by positivity : (0 : ℝ) < 2 ^ n)] at hactive
-    linarith [show 0 < (5000 : ℝ) * 2 ^ n by positivity]
-  have hp' : (1 : ℝ) ≤ p := by exact_mod_cast hp
-  have hlog : 0 ≤ log (1 + log (p : ℝ)) := log_nonneg (by linarith [log_nonneg hp'])
-  refine le_trans (logCard_biUnion_le _ _ (by positivity : 0 ≤
-    48 * C * exp 3000 * (4 * (k : ℝ)) ^ (33 / 50 : ℝ) *
-      (1 + log (p : ℝ)) ^ 2 * (1 + log (1 + log (p : ℝ)))) ?_) ?_
-  · intro i hi
-    have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
-    exact (stage i).logCard_containers_power hp hk hsqrt hC
-      (hactive.trans_le (level_antitone hx hin))
-      (show level x₀ i ≤ x₀ from level_antitone hx (Nat.zero_le i)) (hL i hin) (hR i hin)
-  · rw [card_range]
-
-/-- The manuscript's explicit removal bound is small enough to halve the level. -/
 theorem removalBudget_shrink {x : ℝ} (hx : 5000 ≤ x) :
     (10 : ℝ) ^ 24 * (removalBudget x : ℝ) < exp (x / 2) := by
   have hx0 : 0 < x := by linarith
@@ -7068,13 +6487,6 @@ def IsCappedLaw (cap : ℝ) (m : P → ℝ) : Prop := IsLaw m ∧ ∀ a, m a ≤
 
 def uniformState : P → ℝ := fun _ => (Fintype.card P : ℝ)⁻¹
 
-theorem uniformState_isLaw [Nonempty P] : IsLaw (uniformState : P → ℝ) := by
-  have hcard : (Fintype.card P : ℝ) ≠ 0 := by positivity
-  constructor
-  · intro a
-    unfold uniformState
-    positivity
-  · simp [uniformState, sum_const, nsmul_eq_mul, hcard]
 
 def heavyAt (cap : ℝ) (m : P → ℝ) : Finset P := by
   classical
@@ -7097,46 +6509,9 @@ theorem heavyAt_card_le {B : ℕ} {m : P → ℝ} (hB : 0 < B) (hm : IsLaw m) :
   rw [← div_eq_mul_inv, div_le_iff₀ hB', one_mul] at hsum
   exact_mod_cast hsum
 
-/-- The heavy test is decoded from the current law. The initial law is uniform
-and the signed tests, tilt, cap, and trim are fixed public stage data. -/
-def uniformStage {p : ℕ} (cap : ℝ) (signedTests : Fin 4 × Fin p → P → ℝ)
-    (tilt : (P → ℝ) → (P → ℝ) → P → ℝ) (trim : Finset P → (P → ℝ) → P → ℝ) :
-    Stage (P → ℝ) (Instruction p) (P → ℝ) P := by
-  classical
-  exact {
-    reset := uniformState
-    step := fun m instruction => tilt m (match instruction with
-      | .inl test => signedTests test
-      | .inr _ => fun a => if a ∈ heavyAt cap m then -1 else 0)
-    law := fun m => trim (heavyAt cap m) m
-    heavy := heavyAt cap
-  }
 
 omit [Fintype P] in
-private theorem foldl_preserves {Q : Type*} {A : Type*} (step : Q → A → Q)
-    (invariant : Q → Prop) (hs : ∀ q a, invariant q → invariant (step q a))
-    (record : List A) (start : Q) (hstart : invariant start) :
-    invariant (record.foldl step start) := by
-  induction record generalizing start with
-  | nil => exact hstart
-  | cons a record ih => exact ih (step start a) (hs start a hstart)
 
-/-- A tilt preserving probability laws gives the heavy-set size bound for every
-word in the encoding, including words the target-dependent algorithm would never select. -/
-theorem uniformStage_heavy_le {p B : ℕ} [Nonempty P] (hB : 0 < B)
-    (signedTests : Fin 4 × Fin p → P → ℝ)
-    (tilt : (P → ℝ) → (P → ℝ) → P → ℝ) (trim : Finset P → (P → ℝ) → P → ℝ)
-    (htilt : ∀ m f, IsLaw m → IsLaw (tilt m f)) (record : List (Instruction p)) :
-    ((uniformStage (B : ℝ)⁻¹ signedTests tilt trim).outputHeavy record).card ≤ B := by
-  classical
-  let stage := uniformStage (B : ℝ)⁻¹ signedTests tilt trim
-  apply heavyAt_card_le hB
-  apply foldl_preserves stage.step IsLaw _ record stage.reset uniformState_isLaw
-  intro m instruction hm
-  cases instruction <;> exact htilt m _ hm
-
-/-- Filtering the over-enumeration by the cap and the law axioms gives a list of
-genuine capped probability laws. -/
 def Stage.cappedLawList {S : Type*} {p : ℕ}
     (stage : Stage S (Instruction p) (P → ℝ) P) (cap : ℝ) (L : ℕ) : Finset (P → ℝ) := by
   classical
@@ -7163,22 +6538,6 @@ theorem Stage.logCard_cappedLaws_power {S : Type*} {p k L : ℕ}
   exact (logCard_mono (filter_subset _ _)).trans
     (stage.logCard_laws_power hp hk hsqrt hC hx hupper hL)
 
-/-- The joint law family used in §4 contains only capped probability laws. It
-inherits the all-stage logarithmic budget from the unfiltered descriptions. -/
-theorem logCard_all_cappedLaws {S : Type*} {p k n : ℕ}
-    (stage : ℕ → Stage S (Instruction p) (P → ℝ) P) (cap : ℝ) (L : ℕ → ℕ) {C : ℝ}
-    (hp : 0 < p) (hk : 0 < k) (hsqrt : p < (k + 1) ^ 2) (hC : 1 ≤ C)
-    (hactive : 5000 < level (Real.log ((p : ℝ) / k)) n)
-    (hL : ∀ i ≤ n, (L i : ℝ) ≤
-      C * inverseEta (level (Real.log ((p : ℝ) / k)) i) ^ 2 * (1 + Real.log (p : ℝ))) :
-    logCard ((range (n + 1)).biUnion (fun i => (stage i).cappedLawList cap (L i))) ≤
-      Real.log (1 + (n + 1 : ℕ)) +
-        7 * C * Real.exp 2000 * (4 * (k : ℝ)) ^ (11 / 25 : ℝ) * (1 + Real.log (p : ℝ)) ^ 2 := by
-  classical
-  refine (logCard_mono ?_).trans (logCard_all_laws stage L hp hk hsqrt hC hactive hL)
-  intro law hlaw
-  obtain ⟨i, hi, hmem⟩ := mem_biUnion.mp hlaw
-  exact mem_biUnion.mpr ⟨i, hi, (mem_filter.mp hmem).1⟩
 
 end
 
@@ -7264,20 +6623,6 @@ theorem recordedUnion_mem {p L R : ℕ} (hσ : Fintype.card σ = 2 * p)
     exact ⟨(encodeFittingWord_length hσ source).trans_le (hL source hsource),
       fun _ _ => mem_univ _⟩
 
-theorem fittedLaw_mem {p L : ℕ} (hσ : Fintype.card σ = 2 * p)
-    (tests : σ → P → ℝ) (η cap : ℝ) (F : Finset P)
-    (word : List (Fitting.Instruction σ)) (hL : word.length ≤ L)
-    (hfit : Fitting.Fitted F tests η cap
-      (Fitting.clipped (Fitting.heavy cap (Fitting.decode tests η cap word))
-        (Fitting.decode tests η cap word))) :
-    Fitting.clipped (Fitting.heavy cap (Fitting.decode tests η cap word))
-        (Fitting.decode tests η cap word) ∈
-      (fittingStage hσ tests η cap).cappedLawList (2 * cap) L := by
-  refine (Stage.mem_cappedLawList _).mpr ⟨⟨⟨fun a => (hfit.2.1 a).1, hfit.1⟩,
-    fun a => (hfit.2.1 a).2⟩, encodeFittingWord hσ word, ?_, ?_⟩
-  · simpa only [encodeFittingWord_length] using hL
-  · rw [Stage.outputLaw, fittingStage_replay_eq]
-    rfl
 
 theorem fittingStage_heavy_le {p H : ℕ} [Nonempty P] (hH : 0 < H)
     (hσ : Fintype.card σ = 2 * p) (tests : σ → P → ℝ) (η : ℝ)
@@ -7296,77 +6641,7 @@ theorem fittingStage_heavy_le {p H : ℕ} [Nonempty P] (hH : 0 < H)
   obtain ⟨hpos, hsum⟩ := Fitting.decode_law tests η (H : ℝ)⁻¹ decodedWord
   exact heavyAt_card_le hH ⟨fun a => (hpos a).le, hsum⟩
 
-/-- The implementation's two alternatives land in the target-independent
-families counted by the transcript bounds. -/
-theorem fitting_stage_enumerated {p : ℕ} [Nonempty P]
-    (hσ : Fintype.card σ = 2 * p) {tests : σ → P → ℝ} (htests : ∀ j a, |tests j a| ≤ 1)
-    {η cap θ : ℝ} (hη : 0 < η) (hη' : η ≤ 1 / 2) (hcap : 0 ≤ cap) (hθ : 0 < θ)
-    (L : ℕ) (hL : 16 * Real.log (Fintype.card P) < L * η ^ 2)
-    (R : ℕ) (V : Finset P) (hR : (1 - η / 2) ^ R * V.card < θ) :
-    (∃ F ⊆ V, θ ≤ F.card ∧ ∃ μ ∈ (fittingStage hσ tests η cap).cappedLawList (2 * cap) L,
-      Fitting.Fitted F tests η cap μ) ∨
-    (∃ container ∈ (fittingStage hσ tests η cap).containerList univ L R,
-      ((V \ container).card : ℝ) < θ) := by
-  rcases Fitting.stage_alternative htests hη hη' hcap hθ L hL R V hR with
-    ⟨F, hsub, hsize, word, hword, hfit⟩ | ⟨records, hlen, hwords, hloss⟩
-  · exact Or.inl ⟨F, hsub, hsize, _, fittedLaw_mem hσ tests η cap F word hword hfit, hfit⟩
-  · exact Or.inr ⟨_, recordedUnion_mem hσ tests η cap records hlen hwords, hloss⟩
 
-/-- The scalar budgets instantiate the fitting dichotomy at an active level. -/
-theorem fitting_stage_at_level {p k : ℕ} [Nonempty P]
-    (hσ : Fintype.card σ = 2 * p) (hP : Fintype.card P = p)
-    {tests : σ → P → ℝ} (htests : ∀ j a, |tests j a| ≤ 1)
-    {x : ℝ} (hx : 5000 < x) (hk : 0 < k) (V : Finset P)
-    (hsize : (V.card : ℝ) ≤ 2 * (k : ℝ)) :
-    let cap := ((10 ^ 24 * k : ℕ) : ℝ)⁻¹
-    let η := (inverseEta x)⁻¹
-    let stage := fittingStage hσ tests η cap
-    (∃ F ⊆ V, (k : ℝ) * lossRate x ≤ F.card ∧
-      ∃ μ ∈ stage.cappedLawList (2 * cap) (runBudget p x), Fitting.Fitted F tests η cap μ) ∨
-    (∃ container ∈ stage.containerList univ (runBudget p x) (removalBudget x),
-      (container.card : ℝ) ≤ Real.exp (x / 2) * (k : ℝ) ∧
-        ((V \ container).card : ℝ) < (k : ℝ) * lossRate x) := by
-  intro cap η stage
-  have hx0 : 0 < x := by linarith
-  have hη : 0 < η := inv_pos.mpr (Real.exp_pos _)
-  have hcap : 0 < cap := by dsimp only [cap]; positivity
-  have hθ : 0 < (k : ℝ) * lossRate x := by unfold lossRate; positivity
-  have hrun : 16 * Real.log (Fintype.card P) < (runBudget p x : ℝ) * η ^ 2 := by
-    rw [hP]
-    exact runBudget_suffices p x
-  have hout := fitting_stage_enumerated hσ htests hη (inv_inverseEta_le_half hx0.le)
-    hcap.le hθ (runBudget p x) hrun (removalBudget x) V
-    (removalBudget_suffices (by linarith) (by positivity) hsize)
-  rcases hout with hfit | ⟨container, hmem, hloss⟩
-  · exact Or.inl hfit
-  · refine Or.inr ⟨container, hmem, ?_, hloss⟩
-    exact stage.container_card_le_shrink hx.le le_rfl
-      (fun word _ => fittingStage_heavy_le (by positivity : 0 < 10 ^ 24 * k) hσ tests η word) hmem
-
-/-- A single last-stage family covers every admissible list of records and has
-both the cardinality and member-size bounds required in §1. -/
-theorem fitting_terminal_family {p k L R : ℕ} [Nonempty P]
-    (hσ : Fintype.card σ = 2 * p) (tests : σ → P → ℝ) {C x : ℝ}
-    (hp : 0 < p) (hk : 0 < k) (hC : 1 ≤ C) (hx : 5000 < x) (hstop : x ≤ 10000)
-    (hL : (L : ℝ) ≤ C * inverseEta x ^ 2 * (1 + Real.log (p : ℝ)))
-    (hR : R ≤ removalBudget x) :
-    let cap := ((10 ^ 24 * k : ℕ) : ℝ)⁻¹
-    let η := (inverseEta x)⁻¹
-    ∃ family : Finset (Finset P),
-      logCard family ≤
-        24 * C * (inverseEta 10000) ^ 3 * (1 + Real.log (2 * (10000 : ℝ) ^ 2)) *
-          (1 + Real.log (p : ℝ)) ^ 2 ∧
-      (∀ container ∈ family, (container.card : ℝ) ≤ Real.exp 5000 * (k : ℝ)) ∧
-      (∀ records : List (List (Fitting.Instruction σ)), records.length ≤ R →
-        (∀ word ∈ records, word.length ≤ L) →
-        Fitting.recordedUnion tests η cap records ∈ family) := by
-  intro cap η
-  let stage := fittingStage hσ tests η cap
-  refine ⟨stage.containerList univ L R, stage.logCard_last_containers hp hC hx hstop hL hR,
-    ?_, fun records hlen hwords => recordedUnion_mem hσ tests η cap records hlen hwords⟩
-  intro container hmem
-  exact stage.terminal_card_le hx hstop hR
-    (fun word _ => fittingStage_heavy_le (by positivity : 0 < 10 ^ 24 * k) hσ tests η word) hmem
 
 end
 
@@ -7483,38 +6758,6 @@ theorem concreteCatalog_container_mem (p : ℕ) [NeZero p] (i : ℕ)
       (concreteCatalog p).containers (i + 1) :=
   Transcripts.recordedUnion_mem (cyclic_alphabet p) _ _ _ ws hlen hword
 
-/-- Every listed container, including a terminal one, is the union decoded
-from a single stage's records. -/
-theorem concreteCatalog_mem_containers_iff (p : ℕ) [NeZero p] (i : ℕ) (P : Points p) :
-    P ∈ (concreteCatalog p).containers (i + 1) ↔
-      ∃ ws : List (List (Fitting.Instruction (ZMod p × Bool))), ws.length ≤ fittingPeels p i ∧
-        (∀ w ∈ ws, w.length ≤ fittingWords p i) ∧
-        P = Fitting.recordedUnion (Fitting.cyclicTests p) (eta (x p i)) (fittingCap p) ws := by
-  constructor
-  · intro hP
-    change P ∈ (cyclicDecoder p i).containerList univ (fittingWords p i) (fittingPeels p i) at hP
-    obtain ⟨records, hrecords, rfl⟩ := mem_image.mp hP
-    obtain ⟨hlen, hwords⟩ := Transcripts.mem_words.mp hrecords
-    let decodeWord (w : List (Transcripts.Instruction p)) :=
-      (w.map (Transcripts.instructionEquiv (cyclic_alphabet p)).symm).reverse
-    let ws := records.map decodeWord
-    refine ⟨ws, by simpa only [ws, List.length_map] using hlen, ?_, ?_⟩
-    · intro w hw
-      obtain ⟨record, hrecord, rfl⟩ := List.mem_map.mp hw
-      simpa only [decodeWord, List.length_reverse, List.length_map] using
-        (Transcripts.mem_words.mp (hwords record hrecord)).1
-    · have hcomp : Transcripts.encodeFittingWord (cyclic_alphabet p) ∘ decodeWord = id := by
-        funext word
-        simp [Transcripts.encodeFittingWord, decodeWord, List.map_map, Function.comp_def]
-      have hmap : ws.map (Transcripts.encodeFittingWord (cyclic_alphabet p)) = records := by
-        simp only [ws, List.map_map, hcomp, List.map_id]
-      calc
-        (cyclicDecoder p i).outputContainer records =
-            (cyclicDecoder p i).outputContainer (ws.map (Transcripts.encodeFittingWord (cyclic_alphabet p))) :=
-          congrArg (cyclicDecoder p i).outputContainer hmap.symm
-        _ = _ := Transcripts.fittingStage_outputContainer_eq (cyclic_alphabet p) _ _ _ ws
-  · rintro ⟨ws, hlen, hword, rfl⟩
-    exact concreteCatalog_container_mem p i ws hlen hword
 
 private theorem concreteCatalog_law_mem (i : ℕ) (w : List (Fitting.Instruction (ZMod p × Bool)))
     (hlen : w.length ≤ fittingWords p i)
@@ -7580,19 +6823,7 @@ theorem concreteCatalog_spec (p : ℕ) [NeZero p] : StageSpec (concreteCatalog p
     · exact Or.inr ⟨_, concreteCatalog_container_mem p i ws hlen hwords,
         by simpa only [fittingCap, mul_comm] using hcut.le⟩
 
-theorem concreteCatalog_card_laws (p : ℕ) [NeZero p] (i : ℕ) :
-    ((concreteCatalog p).laws i).card ≤ Transcripts.wordCount (4 * p + 1) (fittingWords p i) := by
-  change ((cyclicDecoder p i).cappedLawList _ _).card ≤ _
-  refine (card_filter_le _ _).trans ?_
-  simpa only [card_univ, Transcripts.card_instruction] using
-    (cyclicDecoder p i).card_lawList_le univ (fittingWords p i)
 
-theorem concreteCatalog_card_containers (p : ℕ) [NeZero p] (i : ℕ) :
-    ((concreteCatalog p).containers (i + 1)).card ≤
-      Transcripts.wordCount (Transcripts.wordCount (4 * p + 1) (fittingWords p i))
-        (fittingPeels p i) := by
-  simpa only [concreteCatalog, card_univ, Transcripts.card_instruction] using
-    (cyclicDecoder p i).card_containerList_le univ (fittingWords p i) (fittingPeels p i)
 
 private theorem fittingWords_real_le (p : ℕ) [NeZero p] {i : ℕ} (hi : i < stageCount p) :
     (fittingWords p i : ℝ) ≤ 18 * Transcripts.inverseEta (x p i) ^ 2 * (1 + log (p : ℝ)) :=
@@ -7934,33 +7165,6 @@ theorem paperRate_le {N p k : ℝ} (hN : 0 ≤ N) (hp : 1 ≤ p)
     _ ≤ 4*Real.exp (r/10000)*e := by gcongr
     _ = _ := by rw [mul_assoc, ← Real.exp_add]; congr 2; ring
 
-/-- If the logarithmic family-and-shift cost is o(√k), the explicit finite error tends to zero. -/
-theorem paperRate_tendsto {N p k : ℕ → ℝ} (hN : ∀ n, 0 ≤ N n) (hp : ∀ n, 1 ≤ p n)
-    (hk : Tendsto k atTop atTop)
-    (hcost : (fun n ↦ Real.log (1+N n*p n)) =o[atTop] (fun n ↦ Real.sqrt (k n))) :
-    Tendsto (fun n ↦ paperRate (N n) (p n) (k n)) atTop (𝓝 0) := by
-  have hr := Real.tendsto_sqrt_atTop.comp hk
-  have hu : Tendsto (fun n ↦ 4*Real.exp (-(8:ℝ)/10000*Real.sqrt (k n))) atTop (𝓝 0) := by
-    simpa only [mul_zero, Function.comp_apply] using (Real.tendsto_exp_atBot.comp
-      (hr.const_mul_atTop_of_neg (show -(8:ℝ)/10000 < 0 by norm_num))).const_mul 4
-  apply squeeze_zero' _ _ hu
-  · exact Filter.Eventually.of_forall fun n ↦ by
-      dsimp [paperRate]
-      have hp0 := (zero_le_one.trans (hp n))
-      have hN0 := hN n
-      positivity
-  · filter_upwards [hr.eventually_ge_atTop (10^16), hcost.bound (show 0 < (1:ℝ)/10000 by norm_num)]
-      with n hn hc
-    apply paperRate_le (hN n) (hp n) hn
-    have hpos : 0 < 1+N n*p n := by
-      have hh := mul_nonneg (hN n) (zero_le_one.trans (hp n))
-      linarith
-    have hlog : Real.log (1+N n*p n) ≤ Real.sqrt (k n)/10000 := by
-      simp only [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at hc
-      linarith [le_abs_self (Real.log (1+N n*p n))]
-    have h := Real.exp_le_exp.mpr hlog
-    rw [Real.exp_log hpos] at h
-    linarith
 
 end
 end Green39.Smooth
@@ -7998,38 +7202,7 @@ theorem eqFourFailure_le {p : ℕ} [NeZero p] {ι : Type*} (I : Finset ι) (μ :
     (by rwa [ZMod.card]) hn hm hc
   simpa only [eqFourFailure, paperRate, ZMod.card] using h
 
-private theorem eqFourFailure_nonneg {p : ℕ} [NeZero p] {ι : Type*}
-    (I : Finset ι) (μ : ι → ZMod p → ℝ) : 0 ≤ eqFourFailure I μ := by
-  unfold eqFourFailure splitProb splitMean sliceMean mean
-  apply div_nonneg _ (Nat.cast_nonneg _)
-  apply Finset.sum_nonneg
-  intro A _
-  apply div_nonneg _ (Nat.cast_nonneg _)
-  exact Finset.sum_nonneg (fun _ _ ↦ by dsimp only; split <;> norm_num)
 
-/-- Equation (4) with probability tending to one. The family may vary with p.
-The input from §3 is precisely that the logarithm of the law-and-shift count is o(√k). -/
-theorem eqFourFailure_tendsto {p : ℕ → ℕ} [∀ n, NeZero (p n)] {ι : ℕ → Type*}
-    (I : ∀ n, Finset (ι n)) (μ : ∀ n, ι n → ZMod (p n) → ℝ)
-    (hp : Tendsto p atTop atTop)
-    (hn : ∀ n i, i ∈ I n → ∀ x, 0 ≤ μ n i x)
-    (hm : ∀ n i, i ∈ I n → ∑ x, μ n i x = 1)
-    (hc : ∀ n i, i ∈ I n → ∀ x, μ n i x ≤ 2/(10^24*((p n).sqrt:ℝ)))
-    (hcost : (fun n ↦ Real.log (1+((I n).card:ℝ)*(p n))) =o[atTop]
-      (fun n ↦ Real.sqrt ((p n).sqrt:ℝ))) :
-    Tendsto (fun n ↦ eqFourFailure (I n) (μ n)) atTop (𝓝 0) := by
-  have hs : Tendsto (fun n ↦ (p n).sqrt) atTop atTop := by
-    apply tendsto_atTop.mpr
-    intro a
-    filter_upwards [hp.eventually_ge_atTop (a^2)] with n h
-    exact Nat.le_sqrt'.mpr h
-  have hr : Tendsto (fun n ↦ ((p n).sqrt:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp hs
-  have hrate := paperRate_tendsto (N := fun n ↦ ((I n).card:ℝ)) (p := fun n ↦ (p n:ℝ))
-    (fun _ ↦ Nat.cast_nonneg _) (fun n ↦ by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne (p n)))
-    hr hcost
-  apply squeeze_zero' (Eventually.of_forall (fun n ↦ eqFourFailure_nonneg (I n) (μ n))) _ hrate
-  filter_upwards [hp.eventually_ge_atTop 4] with n h
-  exact eqFourFailure_le _ _ h (hn n) (hm n) (hc n)
 
 end
 end Green39.Smooth

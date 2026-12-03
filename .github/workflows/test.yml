@@ -67,6 +67,8 @@ jobs:
         run: python3 -I tests/test_review_vote.py && python3 -I tests/test_proposal_vote.py
       - name: Shortest-proof rule before compiling (prooflen, batch prepare); proofs filed early closed for good
         run: python3 -I tests/test_prooflen.py && bash tests/test_batch_prepare.sh && python3 -I tests/test_filed_early.py
+      - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
+        run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
       - name: Merger one-file rule from the head before the merge ref, merge API tried twice
         run: python3 -I tests/test_verdict_head_route.py
       - name: GitHub read retries and gone-PR detection
@@ -78,6 +80,12 @@ jobs:
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
+      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
+        run: bash tests/test_oma_batch.sh
+      - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
+        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs
+      - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
+        run: bash tests/test_site_batch.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs

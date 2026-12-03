@@ -138,39 +138,6 @@ lemma no000 (u : List ℕ) (hu : ¬ [1, 1] <:+: u) (hl : ∀ x ∈ u, x = 0 ∨ 
           · exact hu ⟨[], r, by simp⟩
       · exact ih hu' hl' h
 
-/-- No 10101 in the image of a word without 000. -/
-lemma no10101 (u : List ℕ) (hu : ¬ [0, 0, 0] <:+: u) (hl : ∀ x ∈ u, x = 0 ∨ x = 1) :
-    ¬ [1, 0, 1, 0, 1] <:+: sig u := by
-  induction u with
-  | nil => simp [sig]
-  | cons x t ih =>
-    have hu' : ¬ [0, 0, 0] <:+: t := fun h => hu (h.trans (List.suffix_cons x t).isInfix)
-    have hl' : ∀ y ∈ t, y = 0 ∨ y = 1 := fun y hy => hl y (by simp [hy])
-    rcases hl x (by simp) with rfl | rfl
-    · show ¬ [1, 0, 1, 0, 1] <:+: 0 :: 1 :: sig t
-      rw [List.infix_cons_iff, List.infix_cons_iff]
-      rintro (h | h | h)
-      · simp at h
-      · rcases t with _ | ⟨y, r⟩
-        · simp [sig] at h
-        rcases hl' y (by simp) with rfl | rfl
-        · rcases r with _ | ⟨z, r'⟩
-          · simp [sig] at h
-          rcases hl' z (by simp) with rfl | rfl
-          · exact hu ⟨[], r', by simp⟩
-          · rcases sig_head r' with h0 | ⟨q, hq⟩
-            · simp [sig, h0] at h
-            · simp [sig, hq] at h
-        · rcases sig_head r with h0 | ⟨q, hq⟩
-          · simp [sig, h0] at h
-          · simp [sig, hq] at h
-      · exact ih hu' hl' h
-    · show ¬ [1, 0, 1, 0, 1] <:+: 0 :: sig t
-      rw [List.infix_cons_iff]
-      rintro (h | h)
-      · simp at h
-      · exact ih hu' hl' h
-
 lemma fib_no11 (n : ℕ) : ¬ [1, 1] <:+: fib n := by
   cases n with
   | zero => intro h; have := h.length_le; simp [fib] at this
@@ -180,13 +147,6 @@ lemma fib_no000 (n : ℕ) : ¬ [0, 0, 0] <:+: fib n := by
   cases n with
   | zero => intro h; have := h.length_le; simp [fib] at this
   | succ n => exact no000 _ (fib_no11 n) (letters_fib n)
-
-lemma fib_no10101 (n : ℕ) : ¬ [1, 0, 1, 0, 1] <:+: fib n := by
-  cases n with
-  | zero => intro h; have := h.length_le; simp [fib] at this
-  | succ n => exact no10101 _ (fib_no000 n) (letters_fib n)
-
-/-! ### Reading the infinite word -/
 
 lemma fw_eq {i K : ℕ} (h : i < K) : fw i = (fib K).getD i 0 := by
   unfold fw
@@ -227,23 +187,6 @@ lemma F1 (p : ℕ) (h : fw p = 1) : fw (p + 1) = 0 := by
     interval_cases i
     · rw [← fw_eq (by omega)]; simp [h]
     · rw [← fw_eq (by omega)]; simp [h1]
-
-lemma F2 (p : ℕ) (h1 : fw p = 1) (h2 : fw (p + 1) = 0) (h3 : fw (p + 2) = 1)
-    (h4 : fw (p + 3) = 0) : fw (p + 4) = 0 := by
-  rcases fw_letter (p + 4) with h5 | h5
-  · exact h5
-  · exfalso
-    apply fib_no10101 (p + 5)
-    have hl := length_fib (p + 5)
-    refine infix_of_getD _ _ p (by simp; omega) (fun i hi => ?_)
-    simp at hi
-    interval_cases i
-    · rw [← fw_eq (by omega)]; simp [h1]
-    · rw [← fw_eq (by omega)]; simp [h2]
-    · rw [← fw_eq (by omega)]; simp [h3]
-    · rw [← fw_eq (by omega)]; simp [h4]
-    · rw [← fw_eq (by omega)]; simp [h5]
-
 
 lemma F0 (p : ℕ) (h1 : fw p = 0) (h2 : fw (p + 1) = 0) : fw (p + 2) = 1 := by
   rcases fw_letter (p + 2) with h3 | h3

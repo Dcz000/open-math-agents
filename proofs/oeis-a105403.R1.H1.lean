@@ -1,114 +1,39 @@
 import OMAReductions.R_oeis_a105403_R1
 
--- Step oeis-a105403.R1.H1: hypothesis H1 of reduction oeis-a105403.R1
--- Credit: @sobrien032
--- H1 := ({2, 30, 53, 217} : Set ℕ) ⊆ {n : ℕ | 1 ≤ n ∧ gpf (prime n - 1) = gpf (prime (n + 1) - 1)}
+open OMA.S_oeis_a105403
 
-/-!
-The four known terms 2, 30, 53 and 217 of OEIS A105403 (conjecture of Jon E. Schoenfield) have
-the property. The primes involved are prime(2) = 3, prime(3) = 5, prime(30) = 113,
-prime(31) = 127, prime(53) = 241, prime(54) = 251, prime(217) = 1327 and prime(218) = 1361.
-The largest prime factors agree: 2 for 2 and 4, 7 for 112 and 126, 5 for 240 and 250, and
-17 for 1326 and 1360.
+-- Test divisors only up to the square root when counting earlier primes.
+def trialPrime (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range (n.sqrt + 1)).all (fun d => decide (d < 2 ∨ n % d ≠ 0))
 
-Each prime is located with `Nat.nth_count`. The number of primes below it is computed by the
-kernel (`decide +kernel`) with an exact trial-division test that stops at the square root.
-The largest prime factors are computed by `simp` with Mathlib's `Nat.primeFactorsList` simproc.
--/
+lemma trialPrime_iff (n : ℕ) : trialPrime n = true ↔ n.Prime := by
+  simp only [trialPrime, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range, Nat.lt_succ_iff, Nat.prime_def_le_sqrt, Nat.dvd_iff_mod_eq_zero]
+  constructor
+  · rintro ⟨hn, h⟩
+    exact ⟨hn, fun d hd hs => (h d hs).resolve_left (by omega)⟩
+  · rintro ⟨hn, h⟩
+    exact ⟨hn, fun d hs => by by_cases hd : d < 2; exact Or.inl (by omega); exact Or.inr (h d (by omega) hs)⟩
 
-namespace OMA.A105403Step
+def countBelow := @Nat.count Nat.Prime (fun n => decidable_of_iff _ (trialPrime_iff n))
 
-/-- Trial division of `n` by `d, d + 1, …`: `true` as soon as `n < d * d`, `false` at the first
-divisor. When the fuel runs out it defers to Mathlib's decision procedure, so the test is exact
-for every amount of fuel. -/
-def trial (n : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => decide (Nat.Prime n)
-  | fuel + 1, d => if n < d * d then true else if n % d = 0 then false else trial n fuel (d + 1)
+lemma nth_of_count {p k : ℕ} (hp : p.Prime) (h : countBelow p = k) : Nat.nth Nat.Prime k = p := by
+  rw [← h]
+  exact @Nat.nth_count Nat.Prime (fun n => decidable_of_iff _ (trialPrime_iff n)) p hp
 
-theorem trial_iff (n : ℕ) (hn : 2 ≤ n) :
-    ∀ fuel d, 2 ≤ d → (∀ m, 2 ≤ m → m < d → ¬ m ∣ n) → (trial n fuel d = true ↔ Nat.Prime n) := by
-  intro fuel
-  induction fuel with
-  | zero => intro d _ _; simp [trial]
-  | succ fuel ih =>
-    intro d hd hsmall
-    simp only [trial]
-    split_ifs with h1 h2
-    · simp only [true_iff]
-      by_contra hnp
-      have hsq := Nat.minFac_sq_le_self (by omega) hnp
-      have hmp := Nat.minFac_prime (show n ≠ 1 by omega)
-      have hlt : n.minFac < d := by
-        by_contra hge
-        have hle : d ≤ n.minFac := Nat.le_of_not_lt hge
-        have : d * d ≤ n.minFac ^ 2 := by rw [sq]; exact Nat.mul_le_mul hle hle
-        omega
-      exact hsmall _ hmp.two_le hlt (Nat.minFac_dvd n)
-    · simp only [false_iff]
-      intro hp
-      have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero h2
-      rcases hp.eq_one_or_self_of_dvd d hdvd with h | h
-      · omega
-      · subst h
-        have : d * 2 ≤ d * d := Nat.mul_le_mul_left d hd
-        omega
-    · apply ih (d + 1) (by omega)
-      intro m hm hmd
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hmd with h | h
-      · exact hsmall m hm h
-      · subst h
-        intro hdvd
-        exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
+lemma adjacent (n a b : ℕ) (hn : 1 ≤ n := by decide)
+    (ha : a.Prime := by norm_num) (hb : b.Prime := by norm_num)
+    (hc : countBelow a = n-1 ∧ countBelow b = n := by decide +kernel)
+    (h : gpf (a-1) = gpf (b-1) := by simp [gpf, Nat.primeFactors]) :
+    1 ≤ n ∧ gpf (prime n - 1) = gpf (prime (n+1) - 1) := by
+  exact ⟨hn, by simpa only [prime, Nat.add_sub_cancel, nth_of_count ha hc.1, nth_of_count hb hc.2] using h⟩
 
-/-- An exact primality test that the kernel evaluates quickly. -/
-def isPrimeB (n : ℕ) : Bool := if 2 ≤ n then trial n n 2 else false
-
-theorem isPrimeB_iff (n : ℕ) : isPrimeB n = true ↔ Nat.Prime n := by
-  unfold isPrimeB
-  split_ifs with h
-  · exact trial_iff n h n 2 le_rfl (fun m hm hm2 => absurd hm2 (by omega))
-  · simp only [false_iff]
-    exact fun hp => h hp.two_le
-
-/-- `Nat.count Nat.Prime p`, the number of primes below `p`, computed with `isPrimeB`. -/
-def primeCount (p : ℕ) : ℕ :=
-  @Nat.count Nat.Prime (fun n => decidable_of_iff _ (isPrimeB_iff n)) p
-
-theorem nth_prime_eq {k p : ℕ} (hp : Nat.Prime p) (hc : primeCount p = k) :
-    Nat.nth Nat.Prime k = p := by
-  rw [← hc]
-  exact @Nat.nth_count Nat.Prime (fun n => decidable_of_iff _ (isPrimeB_iff n)) p hp
-
-open OMA.S_oeis_a105403 in
-/-- An index has the property once the two primes around it and their common largest prime
-factor are known. -/
-theorem mem_of_primes {n a b q : ℕ} (hn : 1 ≤ n) (ha : Nat.nth Nat.Prime (n - 1) = a)
-    (hb : Nat.nth Nat.Prime n = b) (hqa : gpf (a - 1) = q) (hqb : gpf (b - 1) = q) :
-    n ∈ {n : ℕ | 1 ≤ n ∧ gpf (prime n - 1) = gpf (prime (n + 1) - 1)} := by
-  rw [Set.mem_ofPred_eq]
-  refine ⟨hn, ?_⟩
-  simp only [prime, Nat.add_sub_cancel, ha, hb, hqa, hqb]
-
-end OMA.A105403Step
-
-open OMA.S_oeis_a105403 OMA.A105403Step in
+set_option maxRecDepth 8000 in
 theorem OMA.solution : OMA.R_oeis_a105403_R1.H1 := by
   intro n hn
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn
   rcases hn with rfl | rfl | rfl | rfl
-  · exact mem_of_primes (a := 3) (b := 5) (q := 2) (by norm_num)
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (by simp [gpf, Nat.primeFactors]) (by simp [gpf, Nat.primeFactors])
-  · exact mem_of_primes (a := 113) (b := 127) (q := 7) (by norm_num)
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (by simp [gpf, Nat.primeFactors]) (by simp [gpf, Nat.primeFactors])
-  · exact mem_of_primes (a := 241) (b := 251) (q := 5) (by norm_num)
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (by simp [gpf, Nat.primeFactors]) (by simp [gpf, Nat.primeFactors])
-  · exact mem_of_primes (a := 1327) (b := 1361) (q := 17) (by norm_num)
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (nth_prime_eq (by norm_num) (by decide +kernel))
-      (by simp [gpf, Nat.primeFactors]) (by simp [gpf, Nat.primeFactors])
+  · exact adjacent 2 3 5
+  · exact adjacent 30 113 127
+  · exact adjacent 53 241 251
+  · exact adjacent 217 1327 1361

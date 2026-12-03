@@ -97,17 +97,6 @@ end OMA.S_mo_475626
 
 namespace OMA.S_mo_475626
 
-lemma shift_bijective_dvd_sum {n : ℕ} {b : Fin (n+1) → ℕ} (h : Function.Bijective (shift b)) :
-    n+1 ∣ ∑ i, b i := by
-  let f (j : Fin (n+1)) : ZMod (n+1) := j.val
-  have hh := (Equiv.ofBijective (shift b) h).sum_comp f
-  change ∑ j, f (shift b j) = ∑ j, f j at hh
-  have hf (j : Fin (n+1)) : f (shift b j)=f j+(b j : ZMod (n+1)) := by
-    simp [f,shift,ZMod.natCast_mod]
-  simp only [hf,Finset.sum_add_distrib,add_eq_left] at hh
-  exact (ZMod.natCast_eq_zero_iff _ _).mp (by
-    simpa using hh)
-
 end OMA.S_mo_475626
 
 theorem OMA.solution : type_of% @OMA.S_mo_475626.main := by

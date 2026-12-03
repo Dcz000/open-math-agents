@@ -3,6 +3,9 @@ import Mathlib.Tactic
 
 /-!
 # Proof of maximalLength_pow_eventually
+
+Original formalization by @mattdorman. This shortening factors the coordinate order
+argument and uses the standard real-power identities and inverse-threshold equivalence.
 -/
 
 section OMAHelpers
@@ -70,21 +73,14 @@ lemma oma_comb_lt₂_left {m n : ℕ} {a₁ a₂ b₁ b₂ : Fin 3 → ℕ}
     (hb₂ : Set.range b₂ ⊆ Set.Icc 1 n)
     (h : lt₂ a₁ a₂) : lt₂ (oma_comb n a₁ b₁) (oma_comb n a₂ b₂) := by
   obtain ⟨i, j, hij, hi, hj⟩ := h
-  refine ⟨i, j, hij, ?_, ?_⟩
-  · have ha₁i := (Set.mem_Icc.1 (ha₁ ⟨i, rfl⟩)).1
-    have hb₁i := (Set.mem_Icc.1 (hb₁ ⟨i, rfl⟩)).2
-    have hb₂i := (Set.mem_Icc.1 (hb₂ ⟨i, rfl⟩)).1
-    have hsub : (a₁ i - 1) + 1 ≤ a₂ i - 1 := by omega
-    have hmul : ((a₁ i - 1) + 1) * n ≤ (a₂ i - 1) * n := Nat.mul_le_mul_right n hsub
-    dsimp [oma_comb]
-    linarith [Nat.succ_mul (a₁ i - 1) n]
-  · have ha₁j := (Set.mem_Icc.1 (ha₁ ⟨j, rfl⟩)).1
-    have hb₁j := (Set.mem_Icc.1 (hb₁ ⟨j, rfl⟩)).2
-    have hb₂j := (Set.mem_Icc.1 (hb₂ ⟨j, rfl⟩)).1
-    have hsub : (a₁ j - 1) + 1 ≤ a₂ j - 1 := by omega
-    have hmul : ((a₁ j - 1) + 1) * n ≤ (a₂ j - 1) * n := Nat.mul_le_mul_right n hsub
-    dsimp [oma_comb]
-    linarith [Nat.succ_mul (a₁ j - 1) n]
+  have hc (k : Fin 3) (hk : a₁ k < a₂ k) :
+      (a₁ k - 1) * n + b₁ k < (a₂ k - 1) * n + b₂ k := by
+    have ha := (Set.mem_Icc.1 (ha₁ ⟨k, rfl⟩)).1
+    have hb := (Set.mem_Icc.1 (hb₁ ⟨k, rfl⟩)).2
+    have hc := (Set.mem_Icc.1 (hb₂ ⟨k, rfl⟩)).1
+    have hmul := Nat.mul_le_mul_right n (show (a₁ k - 1) + 1 ≤ a₂ k - 1 by omega)
+    linarith [Nat.succ_mul (a₁ k - 1) n]
+  exact ⟨i, j, hij, hc i hi, hc j hj⟩
 
 lemma oma_comb_lt₂_right {n : ℕ} (a : Fin 3 → ℕ) {b₁ b₂ : Fin 3 → ℕ}
     (h : lt₂ b₁ b₂) : lt₂ (oma_comb n a b₁) (oma_comb n a b₂) := by
@@ -197,21 +193,15 @@ theorem OMA.solution : type_of% @Arxiv.«1609.08688».maximalLength_pow_eventual
     Real.rpow_le_rpow (le_of_lt hm_pos_real) hm_le_pow he_nonneg
   have hpow_Id : (((n ^ (k + 1) : ℕ) : ℝ)) ^ e = ((n : ℝ) ^ e) ^ k * (n : ℝ) ^ e := by
     push_cast
-    rw [← Real.rpow_natCast (n : ℝ) (k + 1), ← Real.rpow_mul (le_of_lt hn0)]
-    push_cast
-    rw [add_mul, one_mul, Real.rpow_add hn0, ← Real.rpow_natCast ((n : ℝ) ^ e) k,
-      ← Real.rpow_mul (le_of_lt hn0), mul_comm e (k : ℝ)]
+    rw [← Real.rpow_natCast_mul hn0.le, mul_comm ((k + 1 : ℕ) : ℝ) e,
+      Real.rpow_mul_natCast hn0.le, pow_succ]
   have h_upper : (m : ℝ) ^ e ≤ (maximalLength m : ℝ) * (n : ℝ) ^ e :=
     hm_rpow_le.trans (hpow_Id.trans_le (mul_le_mul_of_nonneg_right hFm_real hne_pos.le))
   have h_thresh_base : ((n : ℝ) ^ e) ^ (1 / (e - b)) ≤ (m : ℝ) :=
     le_of_lt (lt_of_le_of_lt (le_max_right _ _) hM_lt_m)
-  have h_thresh : (n : ℝ) ^ e ≤ (m : ℝ) ^ (e - b) := by
-    have h0_base : 0 ≤ ((n : ℝ) ^ e) ^ (1 / (e - b)) :=
-      Real.rpow_nonneg (le_of_lt hne_pos) _
-    have h1 := Real.rpow_le_rpow h0_base h_thresh_base (le_of_lt hdiff_pos)
-    rw [← Real.rpow_mul (le_of_lt hne_pos), one_div_mul_cancel (ne_of_gt hdiff_pos),
-      Real.rpow_one] at h1
-    exact h1
+  have h_thresh : (n : ℝ) ^ e ≤ (m : ℝ) ^ (e - b) :=
+    (Real.rpow_inv_le_iff_of_pos hne_pos.le hm_pos_real.le hdiff_pos).mp
+      (by simpa only [one_div] using h_thresh_base)
   have h_prod : (m : ℝ) ^ b * (n : ℝ) ^ e ≤ (m : ℝ) ^ e := by
     have hmb_pos : 0 ≤ (m : ℝ) ^ b := Real.rpow_nonneg (le_of_lt hm_pos_real) b
     calc (m : ℝ) ^ b * (n : ℝ) ^ e

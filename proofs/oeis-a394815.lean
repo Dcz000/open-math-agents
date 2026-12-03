@@ -28,31 +28,12 @@ private theorem even_exponent_of_odd_sigma {p e : ℕ} (hp : p.Prime) (hp₂ : p
 
 private theorem midpoint_divisibility {k : ℕ} (ht : TwinMidpoint k) :
     4 ≤ k ∧ 2 ∣ k ∧ (k ≠ 4 → 3 ∣ k) := by
-  have hk : 4 ≤ k := by
-    have hlow := ht.1.two_le
-    by_contra! hlt
-    have heq : k = 3 := by omega
-    subst k
-    exact (by decide : ¬ Nat.Prime 4) ht.2
-  have hodd : Odd (k - 1) := ht.1.odd_of_ne_two (by omega)
-  have htwo : 2 ∣ k := by
-    rw [Nat.odd_iff] at hodd
-    omega
-  refine ⟨hk, htwo, fun hne => ?_⟩
-  have no_three (p : ℕ) (hp : p.Prime) (hlt : 3 < p) : ¬ 3 ∣ p := by
-    intro hd
-    rcases hp.eq_one_or_self_of_dvd 3 hd with h | h <;> omega
-  have h₁ := no_three (k - 1) ht.1 (by omega)
-  have h₂ := no_three (k + 1) ht.2 (by omega)
-  have hdiv := Nat.mod_add_div k 3
-  have hrem := Nat.mod_lt k (by decide : 0 < 3)
-  by_cases hzero : k % 3 = 0
-  · exact Nat.dvd_iff_mod_eq_zero.mpr hzero
-  by_cases hone : k % 3 = 1
-  · have hEq : k - 1 = 3 * (k / 3) := by omega
-    exact (h₁ (hEq ▸ dvd_mul_right 3 (k / 3))).elim
-  · have hEq : k + 1 = 3 * (k / 3 + 1) := by omega
-    exact (h₂ (hEq ▸ dvd_mul_right 3 (k / 3 + 1))).elim
+  have left_two := (Nat.dvd_prime_two_le ht.1 (by decide : 2 ≤ 2)).mp
+  have right_two := (Nat.dvd_prime_two_le ht.2 (by decide : 2 ≤ 2)).mp
+  have left_three := (Nat.dvd_prime_two_le ht.1 (by decide : 2 ≤ 3)).mp
+  have right_three := (Nat.dvd_prime_two_le ht.2 (by decide : 2 ≤ 3)).mp
+  have := ht.1.two_le
+  omega
 
 private theorem three_dvd_sigma_of_odd_two {k : ℕ} (hk : k ≠ 0) (h₂ : 2 ∣ k)
     (he : Odd (k.factorization 2)) : 3 ∣ sigma 1 k :=
@@ -109,28 +90,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394815.main := by
       have hs : ¬ 2 ∣ sigma 1 k := by
         intro hd
         exact hg₂ ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp (Nat.dvd_gcd h₂ hd)).symm
-      have evenFac (p : ℕ) (hm : p ∈ k.primeFactors.erase 2) : Even (k.factorization p) := by
-        have hp' := Nat.mem_primeFactors.mp (Finset.mem_erase.mp hm).2
-        exact even_exponent_of_odd_sigma hp'.1 (Finset.mem_erase.mp hm).1
-          (fun hd => hs (hd.trans (prime_power_sigma_dvd hk0 hp'.1 hp'.2.1)))
-      let w := ∏ p ∈ k.primeFactors.erase 2, p ^ (k.factorization p / 2)
-      have hw : (∏ p ∈ k.primeFactors.erase 2, p ^ k.factorization p) = w ^ 2 := by
-        dsimp [w]
-        rw [← Finset.prod_pow]
-        refine Finset.prod_congr rfl fun p hm => ?_
-        rw [← pow_mul]
-        obtain ⟨a, ha⟩ := evenFac p hm
-        rw [show k.factorization p / 2 * 2 = k.factorization p by omega]
-      have hp₂ : 2 ∈ k.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h₂, hk0⟩
-      have hfac : k = 2 ^ k.factorization 2 * w ^ 2 := by
-        rw [← hw, Finset.mul_prod_erase _ (fun p => p ^ k.factorization p) hp₂]
-        exact Nat.prod_primeFactors_pow_factorization hk0
       have ho : Odd (k.factorization 2) := by
         apply Nat.not_even_iff_odd.mp
-        rintro ⟨a, ha⟩
-        rw [ha, show a + a = a * 2 by omega, pow_mul, ← mul_pow] at hfac
-        let z := 2 ^ a * w
-        change k = z ^ 2 at hfac
+        intro even_two
+        have square : IsSquare k := by
+          rw [Nat.prod_primeFactors_pow_factorization hk0]
+          apply Finset.isSquare_prod
+          intro p hm
+          apply Even.isSquare_pow
+          by_cases heq : p = 2
+          · simpa [heq] using even_two
+          · obtain ⟨hp, hd, _⟩ := Nat.mem_primeFactors.mp hm
+            exact even_exponent_of_odd_sigma hp heq
+              (fun h => hs (h.trans (prime_power_sigma_dvd hk0 hp hd)))
+        obtain ⟨z, hfac⟩ := (isSquare_iff_exists_sq k).mp square
         have hz : 3 ≤ z := by
           by_contra! hlt
           interval_cases z <;> norm_num at hfac <;> omega

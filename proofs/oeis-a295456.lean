@@ -432,45 +432,7 @@ lemma core1 (t v : ℕ) (hv : v < 60) :
   omega
 
 set_option maxRecDepth 20000 in
-lemma core2 (t v : ℕ) (hv : v < 60) :
-    ((15 * t + v / 4) + (12 * t + v / 5)) + (((30 * t + v / 2 + 3 - 2) / 3 - (12 * t + v / 5 + 3 - 2) / 3)) ≤ ((30 * t + v / 2)) + (((15 * t + v / 4 + 3 - 1) / 3 - (6 * t + v / 10 + 3 - 1) / 3)) := by
-  have key : ∀ w < 60, (w / 4 + w / 5) + (((w / 2 + 3 - 2) / 3 - (w / 5 + 3 - 2) / 3)) ≤ (w / 2) + (((w / 4 + 3 - 1) / 3 - (w / 10 + 3 - 1) / 3)) ∧ (w / 10 + 3 - 1) / 3 ≤ (w / 4 + 3 - 1) / 3 ∧ (w / 5 + 3 - 2) / 3 ≤ (w / 2 + 3 - 2) / 3 := by decide +kernel
-  have k := key v hv
-  have s0_2 : (6 * t + v / 10 + 3 - 1) / 3 = 2 * t + (v / 10 + 3 - 1) / 3 := by omega
-  have s0_5 : (15 * t + v / 4 + 3 - 1) / 3 = 5 * t + (v / 4 + 3 - 1) / 3 := by omega
-  have s1_4 : (12 * t + v / 5 + 3 - 2) / 3 = 4 * t + (v / 5 + 3 - 2) / 3 := by omega
-  have s1_10 : (30 * t + v / 2 + 3 - 2) / 3 = 10 * t + (v / 2 + 3 - 2) / 3 := by omega
-  rw [s0_2, s0_5, s1_4, s1_10]
-  generalize (v / 10 + 3 - 1) / 3 = y0 at k ⊢
-  generalize (v / 4 + 3 - 1) / 3 = y1 at k ⊢
-  generalize (v / 5 + 3 - 2) / 3 = y2 at k ⊢
-  generalize (v / 2 + 3 - 2) / 3 = y3 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 4 = x4 at k ⊢
-  generalize v / 5 = x5 at k ⊢
-  generalize v / 10 = x10 at k ⊢
-  omega
-
 set_option maxRecDepth 20000 in
-lemma core3 (t v : ℕ) (hv : v < 60) :
-    ((15 * t + v / 4) + (12 * t + v / 5)) + (((30 * t + v / 2 + 3 - 1) / 3 - (12 * t + v / 5 + 3 - 1) / 3)) ≤ ((30 * t + v / 2)) + (((15 * t + v / 4 + 3 - 2) / 3 - (6 * t + v / 10 + 3 - 2) / 3)) := by
-  have key : ∀ w < 60, (w / 4 + w / 5) + (((w / 2 + 3 - 1) / 3 - (w / 5 + 3 - 1) / 3)) ≤ (w / 2) + (((w / 4 + 3 - 2) / 3 - (w / 10 + 3 - 2) / 3)) ∧ (w / 10 + 3 - 2) / 3 ≤ (w / 4 + 3 - 2) / 3 ∧ (w / 5 + 3 - 1) / 3 ≤ (w / 2 + 3 - 1) / 3 := by decide +kernel
-  have k := key v hv
-  have s0_2 : (6 * t + v / 10 + 3 - 2) / 3 = 2 * t + (v / 10 + 3 - 2) / 3 := by omega
-  have s0_5 : (15 * t + v / 4 + 3 - 2) / 3 = 5 * t + (v / 4 + 3 - 2) / 3 := by omega
-  have s1_4 : (12 * t + v / 5 + 3 - 1) / 3 = 4 * t + (v / 5 + 3 - 1) / 3 := by omega
-  have s1_10 : (30 * t + v / 2 + 3 - 1) / 3 = 10 * t + (v / 2 + 3 - 1) / 3 := by omega
-  rw [s0_2, s0_5, s1_4, s1_10]
-  generalize (v / 10 + 3 - 2) / 3 = y0 at k ⊢
-  generalize (v / 4 + 3 - 2) / 3 = y1 at k ⊢
-  generalize (v / 5 + 3 - 1) / 3 = y2 at k ⊢
-  generalize (v / 2 + 3 - 1) / 3 = y3 at k ⊢
-  generalize v / 2 = x2 at k ⊢
-  generalize v / 4 = x4 at k ⊢
-  generalize v / 5 = x5 at k ⊢
-  generalize v / 10 = x10 at k ⊢
-  omega
-
 lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     (hnD : n % 3 = 1 ∨ n % 3 = 2) :
     (5 * n / q + 4 * n / q) + (((10 * n / q + 3 - 4 * n * q % 3) / 3 - (4 * n / q + 3 - 4 * n * q % 3) / 3)) ≤ (10 * n / q) + (((5 * n / q + 3 - 2 * n * q % 3) / 3 - (2 * n / q + 3 - 2 * n * q % 3) / 3)) := by
@@ -555,7 +517,7 @@ lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     rw [e2, e4, e5, e10]
     have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
     generalize 20 * s / q = v at hv ⊢
-    exact core2 t v hv
+    exact core1 t v hv
   · -- q % 3 = 2, n % 3 = 2
     have hr2 : 2 * n * q % 3 = 2 := by rw [Nat.mul_mod, Nat.mul_mod 2 n, hn, hq'] <;> decide
     have hr4 : 4 * n * q % 3 = 1 := by rw [Nat.mul_mod, Nat.mul_mod 4 n, hn, hq'] <;> decide
@@ -582,7 +544,7 @@ lemma local_ineq (n q : ℕ) (hq : 0 < q) (hqD : q % 3 = 1 ∨ q % 3 = 2)
     rw [e2, e4, e5, e10]
     have hv : 20 * s / q < 60 := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
     generalize 20 * s / q = v at hv ⊢
-    exact core3 t v hv
+    exact core0 t v hv
 
 lemma frac_case : ∀ n : ℕ, ∃ z : ℤ, ffact (10 * (n : ℝ)) * ffact (5 * (n : ℝ) / 3) * ffact (4 * (n : ℝ) / 3) / (ffact (5 * (n : ℝ)) * ffact (4 * (n : ℝ)) * ffact (10 * (n : ℝ) / 3) * ffact (2 * (n : ℝ) / 3)) = z := by
   intro n

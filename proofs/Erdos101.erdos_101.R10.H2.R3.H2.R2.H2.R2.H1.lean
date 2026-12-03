@@ -1,215 +1,168 @@
 import OMAReductions.R_Erdos101_erdos_101_R10_H2_R3_H2_R2_H2_R2
--- Credit: @Oceanswave
-/-! Stereographic projection is injective on `S² \ {(0, 0, 1)}`, so two distinct projected points determine at most one half-circle normalized line; mapping each `n ∈ D` to its outer-strip endpoints `(e1, e2)` is injective on `D`. -/
 
-theorem OMA.solution :
-    OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R2_H2_R2.H1 := by
-  classical
-  intro U D hU _hcap hD t cut hcut hht
-  let height : (Fin 3 → ℝ) → ℝ := fun u => (u 0 + t * u 1) / (1 - u 2)
-  let inc : (Fin 3 → ℝ) → (Fin 3 → ℝ) → Prop :=
-    fun n u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0
-  have huniq : ∀ u ∈ U, ∀ v ∈ U, u ≠ v → ∀ n ∈ D, ∀ m ∈ D,
-      inc n u → inc n v → inc m u → inc m v → n = m := by
-    intro u hu v hv huv n hn m hm hnu0 hnv0 hmu0 hmv0
-    obtain ⟨hu_sq, hu2⟩ := hU u hu
-    obtain ⟨hv_sq, hv2⟩ := hU v hv
-    have hdu : 0 < 1 - u 2 := by linarith
-    have hdv : 0 < 1 - v 2 := by linarith
-    let xu : ℝ := u 0 / (1 - u 2)
-    let yu : ℝ := u 1 / (1 - u 2)
-    let xv : ℝ := v 0 / (1 - v 2)
-    let yv : ℝ := v 1 / (1 - v 2)
-    have hxu : xu * (1 - u 2) = u 0 := div_mul_cancel₀ _ hdu.ne'
-    have hyu : yu * (1 - u 2) = u 1 := div_mul_cancel₀ _ hdu.ne'
-    have hxv : xv * (1 - v 2) = v 0 := div_mul_cancel₀ _ hdv.ne'
-    have hyv : yv * (1 - v 2) = v 1 := div_mul_cancel₀ _ hdv.ne'
-    have hproj_ne : ¬ (xu = xv ∧ yu = yv) := by
-      rintro ⟨hx_eq, hy_eq⟩
-      have hru : (xu ^ 2 + yu ^ 2) * (1 - u 2) ^ 2 = (1 - u 2) * (1 + u 2) := by
-        have h1 : (xu ^ 2 + yu ^ 2) * (1 - u 2) ^ 2 =
-            (xu * (1 - u 2)) ^ 2 + (yu * (1 - u 2)) ^ 2 := by ring
-        rw [h1, hxu, hyu]
-        have h2 : u 0 ^ 2 + u 1 ^ 2 = 1 - u 2 ^ 2 := by linarith
-        rw [h2]
-        ring
-      have hrv : (xv ^ 2 + yv ^ 2) * (1 - v 2) ^ 2 = (1 - v 2) * (1 + v 2) := by
-        have h1 : (xv ^ 2 + yv ^ 2) * (1 - v 2) ^ 2 =
-            (xv * (1 - v 2)) ^ 2 + (yv * (1 - v 2)) ^ 2 := by ring
-        rw [h1, hxv, hyv]
-        have h2 : v 0 ^ 2 + v 1 ^ 2 = 1 - v 2 ^ 2 := by linarith
-        rw [h2]
-        ring
-      have hru' : (xu ^ 2 + yu ^ 2) * (1 - u 2) = 1 + u 2 := by
-        refine mul_right_cancel₀ hdu.ne' ?_
-        have h1 : ((xu ^ 2 + yu ^ 2) * (1 - u 2)) * (1 - u 2) =
-            (xu ^ 2 + yu ^ 2) * (1 - u 2) ^ 2 := by ring
-        have h2 : (1 + u 2) * (1 - u 2) = (1 - u 2) * (1 + u 2) := by ring
-        linarith
-      have hrv' : (xv ^ 2 + yv ^ 2) * (1 - v 2) = 1 + v 2 := by
-        refine mul_right_cancel₀ hdv.ne' ?_
-        have h1 : ((xv ^ 2 + yv ^ 2) * (1 - v 2)) * (1 - v 2) =
-            (xv ^ 2 + yv ^ 2) * (1 - v 2) ^ 2 := by ring
-        have h2 : (1 + v 2) * (1 - v 2) = (1 - v 2) * (1 + v 2) := by ring
-        linarith
-      rw [hx_eq, hy_eq] at hru'
-      have hprod0 : (xv ^ 2 + yv ^ 2 + 1) * (u 2 - v 2) = 0 := by
-        have hring : (xv ^ 2 + yv ^ 2 + 1) * (u 2 - v 2) =
-            ((xv ^ 2 + yv ^ 2) * (1 - v 2) - (1 + v 2)) -
-              ((xv ^ 2 + yv ^ 2) * (1 - u 2) - (1 + u 2)) := by ring
-        linarith
-      have hrpos : 0 < xv ^ 2 + yv ^ 2 + 1 := by positivity
-      have hu2_eq : u 2 = v 2 :=
-        sub_eq_zero.mp ((mul_eq_zero.mp hprod0).resolve_left hrpos.ne')
-      have hu0_eq : u 0 = v 0 := by rw [← hxu, ← hxv, hx_eq, hu2_eq]
-      have hu1_eq : u 1 = v 1 := by rw [← hyu, ← hyv, hy_eq, hu2_eq]
-      apply huv
-      funext i
-      fin_cases i
-      · exact hu0_eq
-      · exact hu1_eq
-      · exact hu2_eq
-    have haff : ∀ (k : Fin 3 → ℝ),
-        (inc k u → k 0 * xu + k 1 * yu + k 2 = 0) ∧
-        (inc k v → k 0 * xv + k 1 * yv + k 2 = 0) := by
-      intro k
-      constructor
-      · intro hku
-        have hmul : (k 0 * xu + k 1 * yu + k 2) * (1 - u 2) = 0 := by
-          have h1 : (k 0 * xu + k 1 * yu + k 2) * (1 - u 2) =
-              k 0 * (xu * (1 - u 2)) + k 1 * (yu * (1 - u 2)) + k 2 * (1 - u 2) := by ring
-          rw [h1, hxu, hyu]
-          exact hku
-        exact (mul_eq_zero.mp hmul).resolve_right hdu.ne'
-      · intro hkv
-        have hmul : (k 0 * xv + k 1 * yv + k 2) * (1 - v 2) = 0 := by
-          have h1 : (k 0 * xv + k 1 * yv + k 2) * (1 - v 2) =
-              k 0 * (xv * (1 - v 2)) + k 1 * (yv * (1 - v 2)) + k 2 * (1 - v 2) := by ring
-          rw [h1, hxv, hyv]
-          exact hkv
-        exact (mul_eq_zero.mp hmul).resolve_right hdv.ne'
-    have hnu : n 0 * xu + n 1 * yu + n 2 = 0 := (haff n).1 hnu0
-    have hnv : n 0 * xv + n 1 * yv + n 2 = 0 := (haff n).2 hnv0
-    have hmu : m 0 * xu + m 1 * yu + m 2 = 0 := (haff m).1 hmu0
-    have hmv : m 0 * xv + m 1 * yv + m 2 = 0 := (haff m).2 hmv0
-    have hndiff : n 0 * (xu - xv) + n 1 * (yu - yv) = 0 := by linarith
-    have hmdiff : m 0 * (xu - xv) + m 1 * (yu - yv) = 0 := by linarith
-    have hdet : n 0 * m 1 - n 1 * m 0 = 0 := by
-      by_cases hx : xu = xv
-      · have hy : yu ≠ yv := fun hy => hproj_ne ⟨hx, hy⟩
-        have hmul : (n 0 * m 1 - n 1 * m 0) * (yu - yv) = 0 := by
-          have h1 : (n 0 * m 1 - n 1 * m 0) * (yu - yv) =
-              n 0 * (m 0 * (xu - xv) + m 1 * (yu - yv)) -
-                m 0 * (n 0 * (xu - xv) + n 1 * (yu - yv)) := by ring
-          rw [h1, hmdiff, hndiff]
-          ring
-        exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hy)
-      · have hmul : (n 0 * m 1 - n 1 * m 0) * (xu - xv) = 0 := by
-          have h1 : (n 0 * m 1 - n 1 * m 0) * (xu - xv) =
-              m 1 * (n 0 * (xu - xv) + n 1 * (yu - yv)) -
-                n 1 * (m 0 * (xu - xv) + m 1 * (yu - yv)) := by ring
-          rw [h1, hndiff, hmdiff]
-          ring
-        exact (mul_eq_zero.mp hmul).resolve_right (sub_ne_zero.mpr hx)
-    have hn_unit : n 0 ^ 2 + n 1 ^ 2 = 1 := (hD n hn).1.1
-    have hn_pos : 0 < n 0 ∨ (n 0 = 0 ∧ 0 < n 1) := (hD n hn).1.2
-    have hm_unit : m 0 ^ 2 + m 1 ^ 2 = 1 := (hD m hm).1.1
-    have hm_pos : 0 < m 0 ∨ (m 0 = 0 ∧ 0 < m 1) := (hD m hm).1.2
-    have hdot_sq : (n 0 * m 0 + n 1 * m 1) ^ 2 = 1 := by
-      have hlag : (n 0 * m 0 + n 1 * m 1) ^ 2 + (n 0 * m 1 - n 1 * m 0) ^ 2 =
-          (n 0 ^ 2 + n 1 ^ 2) * (m 0 ^ 2 + m 1 ^ 2) := by ring
-      rw [hdet, hn_unit, hm_unit] at hlag
-      linarith
-    have hdot_fac : (n 0 * m 0 + n 1 * m 1 - 1) * (n 0 * m 0 + n 1 * m 1 + 1) = 0 := by
-      have h1 : (n 0 * m 0 + n 1 * m 1 - 1) * (n 0 * m 0 + n 1 * m 1 + 1) =
-          (n 0 * m 0 + n 1 * m 1) ^ 2 - 1 := by ring
-      linarith
-    have hdot1 : n 0 * m 0 + n 1 * m 1 = 1 := by
-      rcases mul_eq_zero.mp hdot_fac with hpos1 | hneg1
-      · linarith
-      · exfalso
-        have hsum_sq : (n 0 + m 0) ^ 2 + (n 1 + m 1) ^ 2 = 0 := by
-          have h1 : (n 0 + m 0) ^ 2 + (n 1 + m 1) ^ 2 =
-              (n 0 ^ 2 + n 1 ^ 2) + (m 0 ^ 2 + m 1 ^ 2) + 2 * (n 0 * m 0 + n 1 * m 1) := by ring
-          linarith
-        have h0 : n 0 + m 0 = 0 :=
-          sq_eq_zero_iff.mp (by linarith [sq_nonneg (n 0 + m 0), sq_nonneg (n 1 + m 1)])
-        have h1 : n 1 + m 1 = 0 :=
-          sq_eq_zero_iff.mp (by linarith [sq_nonneg (n 0 + m 0), sq_nonneg (n 1 + m 1)])
-        rcases hn_pos with hn0 | ⟨hn0, hn1⟩ <;> rcases hm_pos with hm0 | ⟨hm0, hm1⟩ <;> linarith
-    have hdiff_sq : (n 0 - m 0) ^ 2 + (n 1 - m 1) ^ 2 = 0 := by
-      have h1 : (n 0 - m 0) ^ 2 + (n 1 - m 1) ^ 2 =
-          (n 0 ^ 2 + n 1 ^ 2) + (m 0 ^ 2 + m 1 ^ 2) - 2 * (n 0 * m 0 + n 1 * m 1) := by ring
-      linarith
-    have hn0_eq : n 0 = m 0 :=
-      sub_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg (n 0 - m 0), sq_nonneg (n 1 - m 1)]))
-    have hn1_eq : n 1 = m 1 :=
-      sub_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg (n 0 - m 0), sq_nonneg (n 1 - m 1)]))
-    have hn2_eq : n 2 = m 2 := by
-      rw [hn0_eq, hn1_eq] at hnu
-      linarith
+namespace E101Line
+
+lemma two_points_fix_line (a b n m : Fin 3 → ℝ)
+    (ha : a 0 ^ 2 + a 1 ^ 2 + a 2 ^ 2 = 1) (ha2 : a 2 < 1)
+    (hb : b 0 ^ 2 + b 1 ^ 2 + b 2 ^ 2 = 1) (hb2 : b 2 < 1) (hab : a ≠ b)
+    (hn : n 0 ^ 2 + n 1 ^ 2 = 1) (hns : 0 < n 0 ∨ (n 0 = 0 ∧ 0 < n 1))
+    (hm : m 0 ^ 2 + m 1 ^ 2 = 1) (hms : 0 < m 0 ∨ (m 0 = 0 ∧ 0 < m 1))
+    (hna : n 0 * a 0 + n 1 * a 1 + n 2 * (1 - a 2) = 0)
+    (hnb : n 0 * b 0 + n 1 * b 1 + n 2 * (1 - b 2) = 0)
+    (hma : m 0 * a 0 + m 1 * a 1 + m 2 * (1 - a 2) = 0)
+    (hmb : m 0 * b 0 + m 1 * b 1 + m 2 * (1 - b 2) = 0) : n = m := by
+  set α := 1 - a 2 with hα
+  set β := 1 - b 2 with hβ
+  have hα0 : 0 < α := by rw [hα]; linarith
+  have hβ0 : 0 < β := by rw [hβ]; linarith
+  set w0 := α * b 0 - β * a 0 with hw0
+  set w1 := α * b 1 - β * a 1 with hw1
+  have hw : w0 ≠ 0 ∨ w1 ≠ 0 := by
+    by_contra! hc
+    obtain ⟨h0, h1⟩ := hc
+    have e0 : α * b 0 = β * a 0 := by rw [hw0] at h0; linarith
+    have e1 : α * b 1 = β * a 1 := by rw [hw1] at h1; linarith
+    have hsq : α ^ 2 * (b 0 ^ 2 + b 1 ^ 2) = β ^ 2 * (a 0 ^ 2 + a 1 ^ 2) := by
+      linear_combination (α * b 0 + β * a 0) * e0 + (α * b 1 + β * a 1) * e1
+    have hsq' : α ^ 2 * (β * (1 + b 2)) = β ^ 2 * (α * (1 + a 2)) := by
+      have h1' : b 0 ^ 2 + b 1 ^ 2 = β * (1 + b 2) := by rw [hβ]; linarith
+      have h2' : a 0 ^ 2 + a 1 ^ 2 = α * (1 + a 2) := by rw [hα]; linarith
+      rw [← h1', ← h2']; exact hsq
+    have hab0 : α * β * (α * (1 + b 2) - β * (1 + a 2)) = 0 := by linear_combination hsq'
+    have hpos : α * β ≠ 0 := by positivity
+    have hlin : α * (1 + b 2) - β * (1 + a 2) = 0 := by
+      rcases mul_eq_zero.mp hab0 with h | h
+      · exact absurd h hpos
+      · exact h
+    have h22 : a 2 = b 2 := by rw [hα, hβ] at hlin; linarith
+    have hαβ : α = β := by rw [hα, hβ, h22]
+    apply hab
     funext i
     fin_cases i
-    · exact hn0_eq
-    · exact hn1_eq
-    · exact hn2_eq
-  have hpair_ex : ∀ n ∈ D,
-      ∃ e : (Fin 3 → ℝ) × (Fin 3 → ℝ),
-        e.1 ∈ U ∧ e.2 ∈ U ∧ height e.1 < cut 0 ∧ cut 2 ≤ height e.2 ∧ inc n e.1 ∧ inc n e.2 := by
+    · show a 0 = b 0
+      rw [hαβ] at e0
+      exact (mul_left_cancel₀ hβ0.ne' e0).symm
+    · show a 1 = b 1
+      rw [hαβ] at e1
+      exact (mul_left_cancel₀ hβ0.ne' e1).symm
+    · exact h22
+  have hnw : n 0 * w0 + n 1 * w1 = 0 := by
+    rw [hw0, hw1]; linear_combination α * hnb - β * hna
+  have hmw : m 0 * w0 + m 1 * w1 = 0 := by
+    rw [hw0, hw1]; linear_combination α * hmb - β * hma
+  have hd : n 0 * m 1 - n 1 * m 0 = 0 := by
+    rcases hw with h | h
+    · have : (n 0 * m 1 - n 1 * m 0) * w0 = 0 := by
+        linear_combination m 1 * hnw - n 1 * hmw
+      rcases mul_eq_zero.mp this with h' | h'
+      · exact h'
+      · exact absurd h' h
+    · have : (n 0 * m 1 - n 1 * m 0) * w1 = 0 := by
+        linear_combination -m 0 * hnw + n 0 * hmw
+      rcases mul_eq_zero.mp this with h' | h'
+      · exact h'
+      · exact absurd h' h
+  have hs : (n 0 * m 0 + n 1 * m 1) ^ 2 = 1 := by
+    have : (n 0 * m 0 + n 1 * m 1) ^ 2 + (n 0 * m 1 - n 1 * m 0) ^ 2 =
+        (n 0 ^ 2 + n 1 ^ 2) * (m 0 ^ 2 + m 1 ^ 2) := by ring
+    rw [hd, hn, hm] at this; linarith
+  have h01 : n 0 = m 0 ∧ n 1 = m 1 := by
+    have hf : (n 0 * m 0 + n 1 * m 1 - 1) * (n 0 * m 0 + n 1 * m 1 + 1) = 0 := by
+      linear_combination hs
+    rcases mul_eq_zero.mp hf with h | h
+    · have hz : (n 0 - m 0) ^ 2 + (n 1 - m 1) ^ 2 = 0 := by
+        linear_combination hn + hm - 2 * h
+      have h0 : n 0 - m 0 = 0 := pow_eq_zero_iff (n := 2) two_ne_zero |>.mp (by linarith [sq_nonneg (n 0 - m 0), sq_nonneg (n 1 - m 1)])
+      have h1 : n 1 - m 1 = 0 := pow_eq_zero_iff (n := 2) two_ne_zero |>.mp (by linarith [sq_nonneg (n 0 - m 0), sq_nonneg (n 1 - m 1)])
+      exact ⟨by linarith, by linarith⟩
+    · have hz : (n 0 + m 0) ^ 2 + (n 1 + m 1) ^ 2 = 0 := by
+        linear_combination hn + hm + 2 * h
+      have h0 : n 0 + m 0 = 0 := pow_eq_zero_iff (n := 2) two_ne_zero |>.mp (by linarith [sq_nonneg (n 0 + m 0), sq_nonneg (n 1 + m 1)])
+      have h1 : n 1 + m 1 = 0 := pow_eq_zero_iff (n := 2) two_ne_zero |>.mp (by linarith [sq_nonneg (n 0 + m 0), sq_nonneg (n 1 + m 1)])
+      exfalso
+      rcases hns with h3 | ⟨h3, h4⟩ <;> rcases hms with h5 | ⟨h5, h6⟩
+      · linarith
+      · linarith
+      · linarith
+      · linarith
+  have h2 : n 2 = m 2 := by
+    have : (n 2 - m 2) * α = 0 := by
+      rw [h01.1, h01.2] at hna; linear_combination hna - hma
+    rcases mul_eq_zero.mp this with h | h
+    · linarith
+    · exact absurd h hα0.ne'
+  funext i
+  fin_cases i
+  · exact h01.1
+  · exact h01.2
+  · exact h2
+
+end E101Line
+
+open Finset
+open scoped Classical
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R10_H2_R3_H2_R2_H2_R2.H1 := by
+  intro U D hU _hfour hD t cut hcut ht
+  simp only at ht ⊢
+  have hex : ∀ n ∈ D, ∃ x y : Fin 3 → ℝ,
+      U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0 ∧
+        (u 0 + t * u 1) / (1 - u 2) < cut 0) = {x} ∧
+      U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0 ∧
+        cut 2 ≤ (u 0 + t * u 1) / (1 - u 2)) = {y} := by
     intro n hn
-    have h0pos : 0 < (U.filter (fun u => inc n u ∧ height u < cut 0)).card := by
-      have h0eq : (U.filter (fun u => inc n u ∧ height u < cut 0)).card = 1 := hht n hn 0
-      omega
-    obtain ⟨u₁, hu₁⟩ := Finset.card_pos.mp h0pos
-    obtain ⟨hu₁U, hinc₁, hlt₁⟩ := Finset.mem_filter.mp hu₁
-    let Fall := U.filter (fun u => inc n u)
-    let F2 := U.filter (fun u => inc n u ∧ height u < cut 2)
-    have hF2sub : F2 ⊆ Fall := by
-      intro u hu
-      have h := Finset.mem_filter.mp hu
-      exact Finset.mem_filter.mpr ⟨h.1, h.2.1⟩
-    have hdiff_pos : 0 < (Fall \ F2).card := by
-      have hsplit : (Fall \ F2).card + F2.card = Fall.card :=
-        Finset.card_sdiff_add_card_eq_card hF2sub
-      have hFall4 : Fall.card = 4 := (hD n hn).2
-      have hF23 : F2.card = 3 := hht n hn 2
-      omega
-    obtain ⟨u₂, hu₂⟩ := Finset.card_pos.mp hdiff_pos
-    obtain ⟨hu₂Fall, hu₂not⟩ := Finset.mem_sdiff.mp hu₂
-    obtain ⟨hu₂U, hinc₂⟩ := Finset.mem_filter.mp hu₂Fall
-    have hge₂ : cut 2 ≤ height u₂ := le_of_not_gt fun hlt =>
-      hu₂not (Finset.mem_filter.mpr ⟨hu₂U, hinc₂, hlt⟩)
-    exact ⟨(u₁, u₂), hu₁U, hu₂U, hlt₁, hge₂, hinc₁, hinc₂⟩
-  let ep : (Fin 3 → ℝ) → (Fin 3 → ℝ) × (Fin 3 → ℝ) :=
-    fun n => if h : n ∈ D then (hpair_ex n h).choose else (0, 0)
-  have hep : ∀ n ∈ D, (ep n).1 ∈ U ∧ (ep n).2 ∈ U ∧
-      height (ep n).1 < cut 0 ∧ cut 2 ≤ height (ep n).2 ∧ inc n (ep n).1 ∧ inc n (ep n).2 := by
+    have h0 := ht n hn 0
+    have h2 := ht n hn 2
+    have h4 := (hD n hn).2
+    simp only [Fin.val_zero, Fin.val_two, zero_add] at h0 h2
+    obtain ⟨x, hx⟩ := card_eq_one.mp h0
+    have hsplit := card_filter_add_card_filter_not
+      (s := U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0))
+      (fun u => (u 0 + t * u 1) / (1 - u 2) < cut 2)
+    rw [filter_filter, filter_filter, h4] at hsplit
+    have e : U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0 ∧
+        cut 2 ≤ (u 0 + t * u 1) / (1 - u 2)) =
+        U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0 ∧
+        ¬ (u 0 + t * u 1) / (1 - u 2) < cut 2) := by
+      ext u; simp [not_lt]
+    have h1 : (U.filter (fun u => n 0 * u 0 + n 1 * u 1 + n 2 * (1 - u 2) = 0 ∧
+        cut 2 ≤ (u 0 + t * u 1) / (1 - u 2))).card = 1 := by
+      rw [e]; omega
+    obtain ⟨y, hy⟩ := card_eq_one.mp h1
+    exact ⟨x, y, hx, hy⟩
+  choose! fa fb hfa hfb using hex
+  have mema : ∀ n ∈ D, fa n ∈ U ∧ n 0 * fa n 0 + n 1 * fa n 1 + n 2 * (1 - fa n 2) = 0 ∧
+      (fa n 0 + t * fa n 1) / (1 - fa n 2) < cut 0 := by
     intro n hn
-    dsimp only [ep]
-    rw [dif_pos hn]
-    exact (hpair_ex n hn).choose_spec
-  let E : Finset ((Fin 3 → ℝ) × (Fin 3 → ℝ)) := D.image ep
-  have hep_inj : Set.InjOn ep D := by
-    intro n hn m hm hEq
-    have hnD : n ∈ D := Finset.mem_coe.mp hn
-    have hmD : m ∈ D := Finset.mem_coe.mp hm
-    have hpn := hep n hnD
-    have hpm := hep m hmD
-    have hcut02 : cut 0 < cut 2 := hcut (by decide : (0 : Fin 3) < 2)
-    have hne : (ep n).1 ≠ (ep n).2 := fun h => by
-      have hlt : height (ep n).1 < height (ep n).2 := by linarith [hpn.2.2.1, hpn.2.2.2.1, hcut02]
-      rw [h] at hlt
-      exact lt_irrefl _ hlt
-    have hmu : inc m (ep n).1 := by rw [hEq]; exact hpm.2.2.2.2.1
-    have hmv : inc m (ep n).2 := by rw [hEq]; exact hpm.2.2.2.2.2
-    exact huniq (ep n).1 hpn.1 (ep n).2 hpn.2.1 hne n hnD m hmD
-      hpn.2.2.2.2.1 hpn.2.2.2.2.2 hmu hmv
-  have hEcard : E.card = D.card := Finset.card_image_of_injOn hep_inj
-  refine ⟨E, ?_, le_of_eq hEcard.symm, ?_⟩
+    have := (hfa n hn).symm ▸ mem_singleton_self (fa n)
+    simpa only [mem_filter] using this
+  have memb : ∀ n ∈ D, fb n ∈ U ∧ n 0 * fb n 0 + n 1 * fb n 1 + n 2 * (1 - fb n 2) = 0 ∧
+      cut 2 ≤ (fb n 0 + t * fb n 1) / (1 - fb n 2) := by
+    intro n hn
+    have := (hfb n hn).symm ▸ mem_singleton_self (fb n)
+    simpa only [mem_filter] using this
+  refine ⟨D.image (fun n => (fa n, fb n)), ?_, ?_, ?_⟩
   · intro e he
-    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp he
-    exact Finset.mem_product.mpr ⟨(hep n hn).1, (hep n hn).2.1⟩
+    obtain ⟨n, hn, rfl⟩ := mem_image.mp he
+    exact mem_product.mpr ⟨(mema n hn).1, (memb n hn).1⟩
+  · rw [card_image_of_injOn]
+    intro n hn m hm hnm
+    simp only [Prod.mk.injEq] at hnm
+    obtain ⟨ha, hb⟩ := hnm
+    have hc02 : cut 0 < cut 2 := hcut (by decide)
+    obtain ⟨haU, hna, hah⟩ := mema n hn
+    obtain ⟨hbU, hnb, hbh⟩ := memb n hn
+    obtain ⟨-, hma, -⟩ := mema m hm
+    obtain ⟨-, hmb, -⟩ := memb m hm
+    rw [← ha] at hma
+    rw [← hb] at hmb
+    have hab : fa n ≠ fb n := by
+      intro h
+      rw [h] at hah
+      linarith
+    exact E101Line.two_points_fix_line (fa n) (fb n) n m (hU _ haU).1 (hU _ haU).2
+      (hU _ hbU).1 (hU _ hbU).2 hab (hD n hn).1.1 (hD n hn).1.2 (hD m hm).1.1 (hD m hm).1.2
+      hna hnb hma hmb
   · intro e he
-    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp he
-    have hp := hep n hn
-    exact ⟨n, hn, hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2.1, hp.2.2.2.2.2⟩
+    obtain ⟨n, hn, rfl⟩ := mem_image.mp he
+    exact ⟨n, hn, (mema n hn).2.2, (memb n hn).2.2, (mema n hn).2.1, (memb n hn).2.1⟩

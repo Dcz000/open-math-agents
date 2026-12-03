@@ -7,14 +7,6 @@ decimal digit at least twice (Dirichlet's theorem for primes ending in a block t
 holds each digit twice), so it meets the sequence from 11. Same argument as the
 merged proof of A131194, with two shared digits instead of three. -/
 
-theorem a133835_suffix_length :
-    (Nat.digits 10 123456789012345678901).length = 21 := by
-  decide
-
-theorem a133835_suffix_count (d : ℕ) (hd : d < 10) :
-    2 ≤ (Nat.digits 10 123456789012345678901).count d := by
-  interval_cases d <;> decide
-
 theorem a133835_universal_prime (N : ℕ) :
     ∃ q : ℕ, N < q ∧ q.Prime ∧
       ∀ d : ℕ, d < 10 → 2 ≤ (Nat.digits 10 q).count d := by
@@ -23,35 +15,33 @@ theorem a133835_universal_prime (N : ℕ) :
       (q := 10 ^ 21) (a := 123456789012345678901)
       (by decide) (by decide)
   refine ⟨q, hN, hq, ?_⟩
-  have hrem : q % 10 ^ 21 = 123456789012345678901 := by
-    change q % 10 ^ 21 = 123456789012345678901 % 10 ^ 21 at hmod
-    exact hmod.trans (by decide)
+  have hrem : q % 10 ^ 21 = 123456789012345678901 := Eq.trans hmod (by decide)
   have heq : 123456789012345678901 + 10 ^ 21 * (q / 10 ^ 21) = q := by
     rw [← hrem]
     exact Nat.mod_add_div q (10 ^ 21)
+  have hS : ∀ d < 10, 2 ≤ (Nat.digits 10 123456789012345678901).count d := by
+    intro d hd
+    interval_cases d <;> decide
+  intro d hd
   have hds : Nat.digits 10 q =
       Nat.digits 10 123456789012345678901 ++ Nat.digits 10 (q / 10 ^ 21) := by
-    rw [Nat.digits_append_digits (by decide), a133835_suffix_length, heq]
-  intro d hd
+    rw [Nat.digits_append_digits (by decide),
+      show (Nat.digits 10 123456789012345678901).length = 21 from by decide, heq]
   rw [hds, List.count_append]
-  exact le_trans (a133835_suffix_count d hd) (Nat.le_add_right _ _)
+  have := hS d hd
+  omega
 
 lemma a133835_digits_count_sum (p : ℕ) :
     (∑ d ∈ Finset.range 10, (Nat.digits 10 p).count d) = (Nat.digits 10 p).length := by
   simpa only [Multiset.coe_count, Multiset.coe_card] using
-    (Multiset.sum_count_eq_card (s := Finset.range 10)
-      (m := (Nat.digits 10 p : Multiset ℕ)) (by
-        intro d hd
-        apply Finset.mem_range.mpr
-        exact Nat.digits_lt_base (by decide) (by simpa using hd)))
+    Multiset.sum_count_eq_card (s := Finset.range 10) (m := (Nat.digits 10 p : Multiset ℕ))
+      (fun d hd => Finset.mem_range.mpr (Nat.digits_lt_base (by decide) (by simpa using hd)))
 
 lemma a133835_common (p q : ℕ) (hp : 10 ≤ p)
     (hq : ∀ d : ℕ, d < 10 → 2 ≤ (Nat.digits 10 q).count d) :
     2 ≤ commonDigitCount p q := by
-  have hlen : 2 ≤ (Nat.digits 10 p).length := by
-    have h := (Nat.lt_digits_length_iff (b := 10) (k := 1) (by decide) p).2
-      (by simpa using hp)
-    omega
+  have hlen : 2 ≤ (Nat.digits 10 p).length :=
+    (Nat.lt_digits_length_iff (by decide) p).2 (by simpa using hp)
   unfold commonDigitCount
   by_cases h : ∃ d ∈ Finset.range 10, 2 ≤ (Nat.digits 10 p).count d
   · obtain ⟨d, hd, hpd⟩ := h
@@ -68,8 +58,9 @@ lemma a133835_common (p q : ℕ) (hp : 10 ≤ p)
           min ((Nat.digits 10 p).count d) ((Nat.digits 10 q).count d) := by
         apply Finset.sum_congr rfl
         intro d hd
-        apply (min_eq_left _).symm
-        exact (Nat.le_of_lt (h d hd)).trans (hq d (Finset.mem_range.mp hd))
+        have h1 := h d hd
+        have h2 := hq d (Finset.mem_range.mp hd)
+        omega
 
 lemma a133835_term_next (seed i : ℕ) :
     term (nextPrime seed) i =
@@ -82,25 +73,19 @@ lemma a133835_term_next (seed i : ℕ) :
 lemma a133835_reaches (q seed : ℕ) (hq : q.Prime) (hs : 10 ≤ seed) (hsq : seed ≤ q)
     (hcommon : ∀ p : ℕ, 10 ≤ p → 2 ≤ commonDigitCount p q) :
     ∃ i, term seed i = q := by
-  have hall : ∀ d seed : ℕ, q - seed = d → 10 ≤ seed → seed ≤ q →
-      ∃ i, term seed i = q := by
-    intro d
-    induction d using Nat.strong_induction_on with
-    | h d ih =>
-      intro seed hd hs hsq
-      by_cases heq : seed = q
-      · exact ⟨0, heq⟩
-      let S : Set ℕ := {r | seed < r ∧ r.Prime ∧
-        2 ≤ commonDigitCount seed r}
-      have hmemq : q ∈ S := ⟨by omega, hq, hcommon seed hs⟩
-      have hmem : nextPrime seed ∈ S :=
-        Nat.sInf_mem ⟨q, hmemq⟩
-      have hnext : nextPrime seed ≤ q := csInf_le' hmemq
-      have hlt : seed < nextPrime seed := hmem.1
-      obtain ⟨i, hi⟩ := ih (q - nextPrime seed) (by omega)
-        (nextPrime seed) rfl (by omega) hnext
-      exact ⟨i + 1, (a133835_term_next seed i).symm.trans hi⟩
-  exact hall (q - seed) seed rfl hs hsq
+  induction h : q - seed using Nat.strong_induction_on generalizing seed with
+  | h d ih =>
+    by_cases heq : seed = q
+    · exact ⟨0, heq⟩
+    let S : Set ℕ := {r | seed < r ∧ r.Prime ∧
+      2 ≤ commonDigitCount seed r}
+    have hmemq : q ∈ S := ⟨by omega, hq, hcommon seed hs⟩
+    have hmem : nextPrime seed ∈ S := Nat.sInf_mem ⟨q, hmemq⟩
+    have hnext : nextPrime seed ≤ q := csInf_le' hmemq
+    have hlt := hmem.1
+    obtain ⟨i, hi⟩ := ih (q - nextPrime seed) (by omega)
+      (nextPrime seed) (by omega) hnext rfl
+    exact ⟨i + 1, (a133835_term_next seed i).symm.trans hi⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a133835.main := by
   intro seed _ hseed

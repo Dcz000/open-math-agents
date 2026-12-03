@@ -57,14 +57,10 @@ private theorem prime_18885983617 : Nat.Prime 18885983617 := by
   · intro pe hpe
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
     rcases hpe with rfl | rfl | rfl | rfl
-    · exact numeric_power_ne_one (p := 18885983617) (b := 15) (e := 9442991808)
-        (c := 18885983616) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 18885983617) (b := 15) (e := 6295327872)
-        (c := 55734618) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 18885983617) (b := 15) (e := 47097216)
-        (c := 4096) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 18885983617) (b := 15) (e := 461952)
-        (c := 16030710709) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 18885983616) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 55734618) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 4096) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 16030710709) (by decide) (by reduce_mod_char)
 
 private theorem prime_304612639 : Nat.Prime 304612639 := by
   refine numeric_lucas 304612639 7 [(2, 1), (3, 1), (11, 1), (37, 1), (124739, 1)] (by decide) ?_ ?_ ?_
@@ -76,16 +72,11 @@ private theorem prime_304612639 : Nat.Prime 304612639 := by
   · intro pe hpe
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
     rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact numeric_power_ne_one (p := 304612639) (b := 7) (e := 152306319)
-        (c := 304612638) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 304612639) (b := 7) (e := 101537546)
-        (c := 238655598) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 304612639) (b := 7) (e := 27692058)
-        (c := 207065366) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 304612639) (b := 7) (e := 8232774)
-        (c := 217112755) (by decide) (by reduce_mod_char)
-    · exact numeric_power_ne_one (p := 304612639) (b := 7) (e := 2442)
-        (c := 241874646) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 304612638) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 238655598) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 207065366) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 217112755) (by decide) (by reduce_mod_char)
+    · exact numeric_power_ne_one (c := 241874646) (by decide) (by reduce_mod_char)
 
 private theorem impossible {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2^m + 1) * (1 + 3^11) * ∏ p ∈ P, (p+1) = 2^(m+1) * 3^11 * ∏ p ∈ P, p)

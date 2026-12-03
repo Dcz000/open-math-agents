@@ -1,25 +1,18 @@
 import OMAReductions.R_opg_a_generalization_of_vizings_theorem_R1
-
 /-
 Vizing (1964). Formal proof by Juan Pablo Traverso Gianini, copyright 2026.
 Source: https://github.com/LeanPool/lean-pool/blob/a4f5f32622c9ac445c04c7029bb667e8151eaf5d/LeanPool/Vizing/Main.lean
 Adaptation: six modules consolidated and registered edge-witness adapter added.
 Lean Pool: Copyright the Lean Pool contributors and the respective project authors.
-
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
-
    TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
    1. Definitions.
-
       'License' shall mean the terms and conditions for use, reproduction,
       and distribution as defined by Sections 1 through 9 of this document.
-
       'Licensor' shall mean the copyright owner or entity authorized by
       the copyright owner that is granting the License.
-
       'Legal Entity' shall mean the union of the acting entity and all
       other entities that control, are controlled by, or are under common
       control with that entity. For the purposes of this definition,
@@ -27,24 +20,19 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       direction or management of such entity, whether by contract or
       otherwise, or (ii) ownership of fifty percent (50%) or more of the
       outstanding shares, or (iii) beneficial ownership of such entity.
-
       'You' (or 'Your') shall mean an individual or Legal Entity
       exercising permissions granted by this License.
-
       'Source' form shall mean the preferred form for making modifications,
       including but not limited to software source code, documentation
       source, and configuration files.
-
       'Object' form shall mean any form resulting from mechanical
       transformation or translation of a Source form, including but
       not limited to compiled object code, generated documentation,
       and conversions to other media types.
-
       'Work' shall mean the work of authorship, whether in Source or
       Object form, made available under the License, as indicated by a
       copyright notice that is included in or attached to the work
       (an example is provided in the Appendix below).
-
       'Derivative Works' shall mean any work, whether in Source or Object
       form, that is based on (or derived from) the Work and for which the
       editorial revisions, annotations, elaborations, or other modifications
@@ -52,7 +40,6 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       of this License, Derivative Works shall not include works that remain
       separable from, or merely link (or bind by name) to the interfaces of,
       the Work and Derivative Works thereof.
-
       'Contribution' shall mean any work of authorship, including
       the original version of the Work and any modifications or additions
       to that Work or Derivative Works thereof, that is intentionally
@@ -66,18 +53,15 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       Licensor for the purpose of discussing and improving the Work, but
       excluding communication that is conspicuously marked or otherwise
       designated in writing by the copyright owner as 'Not a Contribution.'
-
       'Contributor' shall mean Licensor and any individual or Legal Entity
       on behalf of whom a Contribution has been received by Licensor and
       subsequently incorporated within the Work.
-
    2. Grant of Copyright License. Subject to the terms and conditions of
       this License, each Contributor hereby grants to You a perpetual,
       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
       copyright license to reproduce, prepare Derivative Works of,
       publicly display, publicly perform, sublicense, and distribute the
       Work and such Derivative Works in Source or Object form.
-
    3. Grant of Patent License. Subject to the terms and conditions of
       this License, each Contributor hereby grants to You a perpetual,
       worldwide, non-exclusive, no-charge, royalty-free, irrevocable
@@ -93,24 +77,19 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       or contributory patent infringement, then any patent licenses
       granted to You under this License for that Work shall terminate
       as of the date such litigation is filed.
-
    4. Redistribution. You may reproduce and distribute copies of the
       Work or Derivative Works thereof in any medium, with or without
       modifications, and in Source or Object form, provided that You
       meet the following conditions:
-
       (a) You must give any other recipients of the Work or
           Derivative Works a copy of this License; and
-
       (b) You must cause any modified files to carry prominent notices
           stating that You changed the files; and
-
       (c) You must retain, in the Source form of any Derivative Works
           that You distribute, all copyright, patent, trademark, and
           attribution notices from the Source form of the Work,
           excluding those notices that do not pertain to any part of
           the Derivative Works; and
-
       (d) If the Work includes a 'NOTICE' text file as part of its
           distribution, then any Derivative Works that You distribute must
           include a readable copy of the attribution notices contained
@@ -127,14 +106,12 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
           or as an addendum to the NOTICE text from the Work, provided
           that such additional attribution notices cannot be construed
           as modifying the License.
-
       You may add Your own copyright statement to Your modifications and
       may provide additional or different license terms and conditions
       for use, reproduction, or distribution of Your modifications, or
       for any such Derivative Works as a whole, provided Your use,
       reproduction, and distribution of the Work otherwise complies with
       the conditions stated in this License.
-
    5. Submission of Contributions. Unless You explicitly state otherwise,
       any Contribution intentionally submitted for inclusion in the Work
       by You to the Licensor shall be under the terms and conditions of
@@ -142,12 +119,10 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       Notwithstanding the above, nothing herein shall supersede or modify
       the terms of any separate license agreement you may have executed
       with Licensor regarding such Contributions.
-
    6. Trademarks. This License does not grant permission to use the trade
       names, trademarks, service marks, or product names of the Licensor,
       except as required for reasonable and customary use in describing the
       origin of the Work and reproducing the content of the NOTICE file.
-
    7. Disclaimer of Warranty. Unless required by applicable law or
       agreed to in writing, Licensor provides the Work (and each
       Contributor provides its Contributions) on an 'AS IS' BASIS,
@@ -157,7 +132,6 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       PARTICULAR PURPOSE. You are solely responsible for determining the
       appropriateness of using or redistributing the Work and assume any
       risks associated with Your exercise of permissions under this License.
-
    8. Limitation of Liability. In no event and under no legal theory,
       whether in tort (including negligence), contract, or otherwise,
       unless required by applicable law (such as deliberate and grossly
@@ -169,7 +143,6 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       work stoppage, computer failure or malfunction, or any and all
       other commercial damages or losses), even if such Contributor
       has been advised of the possibility of such damages.
-
    9. Accepting Warranty or Additional Liability. While redistributing
       the Work or Derivative Works thereof, You may choose to offer,
       and charge a fee for, acceptance of support, warranty, indemnity,
@@ -180,11 +153,8 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       defend, and hold each Contributor harmless for any liability
       incurred by, or claims asserted against, such Contributor by reason
       of your accepting any such warranty or additional liability.
-
    END OF TERMS AND CONDITIONS
-
    APPENDIX: How to apply the Apache License to your work.
-
       To apply the Apache License to your work, attach the following
       boilerplate notice, with the fields enclosed by brackets '[]'
       replaced with your own identifying information. (Don't include
@@ -193,57 +163,37 @@ Lean Pool: Copyright the Lean Pool contributors and the respective project autho
       file or class name and description of purpose be included on the
       same 'printed page' as the copyright notice for easier
       identification within third-party archives.
-
    Copyright [yyyy] [name of copyright owner]
-
    Licensed under the Apache License, Version 2.0 (the 'License');
    you may not use this file except in compliance with the License.
    You may obtain a copy of the License at
-
        http://www.apache.org/licenses/LICENSE-2.0
-
    Unless required by applicable law or agreed to in writing, software
    distributed under the License is distributed on an 'AS IS' BASIS,
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-
-
 -/
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
-
-
-
 /-!
 # Partial edge colourings
-
 Basic definitions and extension operations for the fan-and-Kempe proof of Vizing's theorem.
 -/
-
-
 section
 /-
 # Partial edge colourings
-
 Basic framework for Vizing's theorem: a *partial proper edge colouring* of a simple graph `G`
 is a symmetric partial function on pairs of vertices, defined only on edges, such that two
 distinct edges sharing a vertex never receive the same colour.
 -/
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 variable {V : Type*} [DecidableEq V] {C : Type*}
-
 /-- A partial proper edge colouring of `G` with colours in `C`. -/
 structure PEC (G : SimpleGraph V) (C : Type*) where
   /-- The colour of the edge `u v`, if it is coloured. -/
@@ -251,30 +201,15 @@ structure PEC (G : SimpleGraph V) (C : Type*) where
   col_symm : ∀ u v, col u v = col v u
   col_adj : ∀ {u v γ}, col u v = some γ → G.Adj u v
   col_proper : ∀ {u v w γ}, col u v = some γ → col u w = some γ → v = w
-
 namespace PEC
-
 variable {G : SimpleGraph V}
-
 /-- A colour is free at a vertex if no edge at that vertex carries it. -/
 def IsFree (c : PEC G C) (v : V) (γ : C) : Prop := ∀ u, c.col v u ≠ some γ
-
 /-- `c'` colours at least the edges that `c` colours. -/
 def Extends (c c' : PEC G C) : Prop := ∀ u v, c.col u v ≠ none → c'.col u v ≠ none
-
-omit [DecidableEq V] in
-lemma Extends.rfl' (c : PEC G C) : Extends c c := fun _ _ h => h
-
 omit [DecidableEq V] in
 lemma Extends.trans {c₁ c₂ c₃ : PEC G C} (h₁ : Extends c₁ c₂) (h₂ : Extends c₂ c₃) :
     Extends c₁ c₃ := fun u v h => h₂ u v (h₁ u v h)
-
-omit [DecidableEq V] in
-lemma col_self (c : PEC G C) (u : V) : c.col u u = none := by
-  cases h : c.col u u with
-  | none => rfl
-  | some γ => exact absurd (c.col_adj h) (G.irrefl)
-
 omit [DecidableEq V] in
 /-- At every vertex there is a free colour, provided there are more colours than the maximum
 degree. -/
@@ -295,22 +230,16 @@ lemma exists_free [Fintype V] [Fintype C] [DecidableRel G.Adj] (c : PEC G C)
   have hcards := Finset.card_le_card_of_injOn g hmem hginj
   simp only [card_univ, card_neighborFinset_eq_degree] at hcards
   exact absurd (hcards.trans (G.degree_le_maxDegree v)) (by omega)
-
 /- ### Updating a single edge -/
-
 /-- Change the colour of the edge `x y` (in both directions) to `o`. -/
 def updFun (f : V → V → Option C) (x y : V) (o : Option C) : V → V → Option C :=
   fun u v => if (u = x ∧ v = y) ∨ (u = y ∧ v = x) then o else f u v
-
 lemma updFun_of_ne {f : V → V → Option C} {x y u v : V} (o : Option C)
     (h : ¬((u = x ∧ v = y) ∨ (u = y ∧ v = x))) : updFun f x y o u v = f u v := if_neg h
-
 @[simp] lemma updFun_left {f : V → V → Option C} {x y : V} (o : Option C) :
     updFun f x y o x y = o := if_pos (Or.inl ⟨rfl, rfl⟩)
-
 @[simp] lemma updFun_right {f : V → V → Option C} {x y : V} (o : Option C) :
     updFun f x y o y x = o := if_pos (Or.inr ⟨rfl, rfl⟩)
-
 /-- Colour the (possibly already coloured) edge `x y` with a colour free at both endpoints. -/
 def setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) : PEC G C where
@@ -361,16 +290,13 @@ def setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
       · exact absurd hc1 (hx v)
       · exact absurd hc1 (hy v)
     · exact c.col_proper hc1 hc2
-
 @[simp] lemma setEdge_col (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) :
     (c.setEdge γ hadj hx hy).col = updFun c.col x y (some γ) := rfl
-
 lemma setEdge_col_of_ne_left (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (u : V) :
     (c.setEdge γ hadj hx hy).col w u = c.col w u :=
   updFun_of_ne _ (by tauto)
-
 lemma isFree_setEdge_of_ne (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) {w : V} (hwx : w ≠ x) (hwy : w ≠ y) (δ : C) :
     (c.setEdge γ hadj hx hy).IsFree w δ ↔ c.IsFree w δ := by
@@ -378,7 +304,6 @@ lemma isFree_setEdge_of_ne (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
   · exact h u (by rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u]; exact hu)
   · rw [c.setEdge_col_of_ne_left γ hadj hx hy hwx hwy u] at hu
     exact h u hu
-
 lemma extends_setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
     (hx : c.IsFree x γ) (hy : c.IsFree y γ) : Extends c (c.setEdge γ hadj hx hy) := by
   intro u v h
@@ -386,38 +311,25 @@ lemma extends_setEdge (c : PEC G C) {x y : V} (γ : C) (hadj : G.Adj x y)
   split
   · exact Option.some_ne_none _
   · exact h
-
 end PEC
-
 end LeanPool.Vizing
 end
-
 end
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
-
 /-
 # Components of graphs of maximum degree two
-
 A connected component of a graph with maximum degree at most `2` (a path or a cycle) contains
 at most two vertices of degree at most `1`.  This is the combinatorial input to the Kempe chain
 step of Vizing's theorem.
 -/
-
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
 omit [DecidableEq V] in
 /-- Degrees can only drop when passing to the induced graph on a connected component. -/
 lemma degree_toSimpleGraph_le {H : SimpleGraph V} [DecidableRel H.Adj]
@@ -432,7 +344,6 @@ lemma degree_toSimpleGraph_le {H : SimpleGraph V} [DecidableRel H.Adj]
     exact ht
   · intro t _ s _ h
     exact Subtype.ext h
-
 omit [DecidableEq V] in
 /-- In a graph of maximum degree at most `2`, no connected component contains three distinct
 vertices of degree at most `1`. -/
@@ -489,37 +400,25 @@ theorem no_three_endpoints {H : SimpleGraph V} [DecidableRel H.Adj]
     rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← hN,
       ← Set.toFinset_card, ← edgeFinset] at hc
   omega
-
 end LeanPool.Vizing
-
 end
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
 /-
 # Kempe chains for partial edge colourings
-
 Given a partial proper edge colouring `c` and two colours `a b`, the *Kempe graph* consists of
 the edges coloured `a` or `b`.  Swapping the two colours on the connected component of a vertex
 `x` produces another partial proper edge colouring, colouring exactly the same edges.
 -/
-
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 namespace PEC
-
 variable {V : Type*} {C : Type*}
   {G : SimpleGraph V}
-
 /-- The subgraph consisting of the edges coloured `a` or `b`. -/
 def kempeGraph (c : PEC G C) (a b : C) : SimpleGraph V where
   Adj u v := u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b)
@@ -528,31 +427,24 @@ def kempeGraph (c : PEC G C) (a b : C) : SimpleGraph V where
     refine ⟨h1.symm, ?_⟩
     rwa [c.col_symm v u]
   loopless := ⟨fun v h => h.1 rfl⟩
-
 lemma kempeGraph_adj {c : PEC G C} {a b : C} {u v : V} :
     (c.kempeGraph a b).Adj u v ↔ u ≠ v ∧ (c.col u v = some a ∨ c.col u v = some b) := Iff.rfl
-
 lemma kempeGraph_adj_of_col {c : PEC G C} {a b : C} {u v : V}
     (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Adj u v := by
   refine ⟨?_, h⟩
   rcases h with h | h <;> exact (c.col_adj h).ne
-
 /-- Reachability in the Kempe graph propagates along edges coloured `a` or `b`. -/
 lemma reachable_of_col {c : PEC G C} {a b : C} {x u v : V}
     (hu : (c.kempeGraph a b).Reachable x u)
     (h : c.col u v = some a ∨ c.col u v = some b) : (c.kempeGraph a b).Reachable x v :=
   hu.trans (kempeGraph_adj_of_col h).reachable
-
 section
-
 variable [DecidableEq C]
-
 open Classical in
 /-- The colour function after swapping `a` and `b` on the Kempe component of `x`. -/
 noncomputable def kempeSwapFun (c : PEC G C) (a b : C) (x : V) : V → V → Option C :=
   fun u v => if (c.kempeGraph a b).Reachable x u ∧ (c.kempeGraph a b).Reachable x v
     then (c.col u v).map (Equiv.swap a b) else c.col u v
-
 lemma kempeSwapFun_of_reachable (c : PEC G C) (a b : C) {x u : V}
     (hu : (c.kempeGraph a b).Reachable x u) (v : V) :
     c.kempeSwapFun a b x u v = (c.col u v).map (Equiv.swap a b) := by
@@ -571,14 +463,12 @@ lemma kempeSwapFun_of_reachable (c : PEC G C) (a b : C) {x u : V}
         rintro rfl
         exact hv (reachable_of_col hu (Or.inr h))
       simp [Equiv.swap_apply_of_ne_of_ne hγa hγb]
-
 lemma kempeSwapFun_of_not_reachable (c : PEC G C) (a b : C) {x u : V}
     (hu : ¬ (c.kempeGraph a b).Reachable x u) (v : V) :
     c.kempeSwapFun a b x u v = c.col u v := by
   classical
   unfold kempeSwapFun
   rw [if_neg (by tauto)]
-
 lemma kempeSwapFun_isSome (c : PEC G C) (a b : C) (x u v : V) :
     (c.kempeSwapFun a b x u v = none) ↔ (c.col u v = none) := by
   classical
@@ -586,7 +476,6 @@ lemma kempeSwapFun_isSome (c : PEC G C) (a b : C) (x u v : V) :
   · rw [kempeSwapFun_of_reachable c a b hu v]
     cases c.col u v <;> simp
   · rw [kempeSwapFun_of_not_reachable c a b hu v]
-
 /-- Swapping the colours `a` and `b` on the Kempe component of `x`. -/
 noncomputable def kempeSwap (c : PEC G C) (a b : C) (x : V) : PEC G C where
   col := c.kempeSwapFun a b x
@@ -626,15 +515,12 @@ noncomputable def kempeSwap (c : PEC G C) (a b : C) (x : V) : PEC G C where
     · rw [kempeSwapFun_of_not_reachable c a b hu v] at h1
       rw [kempeSwapFun_of_not_reachable c a b hu w] at h2
       exact c.col_proper h1 h2
-
 @[simp] lemma kempeSwap_col (c : PEC G C) (a b : C) (x : V) :
     (c.kempeSwap a b x).col = c.kempeSwapFun a b x := rfl
-
 lemma extends_kempeSwap (c : PEC G C) (a b : C) (x : V) : Extends c (c.kempeSwap a b x) := by
   intro u v h
   rw [kempeSwap_col, ne_eq, kempeSwapFun_isSome]
   exact h
-
 /-- On the Kempe component the free colours get swapped. -/
 lemma isFree_kempeSwap_of_reachable (c : PEC G C) (a b : C) {x v : V}
     (hv : (c.kempeGraph a b).Reachable x v) (γ : C) :
@@ -654,7 +540,6 @@ lemma isFree_kempeSwap_of_reachable (c : PEC G C) (a b : C) {x v : V}
       refine h u ?_
       rw [hc, ← hu]
       simp
-
 /-- Off the Kempe component the free colours are unchanged. -/
 lemma isFree_kempeSwap_of_not_reachable (c : PEC G C) (a b : C) {x v : V}
     (hv : ¬ (c.kempeGraph a b).Reachable x v) (γ : C) :
@@ -665,13 +550,9 @@ lemma isFree_kempeSwap_of_not_reachable (c : PEC G C) (a b : C) {x v : V}
   · intro h u hu
     rw [kempeSwap_col, kempeSwapFun_of_not_reachable c a b hv u] at hu
     exact h u hu
-
 end
-
 /- ### Degrees in the Kempe graph -/
-
 variable [Fintype V]
-
 lemma kempe_degree_le_two (c : PEC G C) (a b : C) [DecidableRel (c.kempeGraph a b).Adj] (v : V) :
     (c.kempeGraph a b).degree v ≤ 2 := by
   classical
@@ -702,7 +583,6 @@ lemma kempe_degree_le_two (c : PEC G C) (a b : C) [DecidableRel (c.kempeGraph a 
       ≤ _ := Finset.card_le_card hsub
     _ ≤ _ := Finset.card_union_le _ _
     _ ≤ 2 := by omega
-
 lemma kempe_degree_le_one_of_isFree (c : PEC G C) {a b : C} [DecidableRel (c.kempeGraph a b).Adj]
     {v : V} {γ : C} (hγ : γ = a ∨ γ = b) (hfree : c.IsFree v γ) :
     (c.kempeGraph a b).degree v ≤ 1 := by
@@ -721,40 +601,27 @@ lemma kempe_degree_le_one_of_isFree (c : PEC G C) {a b : C} [DecidableRel (c.kem
       · exact c.col_proper h h'
       · exact absurd h' (hfree q)
     · exact absurd h (hfree p)
-
 end PEC
-
 end LeanPool.Vizing
-
 end
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
 /-
 # Vizing fans
-
 A *fan* at a vertex `x` starting at an uncoloured edge `x y` is a sequence of distinct
 neighbours `f 0 = y, f 1, …, f n` of `x` such that the colour of `x (f (i+1))` is free at
 `f i`.  Rotating a fan whose last vertex misses a colour that is also missing at `x` colours
 the edge `x y`.
 -/
-
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 namespace PEC
-
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [DecidableEq C]
   {G : SimpleGraph V}
-
 /-- `f 0, …, f n` is a fan at `x` for the uncoloured edge `x y`. -/
 structure IsFan (c : PEC G C) (x y : V) (n : ℕ) (f : ℕ → V) : Prop where
   start : f 0 = y
@@ -762,7 +629,6 @@ structure IsFan (c : PEC G C) (x y : V) (n : ℕ) (f : ℕ → V) : Prop where
   adj : ∀ i ≤ n, G.Adj x (f i)
   inj : ∀ i ≤ n, ∀ j ≤ n, f i = f j → i = j
   step : ∀ i < n, ∃ γ, c.col x (f (i + 1)) = some γ ∧ c.IsFree (f i) γ
-
 omit [DecidableEq V] [DecidableEq C] in
 /-- A fan has at most `Fintype.card V` vertices. -/
 lemma IsFan.length_le {c : PEC G C} {x y : V} {n : ℕ} {f : ℕ → V} (h : c.IsFan x y n f) :
@@ -775,7 +641,6 @@ lemma IsFan.length_le {c : PEC G C} {x y : V} {n : ℕ} {f : ℕ → V} (h : c.I
     exact h.inj i (by omega) j (by omega) hij
   simp only [Finset.card_range, Finset.card_univ] at hcard
   omega
-
 omit [Fintype V] [DecidableEq V] [DecidableEq C] in
 /-- Rotating a fan: if some colour `b` is free both at `x` and at the last vertex of the fan,
 then the uncoloured edge `x y` can be coloured (after recolouring the fan edges). -/
@@ -843,7 +708,6 @@ lemma fan_rotate (x y : V) (f : ℕ → V) : ∀ (n : ℕ) (c : PEC G C) (b : C)
       exact hγfree
     obtain ⟨c', hext, hcol'⟩ := ih c1 γ hfan1 hγx hγn
     exact ⟨c', (c.extends_setEdge b hadj hbx hbn).trans hext, hcol'⟩
-
 omit [Fintype V] [DecidableEq V] [DecidableEq C] in
 /-- Existence of a maximal fan. -/
 lemma exists_maximal_fan [Finite V] (c : PEC G C) {x y : V}
@@ -866,43 +730,28 @@ lemma exists_maximal_fan [Finite V] (c : PEC G C) {x y : V}
   by_contra hcon
   push Not at hcon
   exact Nat.findGreatest_is_greatest hcon hg.length_le ⟨g, hg⟩
-
 end PEC
-
 end LeanPool.Vizing
-
 end
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
 /-
 # The Vizing extension step
-
 Given a partial proper edge colouring with `Δ + 1` colours and an uncoloured edge `x y`, one can
 recolour so that `x y` becomes coloured and no edge loses its colour.  This is the heart of
 Vizing's theorem: a maximal fan at `x` is rotated, after a Kempe chain interchange if needed.
 -/
-
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 namespace PEC
-
 variable {V : Type*} {C : Type*}
   {G : SimpleGraph V}
-
 section
-
 variable [DecidableEq C]
-
 /-- A fan survives a Kempe interchange of `a` and `b` (where `a` is free at `x`) up to the first
 index at which the fan edge is coloured `b` and the interchange separates `f i` from `x`. -/
 lemma isFan_kempeSwap (c : PEC G C) {x y : V} {n : ℕ} {f : ℕ → V} (hfan : c.IsFan x y n f)
@@ -948,11 +797,8 @@ lemma isFan_kempeSwap (c : PEC G C) {x y : V} {n : ℕ} {f : ℕ → V} (hfan : 
           exact hγfree
         · rw [isFree_kempeSwap_of_not_reachable c a b hiw]
           exact hγfree
-
 end
-
 variable [Fintype V] [Fintype C]
-
 /-- **Vizing's extension step.** -/
 theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fintype.card C)
     {x y : V} (hadj : G.Adj x y) (hnone : c.col x y = none) :
@@ -1085,57 +931,39 @@ theorem vizing_step [DecidableRel G.Adj] (c : PEC G C) (hcard : G.maxDegree < Fi
         (isFree_kempeSwap_of_not_reachable c a b hRj b).2 hbj
       obtain ⟨c', hext, hcol'⟩ := fan_rotate x y f j _ b hfan2 hbx1 hbj1
       exact ⟨c', (c.extends_kempeSwap a b x).trans hext, hcol'⟩
-
 end PEC
-
 end LeanPool.Vizing
-
 end
-
 section
 /-
 Copyright (c) 2026 Juan Pablo Traverso Gianini. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Juan Pablo Traverso Gianini
 -/
-
-
-
-
 /-
 # Vizing's theorem, upper bound
-
 Iterating the extension step colours all edges, giving a proper edge colouring with
 `Δ + 1` colours; equivalently, the line graph is `(Δ + 1)`-colourable.
 -/
-
-
 open SimpleGraph Finset
-
 namespace LeanPool.Vizing
-
 namespace PEC
-
 variable {V : Type*} [Fintype V] [DecidableEq V] {C : Type*} [Fintype C] [DecidableEq C]
   {G : SimpleGraph V}
-
 /-- The colouring that colours nothing. -/
 def empty (G : SimpleGraph V) (C : Type*) : PEC G C where
   col := fun _ _ => none
   col_symm := fun _ _ => rfl
   col_adj := by intro u v γ h; exact absurd h (by simp)
   col_proper := by intro u v w γ h; exact absurd h (by simp)
-
 /-- The set of (ordered) uncoloured edges. -/
 noncomputable def uncoloured [DecidableRel G.Adj] (c : PEC G C) : Finset (V × V) :=
   {p ∈ (Finset.univ : Finset (V × V)) | G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none}
-
 omit [DecidableEq V] [Fintype C] [DecidableEq C] in
 lemma mem_uncoloured [DecidableRel G.Adj] (c : PEC G C) (p : V × V) :
     p ∈ c.uncoloured ↔ G.Adj p.1 p.2 ∧ c.col p.1 p.2 = none := by
   classical
   simp [uncoloured]
-
 omit [DecidableEq V] [DecidableEq C] in
 /-- Every graph has a proper edge colouring with more than `Δ` colours. -/
 theorem exists_total [DecidableRel G.Adj] (hcard : G.maxDegree < Fintype.card C) :
@@ -1174,77 +1002,18 @@ theorem exists_total [DecidableRel G.Adj] (hcard : G.maxDegree < Fintype.card C)
       have hlt : c1.uncoloured.card < c.uncoloured.card :=
         Finset.card_lt_card ⟨hsub, fun hcon => hxy' (hcon hxy)⟩
       omega
-
 /- ### From total colourings to colourings of the line graph -/
-
 /-- The optional colour on an unordered pair. -/
 def edgeOption (c : PEC G C) (e : Sym2 V) : Option C :=
   Sym2.lift ⟨c.col, c.col_symm⟩ e
-
 omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
 @[simp] lemma edgeOption_mk (c : PEC G C) (u v : V) :
     c.edgeOption s(u, v) = c.col u v := rfl
-
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
-/-- Totality supplies a colour on every actual edge, even for an empty palette. -/
-lemma edgeOption_ne_none (c : PEC G C)
-    (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) :
-    c.edgeOption e.1 ≠ none := by
-  obtain ⟨e, he⟩ := e
-  induction e using Sym2.inductionOn with
-  | hf u v =>
-    rw [SimpleGraph.mem_edgeSet] at he
-    exact htot u v he
-
-/-- The colour of an actual edge, extracted from totality without a default colour. -/
-noncomputable def edgeColor (c : PEC G C)
-    (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) : C :=
-  Classical.choose (Option.ne_none_iff_exists'.mp (c.edgeOption_ne_none htot e))
-
-omit [Fintype V] [DecidableEq V] [Fintype C] [DecidableEq C] in
-lemma edgeOption_eq_some_edgeColor (c : PEC G C)
-    (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) (e : G.edgeSet) :
-    c.edgeOption e.1 = some (c.edgeColor htot e) :=
-  Classical.choose_spec (Option.ne_none_iff_exists'.mp (c.edgeOption_ne_none htot e))
-
-/-- A total proper partial colouring gives a colouring of the line graph. -/
-noncomputable def lineGraphColoring (c : PEC G C)
-    (htot : ∀ u v, G.Adj u v → c.col u v ≠ none) : (G.lineGraph).Coloring C :=
-  Coloring.mk (c.edgeColor htot) (by
-    rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ hadj
-    rw [lineGraph_adj_iff_exists] at hadj
-    obtain ⟨hne, v, hv₁, hv₂⟩ := hadj
-    obtain ⟨u, rfl⟩ := Sym2.mem_iff_exists.1 hv₁
-    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv₂
-    intro hcol
-    have hγ := c.edgeOption_eq_some_edgeColor htot ⟨s(v, u), he₁⟩
-    have hδ := c.edgeOption_eq_some_edgeColor htot ⟨s(v, w), he₂⟩
-    simp only [edgeOption_mk] at hγ hδ
-    rw [← hcol] at hδ
-    have huw : u = w := c.col_proper hγ hδ
-    subst huw
-    exact hne (Subtype.ext rfl))
-
 end PEC
-
-/-- **Vizing's theorem (upper bound)**: the line graph of a finite simple graph `G` is
-`(Δ(G) + 1)`-colourable, i.e. `G` has a proper edge colouring with `Δ(G) + 1` colours. -/
-theorem lineGraph_colorable {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] : (G.lineGraph).Colorable (G.maxDegree + 1) := by
-  classical
-  obtain ⟨c, hc⟩ := PEC.exists_total (G := G) (C := Fin (G.maxDegree + 1))
-    (by simp)
-  exact ⟨c.lineGraphColoring hc⟩
-
 end LeanPool.Vizing
-
-
 end
-
 namespace OMA.VizingH1Adapter
-
 open LeanPool.Vizing
-
 theorem pair_of_card_two {V : Type} [DecidableEq V] {e : Finset V} (h : e.card = 2)
     {w a : V} (hw : w ∈ e) (ha : a ∈ e) (hwa : w ≠ a) : e = {w, a} := by
   symm
@@ -1253,7 +1022,6 @@ theorem pair_of_card_two {V : Type} [DecidableEq V] {e : Finset V} (h : e.card =
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl <;> assumption
   · rw [h, Finset.card_pair hwa]
-
 theorem main_thm : ∀ (V : Type) [Fintype V] [DecidableEq V] (r : ℕ) (E : Finset (Finset V)),
     (∀ e ∈ E, e.card = 2) →
     (∀ v : V, (E.filter fun e => v ∈ e).card ≤ r) →
@@ -1337,8 +1105,6 @@ theorem main_thm : ∀ (V : Type) [Fintype V] [DecidableEq V] (r : ℕ) (E : Fin
   simp only [Option.getD_some] at heq
   subst heq
   exact hab (c.col_proper hγ hδ)
-
 end OMA.VizingH1Adapter
-
 theorem OMA.solution : OMA.R_opg_a_generalization_of_vizings_theorem_R1.H1 := by
   exact OMA.VizingH1Adapter.main_thm

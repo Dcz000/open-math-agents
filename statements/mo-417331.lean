@@ -1,54 +1,29 @@
 import Mathlib
+/-! # Structure of the inverse of a Fredholm integral operator of the second kind
+https://mathoverflow.net/questions/417331
 
-/-!
-# Inverse kernel for a Fredholm equation on the unit interval
-
-For a real H¹ kernel k on the unit square, suppose that I + K is invertible on L².
-The question asks whether its inverse is I + L for one integral kernel l of the same
-Sobolev regularity. The integrals and equalities below use Lebesgue measure.
-Source: https://mathoverflow.net/questions/417331/structure-of-the-inverse-of-a-fredholm-integral-operator-of-the-second-kind
-Credit: @Dcz000
+We use the tensor cosine-series realization of kernels on the unit square.
+A kernel is stored by its partial cosine coefficients: `r i` is the coefficient
+in the first variable (a function of the second), and `c j` the coefficient in
+the second. The two weighted Parseval sums are the Neumann form-domain
+characterization of ordinary H¹ on the square (no boundary condition).
 -/
-
 namespace OMA.S_mo_417331
-
-open MeasureTheory Set
-
-noncomputable def intervalVolume : Measure ℝ := volume.restrict (Icc 0 1)
-
-noncomputable def squareVolume : Measure (ℝ × ℝ) := intervalVolume.prod intervalVolume
-
-def openSquare : TopologicalSpace.Opens (ℝ × ℝ) :=
-  ⟨Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, isOpen_Ioo.prod isOpen_Ioo⟩
-
-/-- The kernel and both first weak partial derivatives are square integrable.
-Tests have compact support in the open square, so no boundary condition is imposed. -/
-def isH1 (k : ℝ × ℝ → ℝ) : Prop :=
-  MemLp k 2 squareVolume ∧ ∃ dx dy : ℝ × ℝ → ℝ,
-    MemLp dx 2 squareVolume ∧ MemLp dy 2 squareVolume ∧
-    ∀ ψ : TestFunction openSquare ℝ ⊤,
-      (∫ p, k p * (fderiv ℝ (fun z => ψ z) p) (1, 0) ∂squareVolume) =
-        -(∫ p, dx p * ψ p ∂squareVolume) ∧
-      (∫ p, k p * (fderiv ℝ (fun z => ψ z) p) (0, 1) ∂squareVolume) =
-        -(∫ p, dy p * ψ p ∂squareVolume)
-
-noncomputable def applyKernel (k : ℝ × ℝ → ℝ) (u : ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∫ y, k (x, y) * u y ∂intervalVolume
-
-def solves (k : ℝ × ℝ → ℝ) (u f : ℝ → ℝ) : Prop :=
-  (fun x => u x + applyKernel k u x) =ᵐ[intervalVolume] f
-
-/-- Invertibility on L², written using representatives modulo almost-everywhere equality. -/
-def uniquelySolvable (k : ℝ × ℝ → ℝ) : Prop :=
-  ∀ f : ℝ → ℝ, MemLp f 2 intervalVolume → ∃ u : ℝ → ℝ,
-    MemLp u 2 intervalVolume ∧ solves k u f ∧
-    ∀ v : ℝ → ℝ, MemLp v 2 intervalVolume → solves k v f → v =ᵐ[intervalVolume] u
-
-theorem main :
-    ∀ k : ℝ × ℝ → ℝ, isH1 k → uniquelySolvable k →
-      ∃ l : ℝ × ℝ → ℝ, isH1 l ∧ ∀ f u : ℝ → ℝ,
-        MemLp f 2 intervalVolume → MemLp u 2 intervalVolume → solves k u f →
-        u =ᵐ[intervalVolume] (fun x => f x + applyKernel l f x) := by
-  sorry
-
+open MeasureTheory
+noncomputable abbrev μ := volume.restrict (Set.Icc (0 : ℝ) 1)
+noncomputable abbrev H := Lp ℝ 2 μ
+noncomputable def mode (i : ℕ) (x : ℝ) : ℝ :=
+  if i = 0 then 1 else Real.sqrt 2 * Real.cos (i * Real.pi * x)
+def energy (s : ℕ → H) : Prop :=
+  Summable (fun i : ℕ => (1 + (i : ℝ)^2) * ‖s i‖^2)
+noncomputable def kernelOf (b : HilbertBasis ℕ ℝ H) (r c : ℕ → H) (T : H →L[ℝ] H) : Prop :=
+  (∀ i (f : H), inner ℝ (b i) (T f) = inner ℝ (r i) f) ∧
+  (∀ j, T (b j) = c j)
+theorem main : ∀ (b : HilbertBasis ℕ ℝ H),
+    (∀ i, (b i : ℝ → ℝ) =ᵐ[μ] mode i) →
+    ∀ (r c : ℕ → H) (K : H →L[ℝ] H), energy r → energy c → kernelOf b r c K →
+    ∀ (A : H ≃L[ℝ] H), (∀ f, A f = f + K f) →
+    ∃ (s t : ℕ → H) (L : H →L[ℝ] H), energy s ∧ energy t ∧ kernelOf b s t L ∧
+      (∀ f, A.symm f = f + L f) ∧
+      (∀ f : H, HasSum (fun i => inner ℝ (s i) f • b i) (A.symm f - f)) := by sorry
 end OMA.S_mo_417331

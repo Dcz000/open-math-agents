@@ -2,40 +2,25 @@ import OMAStatements.S_oeis_a337097
 
 open OMA.S_oeis_a337097
 
-private theorem length_valid (start : ℕ) (used : List ℕ) :
-    2 ≤ nextLength start used ∧ blockSum start (nextLength start used) ∉ used := by
-  have hne : {len | 2 ≤ len ∧ blockSum start len ∉ used}.Nonempty := by
-    let len := used.sum + 2
-    refine ⟨len, by dsimp [len]; omega, ?_⟩
-    intro h
-    have hle := List.le_sum_of_mem h
-    have hlarge : len ≤ blockSum start len := by
-      unfold blockSum
-      calc
-        len = len * 1 := by simp
-        _ ≤ len * (2 * start + len) := Nat.mul_le_mul_left _ (by dsimp [len]; omega)
-    dsimp [len] at hle hlarge
-    omega
-  exact Nat.sInf_mem hne
-
-private theorem index_le_start (n : ℕ) : n ≤ (state n).1 := by
-  induction n with
-  | zero => simp [state]
-  | succ n ih =>
-    have h := (length_valid (state n).1 (state n).2).1
-    change n + 1 ≤ (state n).1 + nextLength (state n).1 (state n).2
-    omega
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a337097.main := by
-  refine ⟨fun n => length_valid _ _, ?_⟩
-  intro i
-  have hex : ∃ j, i < (state j).1 :=
-    ⟨i + 1, by have := index_le_start (i + 1); omega⟩
-  let j := Nat.find hex
-  have hj : i < (state j).1 := Nat.find_spec hex
-  cases he : j with
+  have hv (s : ℕ) (u : List ℕ) : 2 ≤ nextLength s u ∧ blockSum s (nextLength s u) ∉ u :=
+    Nat.sInf_mem (⟨u.sum + 2, by omega, fun h => by
+      have h1 := List.le_sum_of_mem h
+      unfold blockSum at h1
+      have h2 := Nat.le_mul_of_pos_right (u.sum + 2) (by omega : 0 < 2 * s + (u.sum + 2))
+      omega⟩ : Set.Nonempty {l | 2 ≤ l ∧ blockSum s l ∉ u})
+  have hs (n : ℕ) : n ≤ (state n).1 := by
+    induction n with
+    | zero => simp [state]
+    | succ n ih =>
+      have := (hv (state n).1 (state n).2).1
+      change n + 1 ≤ (state n).1 + nextLength _ _
+      omega
+  refine ⟨fun n => hv _ _, fun i => ?_⟩
+  have hex : ∃ j, i < (state j).1 := ⟨i + 1, by have := hs (i + 1); omega⟩
+  have hj := Nat.find_spec hex
+  cases he : Nat.find hex with
   | zero => simp [he, state] at hj
   | succ n =>
-    refine ⟨n, ?_, by simpa [he] using hj⟩
-    have hlt : n < Nat.find hex := by change n < j; omega
-    exact Nat.le_of_not_gt (Nat.find_min hex hlt)
+    exact ⟨n, Nat.le_of_not_gt (Nat.find_min hex (by omega : n < Nat.find hex)),
+      by simpa [he] using hj⟩

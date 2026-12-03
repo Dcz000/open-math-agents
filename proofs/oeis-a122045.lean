@@ -47,14 +47,6 @@ theorem E_rec (n : ℕ) :
 /-- `S N n = ∑_{a < N} (-1)^a (2a+1)^n`. -/
 def S (N n : ℕ) : ℤ := ∑ a ∈ range N, (-1 : ℤ) ^ a * (2 * (a : ℤ) + 1) ^ n
 
-theorem alt_sum (t : ℕ) : ∑ a ∈ range (2 * t + 1), (-1 : ℤ) ^ a = 1 := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [show 2 * (t + 1) + 1 = 2 * t + 1 + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih]
-    rw [(show Odd (2 * t + 1) from ⟨t, rfl⟩).neg_one_pow,
-      (show Even (2 * t + 1 + 1) from ⟨t + 1, by ring⟩).neg_one_pow]
-    ring
 
 theorem binom_even (x : ℤ) (n : ℕ) :
     2 * ∑ j ∈ range (n + 1), (if Even j then (n.choose j : ℤ) * x ^ (n - j) else 0) =
@@ -305,13 +297,6 @@ theorem not_carmichael : ¬ IsCarmichael 373745 := by
   rw [e, hv] at h2
   exact absurd h2 (by decide)
 
-/-- Control: the smallest odd composite dividing its Euler number, 1105 = 5 * 13 * 17, a
-Carmichael number with all prime factors `≡ 1 (mod 4)`. -/
-theorem control : (5 : ℤ) ∣ E 1104 ∧ (13 : ℤ) ∣ E 1104 ∧ (17 : ℤ) ∣ E 1104 := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa using dvd_E 2 1104 (by norm_num) (by decide +kernel)
-  · simpa using dvd_E 6 1104 (by norm_num) (by decide +kernel)
-  · simpa using dvd_E 8 1104 (by norm_num) (by decide +kernel)
 
 theorem disproof :
     ¬ ((∀ p : ℕ, p.Prime → p ≠ 2 → ((p : ℤ) ∣ E (p - 1) ↔ p % 4 = 1)) ∧

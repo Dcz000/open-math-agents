@@ -41,107 +41,69 @@ theorem step0 (t : ℕ) :
     generalize t % 3 = r at *
     interval_cases r <;> rfl
 
-/-- A cell on an axis: one neighbor at distance d - 1, three at d + 1. -/
+set_option maxHeartbeats 400000 in
+lemma step1_step2_m (t d : ℕ) (hd : 1 ≤ d) :
+    (Nat.testBit 427 ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
+      g (t + 1) d) ∧ (2 ≤ d → Nat.testBit 427 ((g t d).toNat +
+      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d) := by
+  refine ⟨?_, fun hd => ?_⟩
+  all_goals
+    have p1 : (t + 1) % 2 = (t % 2 + 1) % 2 := by omega
+    have p2 : t % 2 < 2 := Nat.mod_lt _ (by norm_num)
+    have q2 : t % 12 < 12 := Nat.mod_lt _ (by norm_num)
+    rcases (by omega : d + 4 ≤ t ∨ d + 3 = t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨
+      t + 2 ≤ d) with c | c | c | c | c | c | c
+    · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
+        g_in (by omega : d + 1 + 3 ≤ t), g_in (by omega : d + 3 ≤ t + 1),
+        show (t + 1) % 3 = (t % 3 + 1) % 3 by omega,
+        show (d - 1) % 12 = (d % 12 + 11) % 12 by omega,
+        show (d + 1) % 12 = (d % 12 + 1) % 12 by omega]
+      have hr : t % 3 < 3 := Nat.mod_lt _ (by norm_num)
+      have hs : d % 12 < 12 := Nat.mod_lt _ (by norm_num)
+      generalize t % 3 = r at *
+      generalize d % 12 = s at *
+      interval_cases r <;> interval_cases s <;> rfl
+    · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
+        g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_in (by omega : d + 3 ≤ t + 1),
+        show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
+        show d % 12 = (t % 12 + 9) % 12 by omega, show (d - 1) % 12 = (t % 12 + 8) % 12 by omega,
+        show t % 2 = t % 12 % 2 by omega]
+      generalize t % 12 = r at *
+      interval_cases r <;> rfl
+    · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_in (by omega : d - 1 + 3 ≤ t),
+        g_e1 (by omega : d + 1 + 1 = t), g_in (by omega : d + 3 ≤ t + 1),
+        show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
+        show d % 12 = (t % 12 + 10) % 12 by omega, show (d - 1) % 12 = (t % 12 + 9) % 12 by omega,
+        show t % 2 = t % 12 % 2 by omega]
+      generalize t % 12 = r at *
+      interval_cases r <;> rfl
+    · rw [g_e1 (by omega : d + 1 = t), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
+        g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1),
+        p1]
+      generalize t % 2 = r at *
+      interval_cases r <;> rfl
+    · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_e1 (by omega : d - 1 + 1 = t),
+        g_out (by omega : t < d + 1), g_e1 (by omega : d + 1 = t + 1)]
+      generalize t % 2 = r at *
+      interval_cases r <;> rfl
+    · rw [g_out (by omega : t < d), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
+        g_out (by omega : t < d + 1), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1), p1]
+      generalize t % 2 = r at *
+      interval_cases r <;> rfl
+    · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
+        g_out (by omega : t + 1 < d), p1]
+      generalize t % 2 = r at *
+      interval_cases r <;> rfl
+
 theorem step1 (t d : ℕ) (hd : 1 ≤ d) :
     Nat.testBit 427 ((g t d).toNat + 2 * ((g t (d - 1)).toNat + 3 * (g t (d + 1)).toNat)) =
-      g (t + 1) d := by
-  have p1 : (t + 1) % 2 = (t % 2 + 1) % 2 := by omega
-  have p2 : t % 2 < 2 := Nat.mod_lt _ (by norm_num)
-  have q2 : t % 12 < 12 := Nat.mod_lt _ (by norm_num)
-  rcases (by omega : d + 4 ≤ t ∨ d + 3 = t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨
-    t + 2 ≤ d) with c | c | c | c | c | c | c
-  · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_in (by omega : d + 1 + 3 ≤ t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 3 + 1) % 3 by omega,
-      show (d - 1) % 12 = (d % 12 + 11) % 12 by omega,
-      show (d + 1) % 12 = (d % 12 + 1) % 12 by omega]
-    have hr : t % 3 < 3 := Nat.mod_lt _ (by norm_num)
-    have hs : d % 12 < 12 := Nat.mod_lt _ (by norm_num)
-    generalize t % 3 = r at *
-    generalize d % 12 = s at *
-    interval_cases r <;> interval_cases s <;> rfl
-  · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
-      show d % 12 = (t % 12 + 9) % 12 by omega, show (d - 1) % 12 = (t % 12 + 8) % 12 by omega,
-      show t % 2 = t % 12 % 2 by omega]
-    generalize t % 12 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_e1 (by omega : d + 1 + 1 = t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
-      show d % 12 = (t % 12 + 10) % 12 by omega, show (d - 1) % 12 = (t % 12 + 9) % 12 by omega,
-      show t % 2 = t % 12 % 2 by omega]
-    generalize t % 12 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e1 (by omega : d + 1 = t), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
-      g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1),
-      p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_e1 (by omega : d - 1 + 1 = t),
-      g_out (by omega : t < d + 1), g_e1 (by omega : d + 1 = t + 1)]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_out (by omega : t < d), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
-      g_out (by omega : t < d + 1), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1), p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
-      g_out (by omega : t + 1 < d), p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
+      g (t + 1) d :=
+  (step1_step2_m t d hd).1
 
-/-- A cell off the axes: two neighbors at distance d - 1, two at d + 1. -/
 theorem step2 (t d : ℕ) (hd : 2 ≤ d) :
     Nat.testBit 427 ((g t d).toNat +
-      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d := by
-  have p1 : (t + 1) % 2 = (t % 2 + 1) % 2 := by omega
-  have p2 : t % 2 < 2 := Nat.mod_lt _ (by norm_num)
-  have q2 : t % 12 < 12 := Nat.mod_lt _ (by norm_num)
-  rcases (by omega : d + 4 ≤ t ∨ d + 3 = t ∨ d + 2 = t ∨ d + 1 = t ∨ d = t ∨ d = t + 1 ∨
-    t + 2 ≤ d) with c | c | c | c | c | c | c
-  · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_in (by omega : d + 1 + 3 ≤ t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 3 + 1) % 3 by omega,
-      show (d - 1) % 12 = (d % 12 + 11) % 12 by omega,
-      show (d + 1) % 12 = (d % 12 + 1) % 12 by omega]
-    have hr : t % 3 < 3 := Nat.mod_lt _ (by norm_num)
-    have hs : d % 12 < 12 := Nat.mod_lt _ (by norm_num)
-    generalize t % 3 = r at *
-    generalize d % 12 = s at *
-    interval_cases r <;> interval_cases s <;> rfl
-  · rw [g_in (by omega : d + 3 ≤ t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
-      show d % 12 = (t % 12 + 9) % 12 by omega, show (d - 1) % 12 = (t % 12 + 8) % 12 by omega,
-      show t % 2 = t % 12 % 2 by omega]
-    generalize t % 12 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_in (by omega : d - 1 + 3 ≤ t),
-      g_e1 (by omega : d + 1 + 1 = t), g_in (by omega : d + 3 ≤ t + 1),
-      show (t + 1) % 3 = (t % 12 + 1) % 3 by omega, show t % 3 = t % 12 % 3 by omega,
-      show d % 12 = (t % 12 + 10) % 12 by omega, show (d - 1) % 12 = (t % 12 + 9) % 12 by omega,
-      show t % 2 = t % 12 % 2 by omega]
-    generalize t % 12 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e1 (by omega : d + 1 = t), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
-      g_e02 (by omega : d + 1 = t ∨ d + 1 + 2 = t), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1),
-      p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_e02 (by omega : d = t ∨ d + 2 = t), g_e1 (by omega : d - 1 + 1 = t),
-      g_out (by omega : t < d + 1), g_e1 (by omega : d + 1 = t + 1)]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_out (by omega : t < d), g_e02 (by omega : d - 1 = t ∨ d - 1 + 2 = t),
-      g_out (by omega : t < d + 1), g_e02 (by omega : d = t + 1 ∨ d + 2 = t + 1), p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
-  · rw [g_out (by omega : t < d), g_out (by omega : t < d - 1), g_out (by omega : t < d + 1),
-      g_out (by omega : t + 1 < d), p1]
-    generalize t % 2 = r at *
-    interval_cases r <;> rfl
+      2 * (2 * (g t (d - 1)).toNat + 2 * (g t (d + 1)).toNat)) = g (t + 1) d :=
+  (step1_step2_m t d (by omega)).2 hd
 
 /-- Stage t is the pattern `g` of the distance |x| + |y|. -/
 theorem state_pattern (t : ℕ) : ∀ x y, state t x y = g t (x.natAbs + y.natAbs) := by

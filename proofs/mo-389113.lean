@@ -25,18 +25,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_389113.main) := by
   have ha' := (div_lt_iff₀ hpos).mp ha
   obtain ⟨U, W, F, hUW, -, -, hcard, hF, hno, l, -, hmem, hchain⟩ :=
     h (Fin a × Bool) ⟨fun x y => x.2 = false ∧ y.2 = true⟩
-  -- The path has at most two vertices.
   have hlen : l.length ≤ 2 := by
-    match l, hchain with
-    | [], _ => simp
-    | [_], _ => simp
-    | [_, _], _ => simp
-    | x :: y :: z :: t, hc =>
-      exfalso
-      rw [List.isChain_cons_cons, List.isChain_cons_cons] at hc
-      obtain ⟨⟨-, h1⟩, ⟨h2, -⟩, -⟩ := hc
-      rw [h1] at h2
-      exact Bool.noConfusion h2
+    rcases l with _ | ⟨x, _ | ⟨y, _ | ⟨z, t⟩⟩⟩ <;> try simp
+    simp only [List.isChain_cons_cons] at hchain
+    exact False.elim (Bool.noConfusion (hchain.1.2.symm.trans hchain.2.1.1))
   -- Every vertex lies in U ∪ W, F, or the path.
   have hcover : (Finset.univ : Finset (Fin a × Bool)) ⊆ ((U ∪ W) ∪ F) ∪ l.toFinset := by
     intro v _
@@ -50,32 +42,22 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_389113.main) := by
     have := Finset.card_union_le (U ∪ W) F
     have := List.toFinset_card_le l
     omega
-  -- U ∪ W lies on one side.
-  have hside : ∀ u ∈ U, ∀ w ∈ W, u.2 = w.2 := by
-    intro u hu w hw
-    have hh := hno u hu w hw
-    change ¬ (u.2 = false ∧ w.2 = true) ∧ ¬ (w.2 = false ∧ u.2 = true) at hh
-    revert hh
-    cases u.2 <;> cases w.2 <;> simp
+  have sameSide (u) (hu : u ∈ U) (w) (hw : w ∈ W) : u.2 = w.2 := by
+    have hn : ¬ (u.2 = false ∧ w.2 = true) ∧ ¬ (w.2 = false ∧ u.2 = true) := hno u hu w hw
+    revert hn
+    cases u.2 <;> cases w.2 <;> decide
   have hUWcard : (U ∪ W).card ≤ a := by
-    rcases U.eq_empty_or_nonempty with hU | ⟨u0, hu0⟩
-    · have hW : W = ∅ := by
-        rw [← Finset.card_eq_zero, ← hcard, hU, Finset.card_empty]
-      simp [hU, hW]
-    · have hWne : W.Nonempty := by
-        rw [← Finset.card_pos, ← hcard, Finset.card_pos]
-        exact ⟨u0, hu0⟩
-      obtain ⟨w0, hw0⟩ := hWne
-      have hall : ∀ x ∈ U ∪ W, x.2 = u0.2 := by
-        intro x hx
-        rcases Finset.mem_union.mp hx with hx | hx
-        · rw [hside x hx w0 hw0, hside u0 hu0 w0 hw0]
-        · exact (hside u0 hu0 x hx).symm
-      have hinj : Set.InjOn (Prod.fst : Fin a × Bool → Fin a) (U ∪ W : Finset (Fin a × Bool)) := by
-        intro x hx y hy hxy
-        exact Prod.ext hxy ((hall x hx).trans (hall y hy).symm)
-      simpa using Finset.card_le_card_of_injOn (t := Finset.univ) Prod.fst
-        (fun _ _ => Finset.mem_univ _) hinj
+    rcases U.eq_empty_or_nonempty with rfl | hU
+    · simp only [Finset.empty_union, Finset.card_empty] at *
+      omega
+    obtain ⟨u, hu⟩ := hU
+    obtain ⟨w, hw⟩ := Finset.card_pos.mp (hcard ▸ Finset.card_pos.mpr ⟨u, hu⟩)
+    have side (x) (hx : x ∈ U ∪ W) : x.2 = u.2 := (Finset.mem_union.mp hx).elim
+      (fun hx => (sameSide x hx w hw).trans (sameSide u hu w hw).symm)
+      (fun hx => (sameSide u hu x hx).symm)
+    simpa using Finset.card_le_card_of_injOn (t := Finset.univ) Prod.fst
+      (fun _ _ => Finset.mem_univ _)
+      (fun x hx y hy e => Prod.ext e ((side x hx).trans (side y hy).symm))
   have hFreal : (a : ℝ) ≤ (F.card : ℝ) + 2 := by
     exact_mod_cast (show a ≤ F.card + 2 by omega)
   simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat] at hF

@@ -375,29 +375,6 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
   push_cast
   constructor <;> nlinarith
 
-/-- Control: a(k) = m + 1 when position m + 1 holds a 1 of iter 2. -/
-theorem a_eq (k m : ℕ) (hm : m + 1 ≤ (iter 2).length)
-    (h1 : ((iter 2).take m).count 1 + 1 = k) (h2 : (iter 2).getD m 0 = 1) : a k = m + 1 := by
-  have hp : 1 ≤ m + 1 ∧ A285358 (m + 1) = 1 := by
-    refine ⟨by omega, ?_⟩
-    rw [agree 2 (m + 1) (by omega) hm, Nat.add_sub_cancel]
-    exact h2
-  have hc := count_eq 2 m (by omega)
-  unfold a
-  rw [← h1, Nat.add_sub_cancel, ← hc]
-  exact Nat.nth_count hp
-
-/-- Controls: a(1..8) = 1, 2, 4, 5, 6, 8, 9, 11, the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 4 ∧ a 4 = 5 ∧ a 5 = 6 ∧ a 6 = 8 ∧ a 7 = 9 ∧ a 8 = 11 :=
-  ⟨a_eq 1 0 (by decide) (by decide) (by decide),
-    a_eq 2 1 (by decide) (by decide) (by decide),
-    a_eq 3 3 (by decide) (by decide) (by decide),
-    a_eq 4 4 (by decide) (by decide) (by decide),
-    a_eq 5 5 (by decide) (by decide) (by decide),
-    a_eq 6 7 (by decide) (by decide) (by decide),
-    a_eq 7 8 (by decide) (by decide) (by decide),
-    a_eq 8 10 (by decide) (by decide) (by decide)⟩
-
 end OMA.S_oeis_a285360
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285360.main :=

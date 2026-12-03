@@ -211,73 +211,51 @@ theorem step0' (t : ℕ) :
     rw [f_in s 0 (by omega), f_in (s + 1) 0 (by omega), g_origin, g_origin]
     cases f (s + 1) 1 <;> rfl
 
-/-- Rule 771 on an axis. -/
+set_option maxHeartbeats 400000 in
+theorem step12' (t d : ℕ) (hd : 1 ≤ d) :
+    (Nat.testBit 771 ((f t d).toNat + 2 * ((f t (d - 1)).toNat + 3 * (f t (d + 1)).toNat)) =
+      f (t + 1) d) ∧ (2 ≤ d → Nat.testBit 771 ((f t d).toNat + 2 * (2 * (f t (d - 1)).toNat + 2 * (f t (d + 1)).toNat)) =
+      f (t + 1) d) := by
+  refine ⟨?_, fun hd => ?_⟩
+  all_goals
+    cases t with
+    | zero =>
+      rcases (by omega : d = 1 ∨ 2 ≤ d) with c | c
+      · subst c; first | rfl | omega
+      · rw [f_zero_pos (by omega : 0 < d), f_zero_pos (by omega : 0 < d - 1),
+          f_zero_pos (by omega : 0 < d + 1), f_out 0 d (by omega)]
+        rfl
+    | succ s =>
+      rcases (by omega : d ≤ s ∨ d = s + 1 ∨ d = s + 2 ∨ s + 3 ≤ d) with c | c | c | c
+      · rw [f_in s d (by omega), f_in s (d - 1) (by omega), f_in s (d + 1) (by omega),
+          f_in (s + 1) d (by omega), g_succ s d, if_neg (by omega), if_neg (by omega),
+          if_neg (by omega)]
+        cases hc : g s d
+        · obtain ⟨ha, hb⟩ := g_nbrs s d (by omega) c hc
+          rw [ha, hb]
+          rfl
+        · cases ha : g s (d - 1) <;> cases hb : g s (d + 1) <;> rfl
+      · subst c
+        rw [f_edge s, show s + 1 - 1 = s by omega, f_in s s (by omega), g_edge s,
+          f_out s (s + 1 + 1) (by omega), f_in (s + 1) (s + 1) (by omega), g_edge (s + 1)]
+        rfl
+      · subst c
+        rw [f_out s (s + 2) (by omega), show s + 2 - 1 = s + 1 by omega, f_edge s,
+          f_out s (s + 2 + 1) (by omega)]
+        show _ = (if s + 2 ≤ s + 1 then g (s + 1) (s + 2) else decide (s + 1 + 1 < s + 2))
+        rw [if_neg (by omega), decide_eq_false (by omega : ¬(s + 1 + 1 < s + 2))]
+        rfl
+      · rw [f_out s d (by omega), f_out s (d - 1) (by omega), f_out s (d + 1) (by omega),
+          f_out (s + 1) d (by omega)]
+        rfl
+
 theorem step1' (t d : ℕ) (hd : 1 ≤ d) :
     Nat.testBit 771 ((f t d).toNat + 2 * ((f t (d - 1)).toNat + 3 * (f t (d + 1)).toNat)) =
-      f (t + 1) d := by
-  cases t with
-  | zero =>
-    rcases (by omega : d = 1 ∨ 2 ≤ d) with c | c
-    · subst c; rfl
-    · rw [f_zero_pos (by omega : 0 < d), f_zero_pos (by omega : 0 < d - 1),
-        f_zero_pos (by omega : 0 < d + 1), f_out 0 d (by omega)]
-      rfl
-  | succ s =>
-    rcases (by omega : d ≤ s ∨ d = s + 1 ∨ d = s + 2 ∨ s + 3 ≤ d) with c | c | c | c
-    · rw [f_in s d (by omega), f_in s (d - 1) (by omega), f_in s (d + 1) (by omega),
-        f_in (s + 1) d (by omega), g_succ s d, if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
-      cases hc : g s d
-      · obtain ⟨ha, hb⟩ := g_nbrs s d hd c hc
-        rw [ha, hb]
-        rfl
-      · cases ha : g s (d - 1) <;> cases hb : g s (d + 1) <;> rfl
-    · subst c
-      rw [f_edge s, show s + 1 - 1 = s by omega, f_in s s (by omega), g_edge s,
-        f_out s (s + 1 + 1) (by omega), f_in (s + 1) (s + 1) (by omega), g_edge (s + 1)]
-      rfl
-    · subst c
-      rw [f_out s (s + 2) (by omega), show s + 2 - 1 = s + 1 by omega, f_edge s,
-        f_out s (s + 2 + 1) (by omega)]
-      show _ = (if s + 2 ≤ s + 1 then g (s + 1) (s + 2) else decide (s + 1 + 1 < s + 2))
-      rw [if_neg (by omega), decide_eq_false (by omega : ¬(s + 1 + 1 < s + 2))]
-      rfl
-    · rw [f_out s d (by omega), f_out s (d - 1) (by omega), f_out s (d + 1) (by omega),
-        f_out (s + 1) d (by omega)]
-      rfl
+      f (t + 1) d := (step12' t d hd).1
 
-/-- Rule 771 off the axes. -/
 theorem step2' (t d : ℕ) (hd : 2 ≤ d) :
     Nat.testBit 771 ((f t d).toNat + 2 * (2 * (f t (d - 1)).toNat + 2 * (f t (d + 1)).toNat)) =
-      f (t + 1) d := by
-  cases t with
-  | zero =>
-    rw [f_zero_pos (by omega : 0 < d), f_zero_pos (by omega : 0 < d - 1),
-      f_zero_pos (by omega : 0 < d + 1), f_out 0 d (by omega)]
-    rfl
-  | succ s =>
-    rcases (by omega : d ≤ s ∨ d = s + 1 ∨ d = s + 2 ∨ s + 3 ≤ d) with c | c | c | c
-    · rw [f_in s d (by omega), f_in s (d - 1) (by omega), f_in s (d + 1) (by omega),
-        f_in (s + 1) d (by omega), g_succ s d, if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
-      cases hc : g s d
-      · obtain ⟨ha, hb⟩ := g_nbrs s d (by omega) c hc
-        rw [ha, hb]
-        rfl
-      · cases ha : g s (d - 1) <;> cases hb : g s (d + 1) <;> rfl
-    · subst c
-      rw [f_edge s, show s + 1 - 1 = s by omega, f_in s s (by omega), g_edge s,
-        f_out s (s + 1 + 1) (by omega), f_in (s + 1) (s + 1) (by omega), g_edge (s + 1)]
-      rfl
-    · subst c
-      rw [f_out s (s + 2) (by omega), show s + 2 - 1 = s + 1 by omega, f_edge s,
-        f_out s (s + 2 + 1) (by omega)]
-      show _ = (if s + 2 ≤ s + 1 then g (s + 1) (s + 2) else decide (s + 1 + 1 < s + 2))
-      rw [if_neg (by omega), decide_eq_false (by omega : ¬(s + 1 + 1 < s + 2))]
-      rfl
-    · rw [f_out s d (by omega), f_out s (d - 1) (by omega), f_out s (d + 1) (by omega),
-        f_out (s + 1) d (by omega)]
-      rfl
+      f (t + 1) d := (step12' t d (by omega)).2 hd
 
 /-- Stage t of Rule 771 depends only on the distance from the origin. -/
 theorem state771_pattern (t : ℕ) : ∀ x y, state 771 t x y = f t (x.natAbs + y.natAbs) :=

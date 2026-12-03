@@ -12,25 +12,6 @@ private theorem stage_bound (N k : ℕ) : stage N k ≤ max N 1 := by
     · unfold step
       split <;> simp only [Function.update_apply] <;> split <;> simp_all <;> omega
 
-private theorem stage_late (N k : ℕ) (hk : 2*k ≤ N) : stage (N+1) k = stage N k := by
-  have hd := Nat.mod_add_div (N+1) 2
-  have hm := Nat.mod_lt (N+1) (by decide : 0 < 2)
-  simp only [stage]
-  split
-  · rfl
-  · unfold step
-    split <;> simp only [Function.update_apply] <;> split <;> first | rfl | omega
-
-private theorem stage_stable (N k : ℕ) (hk : 2*k ≤ N) : stage N k = a k := by
-  unfold a
-  have h : ∀ t : ℕ, stage (2*k+t) k = stage (2*k) k := by
-    intro t
-    induction t with
-    | zero => simp
-    | succ t ih => rw [← ih]; simpa [Nat.add_assoc] using stage_late (2*k+t) k (by omega)
-  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hk
-  exact h t
-
 private theorem a_final (k : ℕ) (hk : 1 ≤ k) :
     a k = if stage (2*k-1) k = 0 then 2*k else stage (2*k-1) k := by
   unfold a

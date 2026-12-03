@@ -135,23 +135,6 @@ theorem rational_finite_valuation_profile_eq_iff_abs_eq
     · rw [hxy]
       exact padicValRat.neg y
 
-/-- A nonzero rational is uniquely determined by its sign and all finite prime valuations. -/
-theorem rational_recovered_from_sign_and_finite_valuations
-    {x y : ℚ} (hx : x ≠ 0) (hy : y ≠ 0)
-    (hprofile : rationalFiniteValuationProfile x = rationalFiniteValuationProfile y)
-    (hsign : SignType.sign x = SignType.sign y) :
-    x = y := by
-  have habs := (rational_finite_valuation_profile_eq_iff_abs_eq hx hy).mp hprofile
-  rcases abs_eq_abs.mp habs with hxy | hxy
-  · exact hxy
-  · rcases lt_or_gt_of_ne hy with hyneg | hypos
-    · have hxpos : 0 < x := hxy.symm ▸ neg_pos.mpr hyneg
-      rw [sign_pos hxpos, sign_neg hyneg] at hsign
-      norm_num at hsign
-    · have hxneg : x < 0 := hxy.symm ▸ neg_neg_of_pos hypos
-      rw [sign_neg hxneg, sign_pos hypos] at hsign
-      norm_num at hsign
-
 /-- Equal `p`-adic valuations at every prime leave exactly the two possible rational signs. -/
 theorem rational_finite_valuation_kernel
     {x y : ℚ} (hx : x ≠ 0) (hy : y ≠ 0)
@@ -162,73 +145,6 @@ theorem rational_finite_valuation_kernel
   ext p
   simp only [rationalFiniteValuationProfile_apply]
   exact hvaluation p p.property
-
-/-- Zero must be excluded on both sides because all its finite valuations equal those of one. -/
-theorem nonzero_hypotheses_are_necessary :
-    ((∀ p : ℕ, p.Prime → padicValRat p 0 = padicValRat p 1) ∧
-      ¬((0 : ℚ) = 1 ∨ (0 : ℚ) = -1)) ∧
-    ((∀ p : ℕ, p.Prime → padicValRat p 1 = padicValRat p 0) ∧
-      ¬((1 : ℚ) = 0 ∨ (1 : ℚ) = -0)) := by
-  constructor <;> constructor
-  · simp
-  · norm_num
-  · simp
-  · norm_num
-
-/-- The equal-sign hypothesis is necessary: one and minus one have the same finite profile. -/
-theorem sign_equality_is_necessary :
-    rationalFiniteValuationProfile 1 = rationalFiniteValuationProfile (-1) ∧
-      (1 : ℚ) ≠ -1 := by
-  constructor
-  · ext p
-    simp [rationalFiniteValuationProfile]
-  · norm_num
-
-/-- The valuation hypothesis is necessary: equal positive signs alone do not identify rationals. -/
-theorem valuation_equality_is_necessary :
-    SignType.sign (1 : ℚ) = SignType.sign (2 : ℚ) ∧ (1 : ℚ) ≠ 2 := by
-  norm_num
-
-/- Degenerate audit: `1`, `-1`, a negative rational, and a reduced fraction whose numerator and
-denominator are both nontrivial. The last two coordinates read `v_2(6/35) = 1` and
-`v_5(6/35) = -1`. -/
-example :
-    rationalFiniteValuationProfile 1 = rationalFiniteValuationProfile (-1) ∧
-      rationalFiniteValuationProfile (-((6 : ℚ) / 35)) =
-        rationalFiniteValuationProfile ((6 : ℚ) / 35) ∧
-      rationalFiniteValuationProfile ((6 : ℚ) / 35) ⟨2, by norm_num⟩ = 1 ∧
-      rationalFiniteValuationProfile ((6 : ℚ) / 35) ⟨5, by norm_num⟩ = -1 := by
-  constructor
-  · ext p
-    simp [rationalFiniteValuationProfile]
-  constructor
-  · ext p
-    simp [rationalFiniteValuationProfile]
-  constructor
-  · let two : Nat.Primes := ⟨2, by norm_num⟩
-    letI : Fact (Nat.Prime 2) := ⟨by norm_num⟩
-    have htwo : rationalFiniteValuationProfile ((6 : ℚ) / 35) two = 1 := by
-      rw [rationalFiniteValuationProfile_apply,
-        padicValRat.div (by norm_num) (by norm_num)]
-      have h6 : padicValNat 2 6 = 1 := by
-        rw [show 6 = 2 * 3 by norm_num, padicValNat.mul (by norm_num) (by norm_num),
-          padicValNat_self, padicValNat.eq_zero_of_not_dvd (by norm_num)]
-      have h35 : padicValNat 2 35 = 0 :=
-        padicValNat.eq_zero_of_not_dvd (by norm_num)
-      norm_num [padicValRat, padicValInt, h6, h35]
-    exact htwo
-  · let five : Nat.Primes := ⟨5, by norm_num⟩
-    letI : Fact (Nat.Prime 5) := ⟨by norm_num⟩
-    have hfive : rationalFiniteValuationProfile ((6 : ℚ) / 35) five = -1 := by
-      rw [rationalFiniteValuationProfile_apply,
-        padicValRat.div (by norm_num) (by norm_num)]
-      have h6 : padicValNat 5 6 = 0 :=
-        padicValNat.eq_zero_of_not_dvd (by norm_num)
-      have h35 : padicValNat 5 35 = 1 := by
-        rw [show 35 = 5 * 7 by norm_num, padicValNat.mul (by norm_num) (by norm_num),
-          padicValNat_self, padicValNat.eq_zero_of_not_dvd (by norm_num)]
-      norm_num [padicValRat, padicValInt, h6, h35]
-    exact hfive
 
 end D5.S3.Factorization.Embeddings.RationalValuationRecovery
 

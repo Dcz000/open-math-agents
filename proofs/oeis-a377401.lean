@@ -74,11 +74,7 @@ lemma lim (n : ℕ) :
     ring
 
 lemma frac_eq (n : ℕ) : frac n = harmonic n / (n.factorial : ℚ) / 2 := by
-  unfold frac
-  rw [harmonic_eq_sum_Icc]
-  rw [show ∑ k ∈ Finset.Icc 1 n, 1 / (2 * (k : ℚ)) = (∑ k ∈ Finset.Icc 1 n, (k : ℚ)⁻¹) / 2 from by
-    rw [Finset.sum_div]
-    exact Finset.sum_congr rfl (fun k _ => by ring)]
+  simp only [frac, harmonic_eq_sum_Icc, one_div, mul_inv_rev, ← Finset.sum_mul]
   ring
 
 lemma num_odd (n : ℕ) (hn : n ≠ 0) :
@@ -94,14 +90,13 @@ lemma num_odd (n : ℕ) (hn : n ≠ 0) :
   have h2 : 2 ∣ y.num.natAbs := even_iff_two_dvd.mp (Nat.not_odd_iff_even.mp hodd)
   have hden : ¬ 2 ∣ y.den := by
     intro hd
-    have hc := y.reduced
-    have h22 : Nat.Coprime 2 2 :=
-      Nat.Coprime.coprime_dvd_left h2 (Nat.Coprime.coprime_dvd_right hd hc)
-    exact absurd h22 (by decide)
-  rw [padicValRat_def, padicValNat.eq_zero_of_not_dvd hden] at hv
-  have hnum0 : y.num.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hy0)
-  have h1 : 1 ≤ padicValNat 2 y.num.natAbs := one_le_padicValNat_of_dvd hnum0 h2
-  have : padicValInt 2 y.num = padicValNat 2 y.num.natAbs := rfl
+    have := Nat.dvd_gcd h2 hd
+    rw [y.reduced] at this
+    omega
+  have h1 := one_le_padicValNat_of_dvd
+    (Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hy0)) h2
+  change (padicValNat 2 y.num.natAbs : ℤ) - padicValNat 2 y.den ≤ 0 at hv
+  rw [padicValNat.eq_zero_of_not_dvd hden] at hv
   omega
 
 lemma num_half (y : ℚ) (hodd : Odd y.num.natAbs) : (y / 2).num = y.num := by

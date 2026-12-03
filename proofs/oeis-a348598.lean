@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a348598
 
 open OMA.S_oeis_a348598
 
-namespace A348598Counterexample
 
 /-- A prime above 17 of the form k² + 1 has k ≥ 6: k = 5 gives 26. -/
 lemma nextAt17 : nextSquarePrime 17 37 := by
@@ -36,8 +35,7 @@ lemma noEarlier :
         17 < q → p % q = 17 → q.minFac ≠ q := by decide +kernel
 
 /-- 42437 = 206² + 1 = 17 + 420 · 101; 101 = 10² + 1. -/
-lemma witness : qualifies 17 42437 101 := by
-  exact ⟨⟨Nat.prime_def_minFac.mpr ⟨by decide, by decide +kernel⟩, 206, rfl⟩,
+lemma witness : qualifies 17 42437 101 := ⟨⟨Nat.prime_def_minFac.mpr ⟨by decide, by decide +kernel⟩, 206, rfl⟩,
     by decide, ⟨by decide, 10, rfl⟩, by decide, by decide⟩
 
 /-- Any qualifying modulus q is at most p, since 17 < p and 17 < q.
@@ -55,11 +53,10 @@ lemma leastWitness (p q : ℕ) (h : qualifies 17 p q) : 42437 ≤ p := by
       ⟨m, rootBound m (lt_of_le_of_lt hle hlt)⟩ h₂ hmod hq.minFac_eq)
   omega
 
-end A348598Counterexample
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a348598.main) := by
   intro claim
   have h := claim 17 37 42437 101 ⟨by decide, 4, rfl⟩
-    A348598Counterexample.nextAt17 A348598Counterexample.witness
-    A348598Counterexample.leastWitness
+    nextAt17 witness
+    leastWitness
   exact (by decide : 101 ≠ 37) h

@@ -6,6 +6,9 @@ import FormalConjectures.ErdosProblems.«1066»
 -- No four colour theorem needed: the lowest point of a penny configuration has at most
 -- three neighbours, so greedily removing it gives an independent set of size n/4.
 
+/-! Original formalization by @luciusacarr. This shortening uses a lexicographic
+minimum and the coordinate-distance bound for the explicit configuration. -/
+
 open scoped EuclideanGeometry Topology
 
 namespace OMA
@@ -102,14 +105,8 @@ theorem few_nbrs (X : Finset ℝ²) (hX : (X : Set ℝ²).Pairwise (fun x y ↦ 
 theorem exists_lowest (X : Finset ℝ²) (hne : X.Nonempty) :
     ∃ v ∈ X, ∀ p ∈ X, v 1 < p 1 ∨ (v 1 = p 1 ∧ v 0 ≤ p 0) := by
   classical
-  obtain ⟨w, hw, hwmin⟩ := Finset.exists_min_image X (fun p : ℝ² => p 1) hne
-  have hne2 : (X.filter (fun p : ℝ² => p 1 = w 1)).Nonempty := ⟨w, Finset.mem_filter.mpr ⟨hw, rfl⟩⟩
-  obtain ⟨v, hv, hvmin⟩ := Finset.exists_min_image _ (fun p : ℝ² => p 0) hne2
-  rw [Finset.mem_filter] at hv
-  refine ⟨v, hv.1, fun p hp => ?_⟩
-  rcases lt_or_eq_of_le (hwmin p hp) with h | h
-  · exact Or.inl (hv.2 ▸ h)
-  · exact Or.inr ⟨hv.2.trans h, hvmin p (Finset.mem_filter.mpr ⟨hp, h.symm⟩)⟩
+  obtain ⟨v, hv, hmin⟩ := Finset.exists_min_image X (fun p : ℝ² => toLex (p 1, p 0)) hne
+  exact ⟨v, hv, fun p hp => Prod.Lex.toLex_le_toLex.mp (hmin p hp)⟩
 
 /-- Greedy independent set. -/
 theorem greedy : ∀ (n : ℕ) (X : Finset ℝ²), X.card = n →
@@ -182,28 +179,21 @@ theorem indep_bound (X : Finset ℝ²) (hX : (X : Set ℝ²).Pairwise (fun x y �
 theorem exists_config (n : ℕ) : ∃ X : Finset ℝ², X.card = n ∧
     (X : Set ℝ²).Pairwise (fun x y ↦ 1 ≤ dist x y) := by
   classical
-  have hinj : Function.Injective (fun i : ℕ => (!₂[(i : ℝ), 0] : ℝ²)) := by
-    intro i j hij
-    have := congrFun (congrArg (fun p : ℝ² => (p : Fin 2 → ℝ)) hij) 0
-    simpa using this
-  refine ⟨(Finset.range n).image (fun i : ℕ => (!₂[(i : ℝ), 0] : ℝ²)), ?_, ?_⟩
-  · rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
-  · intro p hp q hq hpq
-    simp only [Finset.coe_image, Set.mem_image] at hp hq
-    obtain ⟨i, -, rfl⟩ := hp
-    obtain ⟨j, -, rfl⟩ := hq
-    have hij : i ≠ j := fun h => hpq (by rw [h])
-    have h2 : (1 : ℝ) ≤ dist (!₂[(i : ℝ), 0] : ℝ²) (!₂[(j : ℝ), 0]) ^ 2 := by
-      rw [sq_dist]
-      simp
-      have : (1 : ℝ) ≤ |(i : ℝ) - (j : ℝ)| := by
-        rcases Nat.lt_or_gt_of_ne hij with h | h
-        · have : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast h
-          rw [abs_sub_comm, abs_of_nonneg (by linarith)]; linarith
-        · have : (j : ℝ) + 1 ≤ (i : ℝ) := by exact_mod_cast h
-          rw [abs_of_nonneg (by linarith)]; linarith
-      nlinarith [abs_mul_abs_self ((i : ℝ) - (j : ℝ))]
-    nlinarith [dist_nonneg (x := (!₂[(i : ℝ), 0] : ℝ²)) (y := !₂[(j : ℝ), 0])]
+  let f (i : ℕ) : ℝ² := !₂[(i : ℝ), 0]
+  have hinj : Function.Injective f := fun i j h => by
+    simpa [f] using congrArg (· 0) h
+  refine ⟨(Finset.range n).image f, by simp [Finset.card_image_of_injective _ hinj], ?_⟩
+  intro p hp q hq hpq
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hp
+  obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hq
+  have hij : i ≠ j := fun h => hpq (h ▸ rfl)
+  have hdist : (1 : ℝ) ≤ |(i : ℝ) - (j : ℝ)| := by
+    rcases Nat.lt_or_gt_of_ne hij with h | h
+    · have : (i : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast h
+      rw [abs_sub_comm, abs_of_nonneg (by linarith)]; linarith
+    · have : (j : ℝ) + 1 ≤ (i : ℝ) := by exact_mod_cast h
+      rw [abs_of_nonneg (by linarith)]; linarith
+  exact hdist.trans (by simpa [f, Real.dist_eq] using PiLp.dist_apply_le (f i) (f j) 0)
 
 end OMA
 

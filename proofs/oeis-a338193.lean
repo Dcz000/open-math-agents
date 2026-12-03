@@ -38,19 +38,6 @@ noncomputable def eCoeff (f : PowerSeries ℚ) (n : ℕ) : ℚ := n.factorial * 
   simp [eCoeff, coeff_derivative, Nat.factorial_succ]
   ring
 
-theorem eCoeff_mul (f g : PowerSeries ℚ) (n : ℕ) :
-    eCoeff (f * g) n =
-      ∑ i ∈ range (n + 1), (n.choose i : ℚ) * eCoeff f i * eCoeff g (n - i) := by
-  rw [eCoeff, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i f * coeff j g) n, mul_sum]
-  apply sum_congr rfl
-  intro i hi
-  have h : (n.choose i : ℚ) * i.factorial * (n - i).factorial = n.factorial := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (mem_range_succ_iff.mp hi)
-  dsimp [eCoeff]
-  rw [← h]
-  ring
-
 @[simp] theorem eCoeff_X_mul (f : PowerSeries ℚ) (n : ℕ) :
     eCoeff (X * f) (n + 1) = (n + 1 : ℚ) * eCoeff f n := by
   simp [eCoeff, Nat.factorial_succ, mul_assoc]
@@ -68,40 +55,6 @@ def composition {R : Type*} [CommSemiring R] (f g : ℕ → R) : ℕ → R
       composition (fun j => f (j + 1)) g i * g (n - i + 1)
 termination_by n => n
 
-theorem eCoeff_composition (f g : PowerSeries ℚ) (hg : constantCoeff g = 0) (n : ℕ) :
-    eCoeff (f.subst g) n = composition (eCoeff f) (eCoeff g) n := by
-  induction n using Nat.strong_induction_on generalizing f with
-  | h n ih =>
-    cases n with
-    | zero =>
-      simp only [eCoeff_zero, composition]
-      rw [← coeff_zero_eq_constantCoeff, coeff_subst' (.of_constantCoeff_zero hg)]
-      simp only [coeff_zero_eq_constantCoeff, map_pow, hg, zero_pow_eq,
-        smul_eq_mul, mul_ite, mul_one, mul_zero]
-      rw [finsum_eq_single _ 0] <;> simp_all [coeff_zero_eq_constantCoeff]
-    | succ n =>
-      rw [← eCoeff_derivative, derivative_subst (.of_constantCoeff_zero hg), eCoeff_mul]
-      rw [composition, Fin.sum_univ_eq_sum_range (fun i => (n.choose i : ℚ) *
-        composition (fun j => eCoeff f (j + 1)) (eCoeff g) i * eCoeff g (n - i + 1))]
-      apply sum_congr rfl
-      intro i hi
-      rw [ih i (mem_range.mp hi), eCoeff_derivative]
-      rw [show eCoeff (PowerSeries.derivative (R := ℚ) f) = (fun j => eCoeff f (j + 1)) from
-        funext (eCoeff_derivative f)]
-
-theorem composition_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f g : ℕ → R) (n : ℕ) :
-    φ (composition f g n) = composition (fun j => φ (f j)) (fun j => φ (g j)) n := by
-  induction n using Nat.strong_induction_on generalizing f with
-  | h n ih =>
-    cases n with
-    | zero => simp only [composition]
-    | succ n =>
-      simp only [composition, map_sum, map_mul, map_natCast]
-      apply sum_congr rfl
-      intro i _
-      rw [ih i i.isLt]
-
 theorem composition_congr {R : Type*} [CommSemiring R] {f f' g g' : ℕ → R}
     {n : ℕ} (hf : ∀ i ≤ n, f i = f' i) (hg : ∀ i ≤ n, g i = g' i) :
     composition f g n = composition f' g' n := by
@@ -115,34 +68,6 @@ theorem composition_congr {R : Type*} [CommSemiring R] {f f' g g' : ℕ → R}
       intro i _
       rw [ih i i.isLt (fun j hj => hf (j + 1) (by omega))
         (fun j hj => hg j (by omega)), hg (n - i + 1) (by omega)]
-
-/-- Natural integral EGF coefficients, independent of any congruence assertion. -/
-def Natural (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℕ, eCoeff f n = a
-
-/-- Integral EGF coefficients, allowing subtraction and halving of even coefficients. -/
-def Integral (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℤ, eCoeff f n = a
-
-theorem natural_subst {f g : PowerSeries ℚ} (hf : Natural f) (hg : Natural g)
-    (hz : constantCoeff g = 0) : Natural (f.subst g) := by
-  classical
-  choose a ha using hf
-  choose b hb using hg
-  intro n
-  refine ⟨composition a b n, ?_⟩
-  rw [eCoeff_composition f g hz]
-  rw [funext ha, funext hb]
-  exact (composition_map (Nat.castRingHom ℚ) a b n).symm
-
-theorem integral_subst {f g : PowerSeries ℚ} (hf : Integral f) (hg : Integral g)
-    (hz : constantCoeff g = 0) : Integral (f.subst g) := by
-  classical
-  choose a ha using hf
-  choose b hb using hg
-  intro n
-  refine ⟨composition a b n, ?_⟩
-  rw [eCoeff_composition f g hz]
-  rw [funext ha, funext hb]
-  exact (composition_map (Int.castRingHom ℚ) a b n).symm
 
 end D5.S1.Recurrence.Residue.IntegralEGFComposition
 
@@ -167,14 +92,6 @@ theorem eCoeff_ext {f g : PowerSeries ℚ} (h : ∀ n, eCoeff f n = eCoeff g n) 
 @[simp] theorem constantCoeff_encode (s : ℕ → ℚ) : constantCoeff (encode s) = s 0 := by
   rw [← eCoeff_zero, eCoeff_encode]
 
-theorem encode_composition (f g : ℕ → ℚ) (hg : g 0 = 0) :
-    encode (composition f g) = (encode f).subst (encode g) := by
-  apply eCoeff_ext
-  intro n
-  rw [eCoeff_encode, eCoeff_composition _ _ (by simp [hg])]
-  simp only [show eCoeff (encode f) = f from funext (eCoeff_encode f),
-    show eCoeff (encode g) = g from funext (eCoeff_encode g)]
-
 def identity {R : Type*} [Zero R] [One R] (n : ℕ) : R := if n = 1 then 1 else 0
 
 def iterate {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → ℕ → R
@@ -190,17 +107,6 @@ theorem iterate_congr {R : Type*} [CommSemiring R] {f g : ℕ → R} {n : ℕ}
     intro i hi
     exact ih (fun j hj => h j (hj.trans hi))
 
-theorem iterate_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : ℕ → R) (k n : ℕ) :
-    φ (iterate f k n) = iterate (fun j => φ (f j)) k n := by
-  induction k generalizing n with
-  | zero => simp [iterate, identity]
-  | succ k ih =>
-    rw [iterate, composition_map, iterate]
-    congr 1
-    funext j
-    exact ih j
-
 noncomputable def iterateComp (f : PowerSeries ℚ) : ℕ → PowerSeries ℚ
   | 0 => X
   | k + 1 => f.subst (iterateComp f k)
@@ -211,29 +117,9 @@ noncomputable def iterateComp (f : PowerSeries ℚ) : ℕ → PowerSeries ℚ
   | zero => simp [iterateComp]
   | succ k ih => exact constantCoeff_subst_eq_zero ih f hf
 
-theorem eCoeff_iterate {f : PowerSeries ℚ} (hf : constantCoeff f = 0) (k : ℕ) :
-    eCoeff (iterateComp f k) = iterate (eCoeff f) k := by
-  induction k with
-  | zero => funext n; simp [iterateComp, iterate, identity]
-  | succ k ih =>
-    funext n
-    rw [iterateComp, eCoeff_composition _ _ (iterateComp_zero_coeff hf k), ih]
-    rfl
-
 def step {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → R
   | 0 => 0
   | n + 1 => (n + 1 : R) * composition (fun _ => 1) (iterate f 4) n
-
-theorem step_map {R S : Type*} [CommSemiring R] [CommSemiring S]
-    (φ : R →+* S) (f : ℕ → R) (n : ℕ) :
-    φ (step f n) = step (fun j => φ (f j)) n := by
-  cases n with
-  | zero => simp [step]
-  | succ n =>
-    simp only [step, map_mul, map_add, map_natCast, map_one, composition_map]
-    congr 2
-    funext j
-    exact iterate_map φ f 4 j
 
 theorem step_contract {R : Type*} [CommSemiring R] {f g : ℕ → R} {d : ℕ}
     (h : ∀ i < d, f i = g i) : ∀ i < d + 1, step f i = step g i := by
@@ -246,16 +132,6 @@ theorem step_contract {R : Type*} [CommSemiring R] {f g : ℕ → R} {d : ℕ}
     apply composition_congr (fun _ _ => rfl)
     intro j hj
     exact iterate_congr (fun k hk => h k (by omega)) 4
-
-theorem step_coeff {f : PowerSeries ℚ} (hf : constantCoeff f = 0) :
-    eCoeff (X * (exp ℚ).subst (iterateComp f 4)) = step (eCoeff f) := by
-  funext n
-  cases n with
-  | zero => simp [step]
-  | succ n =>
-    rw [eCoeff_X_mul, eCoeff_composition _ _ (iterateComp_zero_coeff hf 4),
-      eCoeff_iterate hf]
-    simp only [show eCoeff (exp ℚ) = (fun _ => 1) from funext eCoeff_exp, step]
 
 def approximation : ℕ → ℕ → ℕ
   | 0 => fun n => n
@@ -285,40 +161,6 @@ theorem a_fixed : a = step a := by
 @[simp] theorem a_zero : a 0 = 0 := by rw [a_fixed]; rfl
 
 noncomputable def A : PowerSeries ℚ := encode (fun n => a n)
-
-/-- Independent natural integrality, with the exact factorial normalization. -/
-theorem integral_coefficients (n : ℕ) : (a n : ℚ) = n.factorial * coeff n A := by
-  simpa only [A, eCoeff] using (eCoeff_encode (fun j => (a j : ℚ)) n).symm
-
-theorem A_equation : constantCoeff A = 0 ∧ A = X * (exp ℚ).subst (iterateComp A 4) := by
-  have hz : constantCoeff A = 0 := by simp [A]
-  refine ⟨hz, eCoeff_ext ?_⟩
-  intro n
-  rw [step_coeff hz]
-  change eCoeff (encode _) n = _
-  rw [eCoeff_encode, show eCoeff A = (fun n => (a n : ℚ)) from funext (eCoeff_encode _)]
-  exact (congrArg (fun k : ℕ => (k : ℚ)) (congrFun a_fixed n)).trans
-    (step_map (Nat.castRingHom ℚ) a n)
-
-theorem fixed_unique {f g : PowerSeries ℚ} (hf : constantCoeff f = 0)
-    (hg : constantCoeff g = 0)
-    (ef : f = X * (exp ℚ).subst (iterateComp f 4))
-    (eg : g = X * (exp ℚ).subst (iterateComp g 4)) : f = g := by
-  have hf' : eCoeff f = step (eCoeff f) := (congrArg eCoeff ef).trans (step_coeff hf)
-  have hg' : eCoeff g = step (eCoeff g) := (congrArg eCoeff eg).trans (step_coeff hg)
-  have h : ∀ d, ∀ i < d, eCoeff f i = eCoeff g i := by
-    intro d
-    induction d with
-    | zero => intro i hi; omega
-    | succ d ih =>
-      intro i hi
-      rw [hf', hg']
-      exact step_contract ih i hi
-  exact eCoeff_ext (fun n => h (n + 1) n (by omega))
-
-theorem unique_solution : ∃! f : PowerSeries ℚ,
-    constantCoeff f = 0 ∧ f = X * (exp ℚ).subst (iterateComp f 4) := by
-  exact ⟨A, A_equation, fun f hf => fixed_unique hf.1 A_equation.1 hf.2 A_equation.2⟩
 
 end D5.S1.Recurrence.Residue.QuarticEGFFixedPoint
 

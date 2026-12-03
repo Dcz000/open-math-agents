@@ -1,19 +1,14 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R2_H1_R1
 import Mathlib
-
 /-!
 # A `k`-AP-free subset of `[1, N]` misses a point of every block of `k` consecutive integers (step `H1`)
-
 The general bound `k |S| ≤ (k - 1) (N + k - 1)` (used here with `k = 4`) by induction on `N`: for `N < k` use `|S| ≤ N ≤ (k - 1)^2`; for `N ≥ k` the top
 block `[N - k + 1, N]` is a `k`-term progression of difference `1`, so `S` has at most `k - 1` points there, and
 the rest lies in `[1, N - k]`.
-
 The forward half of `no_ap` follows `apFree_iff` in the merged proof of
 `Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R1.H2.R3.H1` (credit: @DPS0340).
 -/
-
 namespace E142BlockK
-
 lemma no_ap {A : Set ℕ} {k : ℕ} (hk : 1 < k) (hA : A.IsAPOfLengthFree k) :
     ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ A := by
   have hk' : (1 : ℕ∞) < (k : ℕ∞) := by exact_mod_cast hk
@@ -30,7 +25,6 @@ lemma no_ap {A : Set ℕ} {k : ℕ} (hk : 1 < k) (hA : A.IsAPOfLengthFree k) :
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
     exact hterms i (Finset.mem_range.mp hi)
   exact hk'.not_ge (hA _ hsub ⟨a, d, by simp [hcard], hT⟩)
-
 theorem h1_aux (m : ℕ) (hm : 1 ≤ m) : ∀ (N : ℕ) (S : Finset ℕ), S ⊆ Finset.Icc 1 N →
     (S : Set ℕ).IsAPOfLengthFree (m + 1) → (m + 1) * S.card ≤ m * (N + m) := by
   intro N
@@ -79,16 +73,7 @@ theorem h1_aux (m : ℕ) (hm : 1 ≤ m) : ∀ (N : ℕ) (S : Finset ℕ), S ⊆ 
       obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
       simp only [Nat.add_sub_cancel] at h1
       nlinarith
-
-theorem h1_main : ∀ (k N : ℕ) (S : Finset ℕ), 2 ≤ k → S ⊆ Finset.Icc 1 N →
-    (S : Set ℕ).IsAPOfLengthFree k → k * S.card ≤ (k - 1) * (N + k - 1) := by
-  intro k N S hk hS hfree
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  have h := h1_aux m (by omega) N S hS hfree
-  simpa [Nat.add_assoc] using h
-
 end E142BlockK
-
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R2_H1_R1.H1 := by
   intro N S hS hfree
   have h := E142BlockK.h1_aux 3 (by norm_num) N S hS hfree

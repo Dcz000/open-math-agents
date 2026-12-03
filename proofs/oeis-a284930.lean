@@ -194,36 +194,11 @@ theorem W_count0 (p q : ℝ) (u : List ℕ) :
     · rw [List.count_cons_of_ne (by omega)]
       simp only [W, wt, ih, List.length_cons]; push_cast; ring
 
-theorem W_count1 (p q : ℝ) (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
-    W p q u = (q - p) * (u.count 1 : ℝ) + p * (u.length : ℝ) := by
-  induction u with
-  | nil => simp [W]
-  | cons x u ih =>
-    have hx : x ≤ 1 := hu x (by simp)
-    have ih' := ih (fun y hy => hu y (by simp [hy]))
-    rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hx with rfl | rfl
-    · rw [List.count_cons_of_ne (by omega)]
-      simp only [W, wt, ih', List.length_cons]; push_cast; ring
-    · simp only [W, wt, ih', List.count_cons_self, List.length_cons]; push_cast; ring
-
-theorem bin_flatMap (f : ℕ → List ℕ) (hf : ∀ x, ∀ y ∈ f x, y ≤ 1) (u : List ℕ) :
-    ∀ y ∈ u.flatMap f, y ≤ 1 := by
-  intro y hy
-  rw [List.mem_flatMap] at hy
-  obtain ⟨x, _, hx⟩ := hy
-  exact hf x y hx
-
 theorem flatMap_ne (f : ℕ → List ℕ) (hf : ∀ x, f x ≠ []) (u : List ℕ) (hu : u ≠ []) :
     u.flatMap f ≠ [] := by
   cases u with
   | nil => exact absurd rfl hu
   | cons x u => rw [List.flatMap_cons]; simp [hf x]
-
-theorem chain_map (f : ℕ → List ℕ) (hf : ∀ x, f x ≠ []) (v : ℕ → List ℕ) (hv : Chain v) :
-    Chain (fun k => (v k).flatMap f) := by
-  intro k
-  obtain ⟨t, ht, h⟩ := hv k
-  exact ⟨t.flatMap f, flatMap_ne f hf t ht, by simp only [h, List.flatMap_append]⟩
 
 /-- The bound B holds before every letter of u. -/
 def Bnd (B : ℝ → ℕ → Prop) (p q : ℝ) (u : List ℕ) : Prop :=
@@ -296,10 +271,6 @@ theorem c0 : ∀ e x, B0 e x → Chk B0 ((1 : ℝ) + (1 : ℝ) * Real.sqrt 2) (-
       B0 (((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * e + (-1 : ℝ) + ((1 : ℝ) + (1 : ℝ) * Real.sqrt 2) + (-1 : ℝ)) 1 ∧ True
     refine ⟨(B0_one _).2 ⟨?_, ?_⟩, (B0_zero _).2 ⟨?_, ?_⟩, (B0_one _).2 ⟨?_, ?_⟩, (B0_one _).2 ⟨?_, ?_⟩, trivial⟩ <;> linarith
 
-theorem sig_bin : ∀ x, ∀ y ∈ sigma x, y ≤ 1 := by
-  intro x y hy
-  rcases x with _ | x <;> simp [sigma] at hy <;> omega
-
 theorem sig_ne : ∀ x, sigma x ≠ [] := by
   intro x
   rcases x with _ | x <;> simp [sigma]
@@ -308,19 +279,12 @@ theorem iter_succ (k : ℕ) : iter (k + 1) = (iter k).flatMap sigma := by
   unfold iter
   rw [Function.iterate_succ_apply']
 
-theorem iter_bin (k : ℕ) : ∀ y ∈ iter k, y ≤ 1 := by
-  cases k with
-  | zero => simp [iter]
-  | succ k => rw [iter_succ]; exact bin_flatMap sigma sig_bin _
-
 /-- The word used for position i is `iter i`. -/
 def w (k : ℕ) : List ℕ := iter k
 
 theorem w_chain : Chain w :=
   chain_of (fun u => u.flatMap sigma) (fun _ _ => List.flatMap_append)
     (flatMap_ne sigma sig_ne) w iter_succ [1] (by simp) (by rfl)
-
-theorem w_bin (k : ℕ) : ∀ y ∈ w k, y ≤ 1 := iter_bin k
 
 theorem bound (k : ℕ) : Bnd B0 ((1 : ℝ) + (1 : ℝ) * Real.sqrt 2) (-1 : ℝ) (w k) := by
   induction k with

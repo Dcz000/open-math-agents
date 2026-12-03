@@ -218,7 +218,6 @@ theorem middle_center {n : ℕ} (c : Fin (n + 1)) :
     if_true, middle_weight_sum, middle_outside_sum]
   split_ifs <;> ring
 
-
 theorem middle_even (n : ℕ) (hn : Even n) :
     (∑ c : Fin (n + 1), ∑ b : Fin (n + 1), ∑ d : Fin (n + 1),
       if b = c.rev ∨ d = c.rev ∨ d = b.rev then (if b = c.rev then ((n : ℤ) + 1) else if b = c then (1 : ℤ) else 2) * (if d = c.rev then ((n : ℤ) + 1) else if d = c then (1 : ℤ) else 2) else 0) = 1 + 5 * (n : ℤ) + 13 * (n : ℤ)^2 + 5 * (n : ℤ)^3 := by
@@ -280,28 +279,6 @@ end Arrays245
 namespace Arrays245
 open OMA.S_oeis_a245872
 
-/-- The entry also records the associated sixth-order empirical recurrence. -/
-theorem sixth_order_of_formulas
-    (ev : ∀ n : ℕ, Even n → a n=1+5*(n:ℤ)+13*(n:ℤ)^2+5*(n:ℤ)^3)
-    (od : ∀ n : ℕ, Odd n → a n= -5+3*(n:ℤ)+13*(n:ℤ)^2+5*(n:ℤ)^3)
-    (n : ℕ) : a (n+6)=2*a (n+5)+a (n+4)-4*a (n+3)+a (n+2)+2*a (n+1)-a n := by
-  have coeff (i : ℕ) : a i=if i%2=0 then 1+5*(i:ℤ)+13*(i:ℤ)^2+5*(i:ℤ)^3
-        else -5+3*(i:ℤ)+13*(i:ℤ)^2+5*(i:ℤ)^3 := by
-    split_ifs with hi
-    · exact ev i (Nat.even_iff.mpr hi)
-    · exact od i (Nat.odd_iff.mpr (by omega))
-  simp only [coeff]
-  by_cases h : n%2=0
-  all_goals
-    simp (disch := omega) only [if_pos,if_neg]
-    push_cast
-    ring
-
-end Arrays245
-
-namespace Arrays245
-open OMA.S_oeis_a245872
-
 theorem arrays_even (n : ℕ) (hn : Even n) :
     a n=1+5*(n:ℤ)+13*(n:ℤ)^2+5*(n:ℤ)^3 :=
   (count_middle n).trans (middle_even n hn)
@@ -309,10 +286,6 @@ theorem arrays_even (n : ℕ) (hn : Even n) :
 theorem arrays_odd (n : ℕ) (hn : Odd n) :
     a n= -5+3*(n:ℤ)+13*(n:ℤ)^2+5*(n:ℤ)^3 :=
   (count_middle n).trans (middle_odd n hn)
-
-theorem arrays_sixth_order (n : ℕ) :
-    a (n+6)=2*a (n+5)+a (n+4)-4*a (n+3)+a (n+2)+2*a (n+1)-a n :=
-  sixth_order_of_formulas arrays_even arrays_odd n
 
 end Arrays245
 

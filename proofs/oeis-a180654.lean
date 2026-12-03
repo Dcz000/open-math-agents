@@ -214,55 +214,6 @@ theorem three_conjectures :
 
 /- The finite diagonal sum is exactly the coefficient of the infinite
 formal sum: every omitted summand has zero coefficient in degree N. -/
-lemma summand_coeff_eq_zero (m p N : ℕ) (h : N < m) :
-    coeff N (OMA.S_oeis_a180654.dividedPower (OMA.S_oeis_a180654.scaledLog m p) m) = 0 := by
-  rw [OMA.S_oeis_a180654.dividedPower, coeff_C_mul]
-  have hz : coeff N ((OMA.S_oeis_a180654.scaledLog m p)^m) = 0 := by
-    apply coeff_of_lt_order
-    exact lt_of_lt_of_le (by exact_mod_cast h)
-      (le_order_pow_of_constantCoeff_eq_zero m (scaledLog_constant m p))
-  rw [hz, mul_zero]
-
-/- The compact OEIS formulas include an additional X^m, absent from the
-explicit expansion, PARI program and listed terms. This variant is integral too. -/
-def shiftedCoefficient (p : ℕ → ℕ) (N : ℕ) : ℚ :=
-  (N.factorial : ℚ) * ∑ m ∈ range (N+1),
-    coeff N (X^m * OMA.S_oeis_a180654.dividedPower (OMA.S_oeis_a180654.scaledLog m (p m)) m)
-
-lemma egf_X_pow (m : ℕ) : IntegralEGF ((X : PowerSeries ℚ)^m) := by
-  apply egf_of_integral_coeff
-  intro n
-  rw [coeff_X_pow]
-  split_ifs <;> simp
-
-lemma all_shifted_coefficients_integral (p : ℕ → ℕ)
-    (hp : ∀ m, 0 < m → 0 < p m) (N : ℕ) : shiftedCoefficient p N ∈ integers := by
-  unfold shiftedCoefficient
-  rw [Finset.mul_sum]
-  apply integers.sum_mem
-  intro m _
-  exact egf_mul (egf_X_pow m) (summand_integral m (p m) (hp m)) N
-
-theorem three_printed_conjectures :
-    (∀ N, ∃ z : ℤ, shiftedCoefficient (fun _ => 2) N = z) ∧
-    (∀ p : ℕ, 1 ≤ p → ∀ N, ∃ z : ℤ, shiftedCoefficient (fun _ => p) N = z) ∧
-    (∀ N, ∃ z : ℤ, shiftedCoefficient id N = z) := by
-  constructor
-  · intro N
-    obtain ⟨z,hz⟩ := all_shifted_coefficients_integral (fun _ => 2) (by omega) N
-    exact ⟨z,hz.symm⟩
-  constructor
-  · intro p hp N
-    obtain ⟨z,hz⟩ := all_shifted_coefficients_integral (fun _ => p) (by omega) N
-    exact ⟨z,hz.symm⟩
-  · intro N
-    obtain ⟨z,hz⟩ := all_shifted_coefficients_integral id (by intro m hm; exact hm) N
-    exact ⟨z,hz.symm⟩
-
-lemma shifted_summand_coeff_eq_zero (m p N : ℕ) (h : N < m) :
-    coeff N (X^m * OMA.S_oeis_a180654.dividedPower (OMA.S_oeis_a180654.scaledLog m p) m) = 0 := by
-  rw [coeff_X_pow_mul', if_neg (Nat.not_le.mpr h)]
-
 end OMA.P_oeis_a180654
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a180654.main := by

@@ -140,15 +140,11 @@ private lemma core {n : ℕ} (hn : 0 < n) (S : Finset ℕ)
     rw [h4]
     exact (dvd_neg).mpr h3
   · rintro p ⟨hp, -, hcong⟩
-    have h1 : (p : ℤ) ∣ -((bernoulli (2 * n)).den : ℤ) - (p : ℤ) * (bernoulli (2 * n)).num :=
-      dvd_trans (dvd_pow_self _ two_ne_zero) (Int.modEq_iff_dvd.mp hcong)
-    have h3 : (p : ℤ) ∣ (p : ℤ) * (-(bernoulli (2 * n)).num) -
-        (-((bernoulli (2 * n)).den : ℤ) - (p : ℤ) * (bernoulli (2 * n)).num) :=
-      dvd_sub (dvd_mul_right _ _) h1
-    have h4 : (p : ℤ) * (-(bernoulli (2 * n)).num) -
-        (-((bernoulli (2 * n)).den : ℤ) - (p : ℤ) * (bernoulli (2 * n)).num) =
-        ((bernoulli (2 * n)).den : ℤ) := by ring
-    rw [h4] at h3
+    have h3 : (p : ℤ) ∣ ((bernoulli (2 * n)).den : ℤ) := by
+      have h := dvd_add
+        (dvd_trans (dvd_pow_self (p : ℤ) two_ne_zero) (Int.modEq_iff_dvd.mp hcong))
+        (dvd_mul_right (p : ℤ) (bernoulli (2 * n)).num)
+      simpa using h
     have h5 : p ∈ (bernoulli (2 * n)).den.primeFactors :=
       Nat.mem_primeFactors.mpr ⟨hp, Int.natCast_dvd_natCast.mp h3, (bernoulli (2 * n)).den_ne_zero⟩
     exact Finset.le_sup (f := id) h5

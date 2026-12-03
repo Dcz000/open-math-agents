@@ -183,9 +183,7 @@ theorem x_factor {p : ℕ} (hp : Nat.Prime p) (e : ℕ) :
   field_simp [sub_ne_zero.mpr pp.ne']
   linear_combination -h - y
 
-theorem prime_prime (i : I) : Nat.Prime (prime i) := by fin_cases i <;> decide
 theorem different : Function.Injective prime := by decide
-def number (e : I → ℕ) := ∏ i, prime i^(e i)
 
 section General
 variable {ι : Type*} [Fintype ι] (p : ι → ℕ)
@@ -244,9 +242,6 @@ theorem normalized_of_eq (hp : ∀ i, Nat.Prime (p i)) (hinj : Function.Injectiv
 
 end General
 
-theorem score_of_eq (e : I → ℕ)
-    (heq : OeisA245212.a (number e)=(σ 1 (number e) : ℤ)) : score e=2 :=
-  normalized_of_eq prime prime_prime different e heq
 
 end OMA.Smooth245212
 
@@ -389,20 +384,6 @@ theorem eq_of_balance {n : ℕ} (hn : n≠0) (bal : W n+σ 1 n=2*n*(σ 0 n)) :
   zify at total bal
   linarith
 
-theorem affine_of_eq {p m e : ℕ} (hm : m≠0) (hp : Nat.Prime p) (cop : ¬p∣m)
-    (eq : OeisA245212.a (m*p^e)=(σ 1 (m*p^e):ℤ)) :
-    (W m:ℚ)*X p (some e)+(σ 1 m:ℚ)*Y p (some e)=2*m*(σ 0 m:ℚ) := by
-  have cb := ((hp.coprime_iff_not_dvd.mpr cop).pow_left e).symm
-  have bal := balance (mul_ne_zero hm (pow_ne_zero _ hp.ne_zero)) eq
-  rw [w_mult.map_mul_of_coprime cb,isMultiplicative_sigma.map_mul_of_coprime cb,
-    isMultiplicative_sigma.map_mul_of_coprime cb,sigma_zero_apply_prime_pow hp] at bal
-  have cast : (W m:ℚ)*(W (p^e):ℚ)+(σ 1 m:ℚ)*(σ 1 (p^e):ℚ)=
-      2*(m*(p:ℚ)^e)*((σ 0 m:ℚ)*((e:ℚ)+1)) := by exact_mod_cast bal
-  have z : ((e:ℚ)+1)*(p:ℚ)^e ≠ 0 := mul_ne_zero (by positivity)
-    (pow_ne_zero _ (by exact_mod_cast hp.ne_zero))
-  apply mul_right_cancel₀ z
-  rw [add_mul,mul_assoc,mul_assoc (σ 1 m:ℚ),x_factor hp e,y_factor hp e]
-  linarith only [cast]
 
 theorem y_strict {p : ℕ} (hp : 1<p) : StrictAnti (fun e : ℕ => Y p (some e)) := by
   have pp : (1:ℚ)<p := by exact_mod_cast hp
@@ -418,28 +399,6 @@ theorem y_strict {p : ℕ} (hp : 1<p) : StrictAnti (fun e : ℕ => Y p (some e))
   simp only [sum_const,card_range,nsmul_eq_mul,Nat.cast_add,Nat.cast_one] at small
   linarith only [small]
 
-theorem unique_exponent {p m e f : ℕ} (hm : m≠0) (hp : Nat.Prime p) (cop : ¬p∣m)
-    (he : OeisA245212.a (m*p^e)=(σ 1 (m*p^e):ℤ))
-    (hf : OeisA245212.a (m*p^f)=(σ 1 (m*p^f):ℤ)) :
-    e=f ∨ p=2 ∧ m=1 := by
-  by_cases ef : e=f
-  · exact Or.inl ef
-  refine Or.inr ?_
-  have ee := affine_of_eq hm hp cop he
-  have ff := affine_of_eq hm hp cop hf
-  have ne := (y_strict hp.one_lt).injective.ne ef
-  have pp : (p:ℚ) ≠ 1 := by exact_mod_cast hp.ne_one
-  unfold X at ee ff
-  field_simp [sub_ne_zero.mpr pp] at ee ff
-  have coeff : ((σ 1 m:ℚ)*((p:ℚ)-1)-(W m:ℚ)) *
-      (Y p (some e)-Y p (some f))=0 := by linear_combination ee-ff
-  have w := (mul_eq_zero.mp coeff).resolve_right (sub_ne_zero.mpr ne)
-  have res : (p:ℚ)*(σ 1 m:ℚ)=2*m*(σ 0 m:ℚ) := by
-    apply mul_right_cancel₀ (sub_ne_zero.mpr pp)
-    linear_combination ee+w*((p:ℚ)-Y p (some e))
-  apply no_resonance hm hp cop _ (by exact_mod_cast res)
-  apply eq_of_balance hm
-  exact_mod_cast (show (W m:ℚ)+(σ 1 m:ℚ)=2*m*(σ 0 m:ℚ) by linarith only [w,res])
 
 end OMA.Abundance245212
 
@@ -627,37 +586,7 @@ theorem upward (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) (e : ι → ℕ)
   rw [difference]
   exact div_pos positive (by linarith)
 
-theorem nondecrease (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) {e f : ι → ℕ}
-    (ef : e≤f) (witness : ∀ i,e i<f i → ∃ j,j≠i ∧ 2*p i≤e j) :
-    normalized p e≤normalized p f := by
-  let mix (s : Finset ι) (i : ι) := if i∈s then f i else e i
-  have h (s : Finset ι) : normalized p e≤normalized p (mix s) := by
-    induction s using Finset.induction_on with
-    | empty => simp [mix]
-    | @insert i s his ih =>
-      have update : mix (insert i s)=Function.update (mix s) i (f i) := by
-        funext j
-        by_cases ji : j=i <;> simp [mix,ji]
-      rw [update]
-      have old : mix s i=e i := by simp [mix,his]
-      rcases (ef i).eq_or_lt with same|lt
-      · simpa [←same,←old] using ih
-      · obtain ⟨j,ij,high⟩ := witness i lt
-        have hj : e j ≤ mix s j := by by_cases js : j∈s <;> simp [mix,js,ef _]
-        exact ih.trans (upward p hp (mix s) ij (high.trans hj) (old ▸ lt)).le
-  simpa [mix] using h univ
 
-theorem strict_of_changes (p : ι → ℕ) (hp : ∀ i,Nat.Prime (p i)) {e f : ι → ℕ}
-    (ef : e≤f) {i : ι} (lt : e i<f i) (witness : ∀ i,e i<f i → ∃ j,j≠i ∧ 2*p i≤e j) :
-    normalized p e<normalized p f := by
-  let g := Function.update e i (f i)
-  have eg (j : ι) : e j≤g j := by by_cases ji : j=i <;> simp [g,ji,ef _]
-  have gf : g≤f := by intro j; by_cases ji : j=i <;> simp [g,ji,ef _]
-  obtain ⟨j,ij,high⟩ := witness i lt
-  refine (upward p hp e ij high lt).trans_le (nondecrease p hp (e:=g) gf ?_)
-  intro l hl
-  obtain ⟨r,rl,hr⟩ := witness l ((eg l).trans_lt hl)
-  exact ⟨r,rl,hr.trans (eg r)⟩
 
 end OMA.CapOrder245212
 
@@ -1017,38 +946,6 @@ theorem absorb {b d : ℕ} (big : 16*(d+1)^2≤b) : b^(2*d)≤2^b := by
     _ ≤ 2^b := Nat.pow_le_pow_right (by decide)
       (by nlinarith only [slo,Nat.mul_le_mul_left s sl])
 
-/-- Common last step, using the integer-only growth estimate above. -/
-theorem exponents {a d K : ℕ} (hK : 1≤K)
-    (power : 2^(a-1)≤2^(16*(d+1)^2)*(2^K)^(d+1)*(a+1)^d*K^(3*d+1)) :
-    a+1≤64*(d+1)^2*K := by
-  by_cases big : 16*(d+1)^2≤a+1
-  · let X := 16*(d+1)^2 + K*(d+1) + K*(3*d+1)
-    have scale : K≤(2:ℕ)^K := (Nat.lt_pow_self (by decide : 1<2)).le
-    have idpow : 2^X = (2^(16*(d+1)^2)*(2^K)^(d+1))*(2^K)^(3*d+1) := by
-      dsimp [X]
-      rw [pow_add (2:ℕ) (16*(d+1)^2+K*(d+1)) (K*(3*d+1)),
-        pow_add (2:ℕ) (16*(d+1)^2) (K*(d+1)),pow_mul (2:ℕ) K (d+1),
-        pow_mul (2:ℕ) K (3*d+1)]
-    have input : 2^(a-1)≤2^X*(a+1)^d := calc
-      _ ≤ _ := power
-      _ ≤ 2^(16*(d+1)^2)*(2^K)^(d+1)*(a+1)^d*(2^K)^(3*d+1) :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left scale _)
-      _ = _ := by
-        rw [idpow]
-        exact mul_right_comm _ _ _
-    have hh := Nat.pow_le_pow_left input 2
-    rw [←pow_mul,mul_pow,←pow_mul,←pow_mul] at hh
-    have v := Nat.mul_le_mul_left (2^(X*2)) (absorb big)
-    rw [Nat.mul_comm 2 d] at v
-    rw [←pow_add] at v
-    have hb := (pow_le_pow_iff_right₀ (a:=(2:ℕ)) (by decide)).mp (hh.trans v)
-    dsimp [X] at hb
-    have al : 1≤a := by nlinarith only [big, Nat.zero_le d, Nat.zero_le (d^2)]
-    have cut := Nat.sub_add_cancel al
-    nlinarith only [hb,cut,
-      Nat.mul_le_mul_right ((d+1)^2) hK,
-      Nat.zero_le (K*d),Nat.zero_le (K*d^2),hK]
-  · nlinarith only [Nat.lt_of_not_ge big, Nat.mul_le_mul_right ((d+1)^2) hK]
 
 end OMA.ComplementarySize245212
 
@@ -1245,25 +1142,6 @@ theorem miss_odd {A H : ℕ} {s : Finset ℕ} (oa : Odd A) (eh : Even H)
   rw [eqn] at left
   exact (Nat.not_even_iff_odd.mpr left) (eh.mul_right _)
 
-theorem miss_avoids {A H : ℕ} {s : Finset ℕ} (different : A≠H)
-    (pr : ∀p∈s,p.Prime) (avoid : ∀p∈s,¬p∣H) : miss A H s := by
-  intro t ht eqn
-  by_cases empty : t=∅
-  · exact different (by simpa [empty,num,den] using eqn)
-  have nonempty:=nonempty_iff_ne_empty.mpr empty
-  let q:=t.max' nonempty
-  have mq : q∈t:=t.max'_mem _
-  have pq:=pr q (ht mq)
-  have dvd : q∣H*den t := eqn ▸ dvd_mul_of_dvd_right (dvd_prod_of_mem (fun p=>p) mq) A
-  rcases pq.dvd_mul.mp dvd with bad|denom
-  · exact avoid q (ht mq) bad
-  obtain ⟨p,mp,dv⟩:=(pq.prime.dvd_finsetProd_iff (fun j=>j-1)).mp denom
-  have upper : p≤q:=t.le_max' _ mp
-  have lower:=(pr p (ht mp)).one_lt
-  have:=Nat.le_of_dvd (show 0<p-1 by omega) dv
-  omega
-
-/-- A computable absolute gap, uniform over all allowed support sets. -/
 theorem rational_gap {A H K : ℕ} {s : Finset ℕ} (card : s.card≤K)
     (positive : ∀p∈s,2≤p) (apart : miss A H s) :
     1 ≤ (budget A K:ℚ)*|(A:ℚ)*((num s:ℚ)/den s)-H| := by
@@ -1296,10 +1174,6 @@ namespace OMA.CofactorCrossOriginal245212
 open Nat Finset ArithmeticFunction OMA.Smooth245212
 open scoped ArithmeticFunction.sigma
 
-private theorem sigma_bound {h : ℕ} (pos : 0<h) : σ 1 h≤h*σ 0 h := by
-  rw [sigma_one_apply,sigma_zero_apply,mul_comm]
-  simpa using (sum_le_card_nsmul h.divisors (fun d : ℕ=>d) h (fun d hd=>
-    Nat.le_of_dvd pos (Nat.mem_divisors.mp hd).1))
 
 theorem normalized_extension {ι : Type*} [Fintype ι] {h : ℕ} {p e : ι→ℕ} (hh : 0<h) (pr : ∀i,(p i).Prime)
     (unique : Function.Injective p) (cop : ∀i,h.Coprime (p i))
@@ -1669,48 +1543,13 @@ theorem x_avg {p : ℕ} (hp : Nat.Prime p) (e : ℕ) :
       _ = _ := by rw [inv_pow,←mul_assoc,inv_mul_cancel₀ (pow_ne_zero _ nz),one_mul]
   rw [mul_assoc,cancel,mul_comm]
 
-private theorem y_strict_prime {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
-    (pq : p<q) {e : ℕ} (ep : 0<e) : Y q (some e)<Y p (some e) := by
-  rw [y_avg hq.one_lt,y_avg hp.one_lt]
-  apply div_lt_div_of_pos_right _ (by positivity)
-  apply sum_lt_sum
-  · intro i _
-    gcongr
-    exact_mod_cast hp.pos
-  · refine ⟨1,mem_range.mpr (by omega),?_⟩
-    simp only [pow_one]
-    apply inv_lt_inv₀ (by exact_mod_cast hq.pos) (by exact_mod_cast hp.pos) |>.mpr
-    exact_mod_cast pq
 
-private theorem x_le_prime {p q : ℕ} (hp : Nat.Prime p) (hq : Nat.Prime q)
-    (pq : p≤q) (e : ℕ) : X q (some e)≤X p (some e) := by
-  rw [x_avg hp,x_avg hq]
-  gcongr
-  exact_mod_cast hp.pos
 
 theorem y_pos {p : ℕ} (hp : Nat.Prime p) (e : ℕ) : 0<Y p (some e) := by
   rw [y_avg hp.one_lt]
   apply div_pos _ (by positivity)
   exact sum_pos' (fun _ _ => by positivity) ⟨0,by simp,by simp⟩
 
-theorem finite_bases {ι : Type*} [Fintype ι] [DecidableEq ι] (e : ι → ℕ)
-    (ep : ∀ i,0<e i) (a b t : ℚ) (ha : 0≤a) (hb : 0<b) :
-    {p : ι → ℕ | (∀ i,Nat.Prime (p i)) ∧
-      a*(∏ i,X (p i) (some (e i)))+b*(∏ i,Y (p i) (some (e i)))=t}.Finite := by
-  apply WellQuasiOrderedLE.finite_of_isAntichain
-  intro p hp q hq diff pq
-  obtain ⟨i,lt⟩ : ∃ i,p i<q i := by
-    by_contra! h; exact diff (funext fun j => Nat.le_antisymm (pq j) (h j))
-  have yp (j) := y_pos (hq.1 j) (e j)
-  have xp := prod_le_prod (s:=univ) (fun j _ => x_nonneg (hq.1 j).one_lt (some (e j)))
-    (fun j _ => x_le_prime (hp.1 j) (hq.1 j) (pq j) (e j))
-  have ys (j) : Y (q j) (some (e j))≤Y (p j) (some (e j)) := by
-    rcases (pq j).eq_or_lt with h|l
-    · rw [h]
-    · exact (y_strict_prime (hp.1 j) (hq.1 j) l (ep j)).le
-  have strict := Finset.prod_lt_prod (s:=univ) (fun j _ => yp j) (fun j _ => ys j)
-    ⟨i,mem_univ i,y_strict_prime (hp.1 i) (hq.1 i) lt (ep i)⟩
-  linarith only [hp.2,hq.2,mul_le_mul_of_nonneg_left xp ha,mul_lt_mul_of_pos_left strict hb]
 
 end OMA.FixedExponents245212
 
@@ -2068,38 +1907,6 @@ theorem truncated {s : Finset ℕ} (nonempty : s.Nonempty) {u : ℕ → ℕ}
     _ ≤ ∑ _d∈s, (δ*t+(((a:ℚ)+δ)*t+1)/P) := sum_le_sum fun d hd => (diff d hd).2
     _ ≤ _ := by simp only [sum_const,nsmul_eq_mul]; gcongr
 
-/-- Finite bootstrap: if at each stage either an integer is already
-bounded or the next prime base is bounded, the cumulative height exponent
-is the product of the local divisor counts. -/
-theorem bootstrap {r B H : ℕ} {p e : ℕ → ℕ} (hH : 1≤H)
-    (step : ∀ j<r,
-      B ≤ H*(∏ i ∈ range j, (p i)^(e i)) ∨
-      p j ≤ H*(∏ i ∈ range j, (p i)^(e i)))
-    (last : B ≤ H*(∏ i ∈ range r, (p i)^(e i))) :
-    B ≤ H^(∏ i ∈ range r, (e i+1)) := by
-  let m (j : ℕ) := ∏ i ∈ range j, (p i)^(e i)
-  let t (j : ℕ) := ∏ i ∈ range j, (e i+1)
-  have grow (j : ℕ) : H^(t j) ≤ H^(t (j+1)) := by
-    apply Nat.pow_le_pow_right hH
-    simp only [t,prod_range_succ]; exact Nat.le_mul_of_pos_right _ (by omega)
-  have aux (j : ℕ) (hj : j≤r) : B≤H^(t j) ∨ H*m j ≤ H^(t j) := by
-    induction j with
-    | zero => exact Or.inr (by simp [m,t])
-    | succ j ih =>
-      rcases ih (by omega) with done|bound
-      · exact Or.inl (done.trans (grow j))
-      rcases step j (by omega) with done|next
-      · exact Or.inl ((done.trans bound).trans (grow j))
-      right
-      have hp : p j ≤ H*m j := next
-      calc
-        H*m (j+1) = H*m j*(p j)^(e j) := by simp [m,prod_range_succ,mul_assoc]
-        _ ≤ (H*m j)^(e j+1) := by rw [pow_succ']; gcongr
-        _ ≤ (H^(t j))^(e j+1) := Nat.pow_le_pow_left bound _
-        _ = H^(t (j+1)) := by rw [←pow_mul]; simp [t,prod_range_succ]
-  rcases aux r le_rfl with h|h
-  · exact h
-  · exact last.trans h
 
 end OMA.DivisorEnvelope245212
 
@@ -2450,13 +2257,7 @@ namespace OMA.LastDigit245212
 open Finset ArithmeticFunction OMA.Smooth245212 OMA.Abundance245212
 open scoped ArithmeticFunction.sigma
 
-def digitSum (p A S e : ℕ) := ∑ j∈range e,p^j*(A*(j+1)+S)
-def denom (A S T d : ℕ) := 2*T*(d+1)-(A*(d+1)+S)
 
-private theorem digit_pos {p A S d : ℕ} (hs : 0<S) (hd : 0<d) :
-    0<digitSum p A S d := by
-  apply sum_pos' (fun _ _ => Nat.zero_le _)
-  exact ⟨0,mem_range.mpr hd,by simpa using (show 0<A+S by omega)⟩
 
 theorem geom (p e : ℕ) (hp : 1≤p) :
     (∑ j∈range e,p^j)*(p-1)+1=p^e := by
@@ -2468,63 +2269,7 @@ theorem geom (p e : ℕ) (hp : 1≤p) :
     simp only [Nat.mul_add,Nat.mul_one] at v
     nlinarith only [ih,v]
 
-theorem digits {p A S T d : ℕ} (hp : 1<p) (hs : 0<S) (hd : 0<d)
-    (eq : digitSum p A S (d+1)=p^d*(2*T*(d+1))) :
-    0<denom A S T d ∧ denom A S T d*(p-1)<A*d+S ∧ A*d+S≤denom A S T d*p ∧
-      (1<d → A*d+S<denom A S T d*p) := by
-  have dp := digit_pos (p:=p) (A:=A) hs hd
-  have h := eq
-  rw [digitSum,sum_range_succ,←digitSum] at h
-  have co : A*(d+1)+S<2*T*(d+1) := by
-    by_contra! v
-    have := Nat.mul_le_mul_left (p^d) v
-    omega
-  have cut := Nat.sub_add_cancel co.le
-  change denom A S T d+_= _ at cut
-  have rest : digitSum p A S d=p^d*denom A S T d := by
-    rw [←cut] at h
-    rw [Nat.mul_add (p^d) (denom A S T d)] at h
-    exact Nat.add_right_cancel h
-  have ppos : 0<p^d := by positivity
-  have up : digitSum p A S d ≤ (∑ j∈range d,p^j)*(A*d+S) := by
-    rw [sum_mul]
-    exact sum_le_sum (fun j hj => Nat.mul_le_mul_left _ (Nat.add_le_add_right
-      (Nat.mul_le_mul_left A (mem_range.mp hj)) S))
-  have sm := Nat.mul_le_mul_right (p-1) up
-  have strict : denom A S T d*(p-1)<A*d+S := by
-    apply Nat.lt_of_mul_lt_mul_left (a:=p^d)
-    calc
-      p^d*(denom A S T d*(p-1)) = digitSum p A S d*(p-1) := by rw [rest,mul_assoc]
-      _ ≤ ((∑ j∈range d,p^j)*(p-1))*(A*d+S) := by simpa only [mul_right_comm] using sm
-      _ < p^d*(A*d+S) := Nat.mul_lt_mul_of_pos_right (by have := geom p d hp.le; omega) (by omega)
-  refine ⟨Nat.sub_pos_of_lt co,strict,?_⟩
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd.ne'
-  rw [digitSum,sum_range_succ,←digitSum,pow_succ,mul_assoc] at rest
-  have v : (A*(k+1)+S)*p^k ≤ (denom A S T (k+1)*p)*p^k := by
-    nlinarith only [rest, Nat.zero_le (digitSum p A S k)]
-  have pk : 0<p^k := by positivity
-  exact ⟨(le_of_mul_le_mul_right v pk), fun hk =>
-    (lt_of_mul_lt_mul_right (by nlinarith only [rest, digit_pos (p:=p) (A:=A) hs (by omega : 0<k)] :
-      (A*(k+1)+S)*p^k < (denom A S T (k+1)*p)*p^k) (Nat.zero_le _))⟩
 
-theorem balance_digits {p m d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p) (hd : 0<d)
-    (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) :
-    let A := W m; let S := σ 1 m; let T := m*(σ 0 m);
-    0<denom A S T d ∧ denom A S T d*(p-1)<A*d+S ∧ A*d+S≤denom A S T d*p ∧
-      (1<d → A*d+S<denom A S T d*p) := by
-  have b := balance (mul_ne_zero hm.ne' (pow_ne_zero _ hp.ne_zero)) eq
-  have c := cop.pow_right d
-  rw [w_mult.map_mul_of_coprime c,isMultiplicative_sigma.map_mul_of_coprime c,
-    isMultiplicative_sigma.map_mul_of_coprime c,w_pow hp,sigma_one_apply_prime_pow hp,
-    sigma_zero_apply_prime_pow hp] at b
-  have spos : 0<σ 1 m := by
-    rw [sigma_one_apply]
-    exact sum_pos' (fun _ _ => Nat.zero_le _) ⟨1,Nat.one_mem_divisors.mpr hm.ne',by decide⟩
-  apply digits hp.one_lt spos hd
-  unfold digitSum
-  simp_rw [show ∀ j:ℕ,p^j*(W m*(j+1)+σ 1 m)=W m*(p^j*(j+1))+σ 1 m*p^j by intro j; ring]
-  rw [sum_add_distrib,←mul_sum,←mul_sum]
-  simpa only [mul_comm,mul_left_comm,mul_assoc] using b
 
 end OMA.LastDigit245212
 
@@ -2661,19 +2406,6 @@ theorem reciprocals {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
       (2*(h*σ 0 h)*(σ 1 h+1):ℕ) * ∑ p∈m.primeFactors,(p:ℚ)⁻¹ :=
   to_mass (by omega) (totient_gap hh hm cop eqn)
 
-/-- If the remaining exponents are prescribed, use their actual divisor
-count to sharpen the lower bound. Its numerator is a positive integer. -/
-theorem count_sensitive {h m : ℕ} (hh : 0<h) (hm : 1 < m) (cop : h.Coprime m)
-    (eqn : OeisA245212.a (h*m)=(σ 1 (h*m):ℤ)) :
-    let H := 2*(h*σ 0 h)*(σ 0 m)
-    let A := W h*σ 0 m+σ 1 h
-    0<H-A ∧ ((H-A:ℕ):ℚ) ≤ (H:ℚ)*∑ p∈m.primeFactors,(p:ℚ)⁻¹ := by
-  obtain ⟨l,c⟩:=gap hh hm cop eqn
-  dsimp only
-  refine ⟨by omega,to_mass (by omega) ?_⟩
-  have d := Nat.sub_add_cancel l.le
-  have f := Nat.sub_add_cancel m.totient_le
-  nlinarith only [c,congrArg (·*m) d,congrArg ((2*(h*σ 0 h)*(σ 0 m))*·) f]
 
 private theorem from_mass {r H D m : ℕ} (lower : ∀ p∈m.primeFactors,r≤p)
     (mass : (D:ℚ)≤(H:ℚ)*∑ p∈m.primeFactors,(p:ℚ)⁻¹) : r*D ≤ m.primeFactors.card*H := by
@@ -3065,13 +2797,6 @@ theorem triple_of_power {k j p q P a b c : ℕ} (pp : p.Prime) (qp : q.Prime) (r
     rw [←pow_add,←pow_add]
     exact Nat.pow_le_pow_right rp.pos (Nat.le_add_right _ _)
 
-theorem triple {k j t p q P a b c : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : P.Prime)
-    (op : 3≤p) (pq : p<q) (qr : q<P) (scale : 5^t≤P) (dyad : k≤t*j)
-    (eqn : OeisA245212.a (2^k*p^a*q^b*P^c)=(σ 1 (2^k*p^a*q^b*P^c):ℤ)) :
-    c≤j+a+b+extra p q P := by
-  apply triple_of_power pp qp rp op pq qr _ eqn
-  exact (Nat.pow_le_pow_right (by decide : 0<5) dyad).trans (by
-    rw [pow_mul];exact Nat.pow_le_pow_left scale _)
 
 end OMA.LargestPrimeExponent245212
 
@@ -3999,37 +3724,6 @@ theorem weight_block (p : ℕ) (ho : Odd p) (h : ℕ) :
     rw [show 2*N=N+N by omega,split_w]
     simpa [Nat.two_mul] using bridge.trans (by simpa [Nat.two_mul] using twice)
 
-theorem prime_block (p h a : ℕ) (hp : p.Prime) (ho : Odd p) :
-    let N := 2^(h+1)
-    let n := p^(a*N)
-    n ≡ 1 [MOD N] ∧ ArithmeticFunction.sigma 0 n ≡ 1 [MOD N] ∧
-      ArithmeticFunction.sigma 1 n ≡ 1 [MOD N] ∧
-      OMA.Smooth245212.W n ≡ 1+a*2^h [MOD N] := by
-  let N := 2^(h+1)
-  have p1 : p^N ≡ 1 [MOD N] := (pow_block p (h+1) ho).of_dvd
-    (pow_dvd_pow _ (by omega : h+1≤h+1+1))
-  have zeroG := Nat.modEq_zero_iff_dvd.mpr (div_geom p ho (h+1))
-  have we := weight_block p ho h
-  have powr (b : ℕ) : p^(b*N) ≡ 1 [MOD N] := by
-    rw [Nat.mul_comm b N,pow_mul]
-    simpa only [one_pow] using p1.pow b
-  have dz (b : ℕ) : b*N ≡ 0 [MOD N] := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_left _ _)
-  have blk (b : ℕ) : geom p (b*N) ≡ 0 [MOD N] ∧ weight p (b*N) ≡ b*2^h [MOD N] := by
-    induction b with
-    | zero => simp [geom,weight,Nat.ModEq]
-    | succ b ih =>
-      rw [Nat.succ_mul,split_g,split_w]
-      constructor
-      · simpa only [mul_zero,add_zero] using ih.1.add ((powr b).mul zeroG)
-      · simpa only [zero_mul,add_zero,one_mul,Nat.succ_mul] using
-          ih.2.add ((powr b).mul (we.add ((dz b).mul zeroG)))
-  have times (b : ℕ) : b*N+1 ≡ 1 [MOD N] := (dz b).add_right 1
-  refine ⟨powr a,?_,?_,?_⟩
-  · rw [ArithmeticFunction.sigma_zero_apply_prime_pow hp]; exact times a
-  · rw [ArithmeticFunction.sigma_one_apply_prime_pow hp,sum_range_succ]
-    simpa only [geom,N,zero_add] using (blk a).1.add (powr a)
-  · rw [OMA.Smooth245212.w_pow hp,sum_range_succ]
-    simpa only [weight,N,one_mul,add_comm 1] using (blk a).2.add ((powr a).mul (times a))
 
 end OMA.DyadicBlocks245212
 
@@ -4126,12 +3820,6 @@ theorem weight_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
       simpa only [weight,add_zero] using (Nat.ModEq.refl (weight p (e+1))).add off
     rw [identify (weight_pos (by omega)) (next.symm.trans ww),val_odd od,vv,zero_add]
 
-theorem sigma_local {p : ℕ} (hp : p.Prime) (odd : Odd p) (e : ℕ) :
-    2^val (e+1)∣ArithmeticFunction.sigma 1 (p^e) := by
-  rcases Nat.even_or_odd (e+1) with ev|od
-  · obtain ⟨_,vv,_,sg⟩ := even_weight (p:=p) odd (by omega) ev
-    rw [ArithmeticFunction.sigma_one_apply_prime_pow hp,vv]; exact sg
-  · simp [val_odd od]
 
 end OMA.WeightVal245212
 
@@ -4306,13 +3994,6 @@ theorem last_dvd {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime 
   simp [zero_pow hd.ne',pow_succ] at b'
   exact b'
 
-theorem last_le {m p d : ℕ} (hm : 0 < m) (hp : Nat.Prime p) (cop : m.Coprime p)
-    (hd : 0<d) (eq : OeisA245212.a (m*p^d)=(σ 1 (m*p^d):ℤ)) : p≤W m+σ 1 m := by
-  apply Nat.le_of_dvd _ (last_dvd hm hp cop hd eq)
-  have pos : 0<σ 1 m := by
-    rw [ArithmeticFunction.sigma_one_apply]
-    exact sum_pos' (fun _ _ => Nat.zero_le _) ⟨1,Nat.one_mem_divisors.mpr hm.ne',by decide⟩
-  omega
 
 end OMA.OddCofactor245212
 
@@ -4571,18 +4252,6 @@ theorem from_order {C k p q r a b d m L : ℕ} (pp : p.Prime) (qp : q.Prime) (rp
   have result:=bounded P E prime odd inj pos hm lon cap width (by rw [repr];exact eqn)
   rwa [repr] at result
 
-theorem lower_comparable {C k p q r a b d : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : r.Prime)
-    (p3 : 3≤p) (pq : p<q) (qr : q<r) (ap : 0<a) (bp : 0<b) (dp : 0<d)
-    (width : max (a+1) (b+1) ≤ C*min (a+1) (b+1))
-    (eqn : OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ)) :
-    2^k*p^a*q^b*r^d ≤ valueCap (20*C) := by
-  have ld:=OMA.LargeLastOriginal245212.largest pp qp rp p3 pq qr ap bp dp eqn
-  let t:=max (a+1) (b+1)
-  apply from_order pp qp rp (pp.odd_of_ne_two (by omega)) (qp.odd_of_ne_two (by omega))
-    (rp.odd_of_ne_two (by omega)) pq.ne (pq.trans qr).ne qr.ne ap bp dp
-    (m:=min (a+1) (b+1)) (L:=20*t) (by omega) ⟨min_le_left ..,min_le_right ..⟩
-    (by dsimp [t];omega) _ eqn
-  simpa only [Nat.mul_assoc] using Nat.mul_le_mul_left 20 width
 
 theorem largest_at_largest {k p q r a b d : ℕ} (pp : p.Prime) (qp : q.Prime) (rp : r.Prime)
     (p3 : 3≤p) (pq : p<q) (qr : q<r) (ap : 0<a) (bp : 0<b) (dp : 0<d)
@@ -6798,26 +6467,6 @@ theorem no_escape {D k p q a b d : ℕ} (pp : p.Prime) (op : Odd p) (qg : 2≤q)
   exact high.not_ge (OMA.MiddlePoleFinite245212.bounded pp.two_le
     (small.trans (Nat.le_add_left _ _)) poly cofactor)
 
-theorem finish
-    (ranges : ∀ N : ℕ, ∃ K : ℕ, ∀ {k p q r a b d : ℕ}, p.Prime → q.Prime → r.Prime →
-      3≤p → p<q → q<r → 0<a → 0<b → 0<d →
-      OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ) →
-      2^k*p^a*q^b*r^d≤K ∨ (256≤k ∧ 33≤p ∧ N≤b+1 ∧ 16*(a+1)<b+1 ∧ 16*(d+1)<b+1)) :
-    ∃ K : ℕ, ∀ {k p q r a b d : ℕ}, p.Prime → q.Prime → r.Prime →
-      3≤p → p<q → q<r → 0<a → 0<b → 0<d →
-      OeisA245212.a (2^k*p^a*q^b*r^d)=(σ 1 (2^k*p^a*q^b*r^d):ℤ) →
-      2^k*p^a*q^b*r^d≤K := by
-  let x:=OMA.MiddleBridge245212.threshold
-  let y:=OMA.MiddlePoleFinite245212.cutoff OMA.MiddleBridge245212.exponent
-  obtain ⟨K,cover⟩:=ranges (x+y+1)
-  refine ⟨K,?_⟩
-  intro k p q r a b d pp qp rp p3 pq qr ap bp dp eqn
-  obtain small|⟨k0,p33,L,left,right⟩:=cover pp qp rp p3 pq qr ap bp dp eqn
-  · exact small
-  · have xL : x≤b+1:=((Nat.le_add_right _ _).trans (Nat.le_succ _)).trans L
-    have yL : y<b+1:=(Nat.lt_succ_of_le (Nat.le_add_left _ _)).trans_le L
-    have mixed:=OMA.MiddleBridge245212.original pp qp rp p33 pq qr ap bp dp k0 xL left right eqn
-    exact False.elim (no_escape pp (pp.odd_of_ne_two (by omega)) qp.two_le yL mixed)
 
 end OMA.MiddleClose245212
 
@@ -6966,8 +6615,6 @@ theorem original {n : ℕ} (pos : 0<n) (rank : (n.primeFactors.erase 2).card=3)
   have h := odd_part (k:=k) cm (ss ▸ rank) (by rwa [id])
   rwa [id] at h
 
-theorem finite : {n : ℕ | 0<n ∧ (n.primeFactors.erase 2).card=3 ∧ OeisA245212.a n=(σ 1 n:ℤ)}.Finite :=
-  (Set.finite_Iic cutoff).subset (fun _ h=>original h.1 h.2.1 h.2.2)
 
 end OMA.ThreeOddAbsolute245212
 

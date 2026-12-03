@@ -29,28 +29,6 @@ def H2 : Prop :=
     ∃ᶠ n : ℕ in atTop, ∃ (m : ℕ) (G : SimpleGraph (Fin n)),
       (m : ℝ) ≤ (n : ℝ) ^ b ∧ LocallyDense p 1 G ∧ G.CliqueFree (m + 1)
 
-lemma one_le_H (p : ℕ) {n : ℕ} (hn : 1 ≤ n) : 1 ≤ H p 1 n := by
-  classical
-  let : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  unfold H
-  refine Nat.le_findGreatest hn ?_
-  intro G _
-  rw [cliqueFree_one]
-  exact not_isEmpty_of_nonempty _
-
-lemma H_le_of_cliqueFree {p n m : ℕ} {G : SimpleGraph (Fin n)}
-    (hDense : LocallyDense p 1 G) (hFree : G.CliqueFree (m + 1)) : H p 1 n ≤ m := by
-  classical
-  have hSpec : ∀ G' : SimpleGraph (Fin n), LocallyDense p 1 G' →
-      ¬ G'.CliqueFree (H p 1 n) := by
-    unfold H
-    apply Nat.findGreatest_spec (P := fun k ↦
-      ∀ G' : SimpleGraph (Fin n), LocallyDense p 1 G' → ¬ G'.CliqueFree k)
-      (m := 0) (Nat.zero_le n)
-    simp
-  by_contra! h
-  exact hSpec G hDense (hFree.mono (by omega))
-
 end R1
 
 section RamseyLower
@@ -90,40 +68,6 @@ private lemma clique {s t n : ℕ} (h : (s+t).choose s ≤ n) (G : SimpleGraph (
     refine ⟨?_,hS⟩
     intro x hx y hy hne
     exact (cp _ _ hne).mp (hcol {x,y} (Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy)) (by simp [hne]))
-
-theorem h1_proof : R1.H1 := by
-  intro p hp a ha
-  obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p ≠ 0)
-  let b := 1 / (s : ℝ)
-  have hs : (1 : ℝ) ≤ s := by exact_mod_cast (show 1 ≤ s by omega)
-  have hb : 0 < b := by dsimp [b]; positivity
-  have hba : a < b := by simpa [b] using ha
-  have tend (d : ℝ) (hd : 0 < d) : Tendsto (fun n : ℕ => (n : ℝ)^d) atTop atTop :=
-    (tendsto_rpow_atTop hd).comp tendsto_natCast_atTop_atTop
-  filter_upwards [(tend b hb).eventually_ge_atTop 2,
-    (tend (b-a) (by linarith)).eventually_ge_atTop 2, eventually_ge_atTop 1] with n hn hd hn1
-  have hnpos : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hnreal : (1 : ℝ) ≤ n := by exact_mod_cast hn1
-  let t := ⌊(n : ℝ)^b / 2⌋₊
-  have ht : (t : ℝ) ≤ (n : ℝ)^b / 2 := Nat.floor_le (by positivity)
-  have ht' : (n : ℝ)^b / 2 < (t : ℝ)+1 := Nat.lt_floor_add_one _
-  have hmul : (n : ℝ)^a * (n : ℝ)^(b-a) = (n : ℝ)^b := by
-    rw [← Real.rpow_add hnpos]; congr 1; ring
-  have hlow : (n : ℝ)^a ≤ (t+1 : ℕ) := by
-    push_cast
-    nlinarith [mul_le_mul_of_nonneg_left hd (Real.rpow_nonneg hnpos.le a)]
-  have hu : ((t+1 : ℕ) : ℝ) ≤ (n : ℝ)^b := by push_cast; linarith
-  have hun : t+1 ≤ n := by
-    exact_mod_cast hu.trans ((Real.rpow_le_rpow_of_exponent_le hnreal (by
-      dsimp [b]; exact (div_le_one (by linarith)).mpr hs)).trans_eq (Real.rpow_one _))
-  refine ⟨t+1,hun,hlow,fun G hg => clique ?_ G hg⟩
-  have he : ((n : ℝ)^b) ^ (s : ℕ) = n := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hnpos.le]
-    have : b * s = 1 := by dsimp [b]; field_simp
-    rw [this, Real.rpow_one]
-  have hpow : (t+1)^s ≤ n := by
-    exact_mod_cast (pow_le_pow_left₀ (by positivity) hu s).trans_eq he
-  exact (Nat.add_comm s t ▸ Nat.choose_add_le_add_one_pow t s).trans hpow
 
 end RamseyLower
 

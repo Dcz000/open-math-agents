@@ -1,1079 +1,477 @@
 import OMAStatements.S_mo_65911
-import Mathlib
 
-namespace MO65911Disproof
+open Complex MeasureTheory Metric Real Set Topology InnerProductSpace
 
-open Set Filter Topology MeasureTheory
-open scoped Real
+private lemma exp_theta_I_inj_Ioo {θ θ' : ℝ} (hθ : θ ∈ Ioo 0 (2 * π))
+    (hθ' : θ' ∈ Icc 0 (2 * π)) (heq : cexp (θ * I) = cexp (θ' * I)) : θ = θ' := by
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 heq
+  have him : θ = θ' + k * (2 * π) := by
+    have h := congrArg Complex.im hk
+    simpa [mul_comm I] using h
+  have h1 : -(1 : ℝ) < k := by nlinarith [pi_pos, hθ.1, hθ.2, hθ'.1, hθ'.2]
+  have h2 : (k : ℝ) < 1 := by nlinarith [pi_pos, hθ.1, hθ.2, hθ'.1, hθ'.2]
+  have hk0 : k = 0 := by
+    have h1' : -1 < k := by exact_mod_cast h1
+    have h2' : k < 1 := by exact_mod_cast h2
+    omega
+  rw [hk0, Int.cast_zero, zero_mul, add_zero] at him
+  exact him
 
-/-- Surjection `ℕ → ℚ` used to enumerate a dense subset of the unit circle. -/
-private noncomputable def ratSeq : ℕ → ℚ :=
-  Classical.choose (exists_surjective_nat ℚ)
-
-private lemma ratSeq_surjective : Function.Surjective ratSeq :=
-  Classical.choose_spec (exists_surjective_nat ℚ)
-
-/-- Angle in `[0, 2π)` corresponding to `ratSeq n`. -/
-private noncomputable def theta (n : ℕ) : ℝ :=
-  Int.fract (ratSeq n : ℝ) * (2 * Real.pi)
-
-/-- Radius of the `n`-th open ball covering the dense set on the unit circle. -/
-private noncomputable def rad (n : ℕ) : ℝ :=
-  (1 / 12 : ℝ) * (1 / 2 : ℝ) ^ n
-
-/-- Parameterization `t ↦ exp (i * t)` of the unit circle in `ℂ`. -/
-private noncomputable def unitCirclePt (t : ℝ) : ℂ :=
-  Complex.exp ((t : ℂ) * Complex.I)
-
-/-- Open subset of `ℂ` whose intersection with the unit circle is dense yet omits a set of
-positive angular measure. -/
-private def openCover : Set ℂ :=
-  ⋃ n : ℕ, Metric.ball (unitCirclePt (theta n)) (rad n)
-
-/-- Compact set of angles in `[0, 2π]` whose image on the unit circle lies outside `openCover`. -/
-private def K : Set ℝ :=
-  Set.Icc (0 : ℝ) (2 * Real.pi) ∩ unitCirclePt ⁻¹' openCoverᶜ
-
-private lemma rad_pos (n : ℕ) : 0 < rad n := by
-  unfold rad
-  positivity
-
-private lemma theta_mem_Icc (n : ℕ) : theta n ∈ Set.Icc (0 : ℝ) (2 * Real.pi) := by
-  unfold theta
-  have h0 : 0 ≤ Int.fract (ratSeq n : ℝ) := Int.fract_nonneg _
-  have h1 : Int.fract (ratSeq n : ℝ) ≤ 1 := le_of_lt (Int.fract_lt_one _)
-  have hpi : 0 ≤ 2 * Real.pi := by positivity
-  constructor
-  · exact mul_nonneg h0 hpi
-  · nlinarith
-
-private lemma norm_unitCirclePt (t : ℝ) : ‖unitCirclePt t‖ = 1 := by
-  unfold unitCirclePt
-  exact Complex.norm_exp_ofReal_mul_I t
-
-private lemma unitCirclePt_ne_zero (t : ℝ) : unitCirclePt t ≠ 0 := by
-  unfold unitCirclePt
-  exact Complex.exp_ne_zero _
-
-private lemma continuous_unitCirclePt : Continuous unitCirclePt := by
-  unfold unitCirclePt
-  fun_prop
-
-private lemma isOpen_openCover : IsOpen openCover :=
-  isOpen_iUnion fun _ => Metric.isOpen_ball
-
-private lemma isClosed_K : IsClosed K :=
-  isClosed_Icc.inter (isOpen_openCover.isClosed_compl.preimage continuous_unitCirclePt)
-
-private lemma measurableSet_K : MeasurableSet K :=
-  isClosed_K.measurableSet
-
-private lemma K_subset_Icc : K ⊆ Set.Icc (0 : ℝ) (2 * Real.pi) :=
-  inter_subset_left
-
-private lemma norm_unitCirclePt_sub (t θ : ℝ) :
-    ‖unitCirclePt t - unitCirclePt θ‖ = 2 * |Real.sin ((t - θ) / 2)| := by
-  have hfac :
-      unitCirclePt t - unitCirclePt θ =
-        unitCirclePt ((t + θ) / 2) *
-          (unitCirclePt ((t - θ) / 2) - unitCirclePt (-((t - θ) / 2))) := by
-    unfold unitCirclePt
-    rw [mul_sub, ← Complex.exp_add, ← Complex.exp_add]
-    congr 1 <;> congr 1 <;> push_cast <;> ring
-  rw [hfac, norm_mul, norm_unitCirclePt, one_mul]
-  have hdiff :
-      unitCirclePt ((t - θ) / 2) - unitCirclePt (-((t - θ) / 2)) =
-        (2 : ℂ) * ((Real.sin ((t - θ) / 2) : ℝ) : ℂ) * Complex.I := by
-    unfold unitCirclePt
-    rw [Complex.exp_mul_I, Complex.exp_mul_I]
-    simp only [Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg,
-      ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-    ring
-  rw [hdiff, norm_mul, norm_mul, Complex.norm_I, mul_one, Complex.norm_ofNat,
-    Complex.norm_real, Real.norm_eq_abs]
-
-private lemma preimage_ball_subset_three_Ioo {θ r : ℝ}
-    (hθ : θ ∈ Set.Icc (0 : ℝ) (2 * Real.pi)) (hr : 0 < r) :
-    {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) | unitCirclePt t ∈ Metric.ball (unitCirclePt θ) r} ⊆
-      Set.Ioo (θ - (Real.pi / 2) * r) (θ + (Real.pi / 2) * r) ∪
-      Set.Ioo (θ + 2 * Real.pi - (Real.pi / 2) * r) (θ + 2 * Real.pi + (Real.pi / 2) * r) ∪
-      Set.Ioo (θ - 2 * Real.pi - (Real.pi / 2) * r) (θ - 2 * Real.pi + (Real.pi / 2) * r) := by
-  intro t ⟨ht, hball⟩
-  rw [Metric.mem_ball, dist_eq_norm, norm_unitCirclePt_sub] at hball
-  set x := (t - θ) / 2 with hx_def
-  have hx_lo : -Real.pi ≤ x := by
-    have := ht.1; have := hθ.2; linarith
-  have hx_hi : x ≤ Real.pi := by
-    have := ht.2; have := hθ.1; linarith
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
-  have hpr_pos : 0 < (Real.pi / 2) * r := by positivity
-  by_cases h1 : |x| ≤ Real.pi / 2
-  · left; left
-    have hsin_abs : Real.sin |x| = |Real.sin x| := by
-      rcases le_or_gt 0 x with hx0 | hx0
-      · rw [abs_of_nonneg hx0, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hx0 hx_hi)]
-      · rw [abs_of_neg hx0, Real.sin_neg]
-        have hsn : Real.sin x ≤ 0 := by
-          have := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith : 0 ≤ -x) (by linarith : -x ≤ Real.pi)
-          rw [Real.sin_neg] at this
-          linarith
-        rw [abs_of_nonpos hsn]
-    have hmul : 2 / Real.pi * |x| ≤ |Real.sin x| := by
-      rw [← hsin_abs]
-      exact Real.mul_le_sin (abs_nonneg x) h1
-    have hbound : 2 * |x| < (Real.pi / 2) * r := by
-      have h1' : 2 * (2 / Real.pi * |x|) < r := by linarith
-      have h2' : 4 * |x| < Real.pi * r := by
-        have := mul_lt_mul_of_pos_left h1' hpi_pos
-        field_simp at this
-        linarith
-      linarith
-    have habs_t : |t - θ| < (Real.pi / 2) * r := by
-      have htx : t - θ = 2 * x := by linarith
-      rw [htx, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      exact hbound
-    rw [abs_lt] at habs_t
-    exact ⟨by linarith, by linarith⟩
-  · push Not at h1
-    rcases lt_or_gt_of_ne (show x ≠ 0 by intro hx0; rw [hx0, abs_zero] at h1; linarith) with hxneg | hxpos
-    · right
-      have hxlt : x < -(Real.pi / 2) := by
-        rw [abs_of_neg hxneg] at h1; linarith
-      set y := Real.pi + x
-      have hy0 : 0 ≤ y := by linarith
-      have hy1 : y ≤ Real.pi / 2 := by linarith
-      have hsin_y : Real.sin y = |Real.sin x| := by
-        have : Real.sin y = -Real.sin x := by
-          dsimp [y]
-          rw [add_comm, Real.sin_add_pi]
-        rw [this]
-        have hsn : Real.sin x ≤ 0 := by
-          have := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith : 0 ≤ -x) (by linarith : -x ≤ Real.pi)
-          rw [Real.sin_neg] at this
-          linarith
-        rw [abs_of_nonpos hsn]
-      have hmul : 2 / Real.pi * y ≤ |Real.sin x| := by
-        rw [← hsin_y]
-        exact Real.mul_le_sin hy0 hy1
-      have hy_lt : 2 * y < (Real.pi / 2) * r := by
-        have h1' : 2 * (2 / Real.pi * y) < r := by linarith
-        have h2' : 4 * y < Real.pi * r := by
-          have := mul_lt_mul_of_pos_left h1' hpi_pos
-          field_simp at this
-          linarith
-        linarith
-      exact ⟨by linarith, by linarith⟩
-    · left; right
-      have hxgt : Real.pi / 2 < x := by
-        rw [abs_of_pos hxpos] at h1; linarith
-      set y := Real.pi - x
-      have hy0 : 0 ≤ y := by linarith
-      have hy1 : y ≤ Real.pi / 2 := by linarith
-      have hsin_y : Real.sin y = |Real.sin x| := by
-        rw [Real.sin_pi_sub, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi (le_of_lt hxpos) hx_hi)]
-      have hmul : 2 / Real.pi * y ≤ |Real.sin x| := by
-        rw [← hsin_y]
-        exact Real.mul_le_sin hy0 hy1
-      have hy_lt : 2 * y < (Real.pi / 2) * r := by
-        have h1' : 2 * (2 / Real.pi * y) < r := by linarith
-        have h2' : 4 * y < Real.pi * r := by
-          have := mul_lt_mul_of_pos_left h1' hpi_pos
-          field_simp at this
-          linarith
-        linarith
-      exact ⟨by linarith, by linarith⟩
-
-private lemma volume_preimage_ball_le (n : ℕ) :
-    volume {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) |
-      unitCirclePt t ∈ Metric.ball (unitCirclePt (theta n)) (rad n)} ≤
-      ENNReal.ofReal (3 * Real.pi * rad n) := by
-  have hr : 0 < rad n := rad_pos n
-  calc
-    volume {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) |
-        unitCirclePt t ∈ Metric.ball (unitCirclePt (theta n)) (rad n)}
-      ≤ volume
-          (Set.Ioo (theta n - (Real.pi / 2) * rad n) (theta n + (Real.pi / 2) * rad n) ∪
-           Set.Ioo (theta n + 2 * Real.pi - (Real.pi / 2) * rad n)
-             (theta n + 2 * Real.pi + (Real.pi / 2) * rad n) ∪
-           Set.Ioo (theta n - 2 * Real.pi - (Real.pi / 2) * rad n)
-             (theta n - 2 * Real.pi + (Real.pi / 2) * rad n)) :=
-        measure_mono (preimage_ball_subset_three_Ioo (theta_mem_Icc n) hr)
-    _ ≤ volume (Set.Ioo (theta n - (Real.pi / 2) * rad n) (theta n + (Real.pi / 2) * rad n)) +
-        volume (Set.Ioo (theta n + 2 * Real.pi - (Real.pi / 2) * rad n)
-          (theta n + 2 * Real.pi + (Real.pi / 2) * rad n)) +
-        volume (Set.Ioo (theta n - 2 * Real.pi - (Real.pi / 2) * rad n)
-          (theta n - 2 * Real.pi + (Real.pi / 2) * rad n)) := by
-        exact le_trans (measure_union_le _ _) (add_le_add (measure_union_le _ _) le_rfl)
-    _ = ENNReal.ofReal (Real.pi * rad n) + ENNReal.ofReal (Real.pi * rad n) +
-        ENNReal.ofReal (Real.pi * rad n) := by
-        simp only [Real.volume_Ioo]
-        have h1 : theta n + Real.pi / 2 * rad n - (theta n - Real.pi / 2 * rad n) =
-            Real.pi * rad n := by ring
-        have h2 : theta n + 2 * Real.pi + Real.pi / 2 * rad n -
-            (theta n + 2 * Real.pi - Real.pi / 2 * rad n) = Real.pi * rad n := by ring
-        have h3 : theta n - 2 * Real.pi + Real.pi / 2 * rad n -
-            (theta n - 2 * Real.pi - Real.pi / 2 * rad n) = Real.pi * rad n := by ring
-        rw [h1, h2, h3]
-    _ = ENNReal.ofReal (3 * Real.pi * rad n) := by
-        rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-            ← ENNReal.ofReal_add (by positivity) (by positivity)]
-        congr 1
-        ring
-
-private lemma volume_K_pos : 0 < (volume K).toReal := by
-  have hdiff :
-      Set.Icc (0 : ℝ) (2 * Real.pi) \ K ⊆
-        ⋃ n : ℕ, {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) |
-          unitCirclePt t ∈ Metric.ball (unitCirclePt (theta n)) (rad n)} := by
-    intro t ⟨ht, htK⟩
-    have hmem : unitCirclePt t ∈ openCover := by
-      by_contra hnot
-      exact htK ⟨ht, hnot⟩
-    rcases mem_iUnion.mp hmem with ⟨n, hn⟩
-    exact mem_iUnion.mpr ⟨n, ht, hn⟩
-  have hvol_diff :
-      volume (Set.Icc (0 : ℝ) (2 * Real.pi) \ K) ≤ ENNReal.ofReal (Real.pi / 2) := by
-    have hsum :
-        HasSum (fun n : ℕ => 3 * Real.pi * rad n) (Real.pi / 2) := by
-      have hgeom : HasSum (fun n : ℕ => (1 / 2 : ℝ) ^ n) 2 := by
-        have h0 := hasSum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ) < 1)
-        have h2 : (1 - (1 / 2 : ℝ))⁻¹ = 2 := by norm_num
-        rwa [h2] at h0
-      have hmul := hgeom.mul_left (Real.pi / 4)
-      have heq : (fun n : ℕ => (Real.pi / 4) * (1 / 2 : ℝ) ^ n) =
-          (fun n : ℕ => 3 * Real.pi * rad n) := by
-        funext n
-        unfold rad
-        ring
-      rw [heq] at hmul
-      have hval : (Real.pi / 4) * 2 = Real.pi / 2 := by ring
-      rwa [hval] at hmul
-    calc
-      volume (Set.Icc (0 : ℝ) (2 * Real.pi) \ K)
-        ≤ volume (⋃ n : ℕ, {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) |
-            unitCirclePt t ∈ Metric.ball (unitCirclePt (theta n)) (rad n)}) :=
-          measure_mono hdiff
-      _ ≤ ∑' n : ℕ, volume {t ∈ Set.Icc (0 : ℝ) (2 * Real.pi) |
-            unitCirclePt t ∈ Metric.ball (unitCirclePt (theta n)) (rad n)} :=
-          measure_iUnion_le _
-      _ ≤ ∑' n : ℕ, ENNReal.ofReal (3 * Real.pi * rad n) :=
-          ENNReal.tsum_le_tsum volume_preimage_ball_le
-      _ = ENNReal.ofReal (∑' n : ℕ, 3 * Real.pi * rad n) := by
-          rw [ENNReal.ofReal_tsum_of_nonneg (fun n => by have := rad_pos n; positivity) hsum.summable]
-      _ = ENNReal.ofReal (Real.pi / 2) := by
-          rw [hsum.tsum_eq]
-  have hIcc_vol : volume (Set.Icc (0 : ℝ) (2 * Real.pi)) = ENNReal.ofReal (2 * Real.pi) := by
-    rw [Real.volume_Icc, sub_zero]
-  have hK_le : volume K ≤ ENNReal.ofReal (2 * Real.pi) := by
-    rw [← hIcc_vol]
-    exact measure_mono K_subset_Icc
-  have hK_ne_top : volume K ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hK_le
-  have hsub : Set.Icc (0 : ℝ) (2 * Real.pi) ⊆ K ∪ (Set.Icc (0 : ℝ) (2 * Real.pi) \ K) := by
-    intro t ht
-    by_cases h : t ∈ K
-    · exact Or.inl h
-    · exact Or.inr ⟨ht, h⟩
-  have hineq :
-      ENNReal.ofReal (2 * Real.pi) ≤ volume K + ENNReal.ofReal (Real.pi / 2) := by
-    calc
-      ENNReal.ofReal (2 * Real.pi) = volume (Set.Icc (0 : ℝ) (2 * Real.pi)) := hIcc_vol.symm
-      _ ≤ volume (K ∪ (Set.Icc (0 : ℝ) (2 * Real.pi) \ K)) := measure_mono hsub
-      _ ≤ volume K + volume (Set.Icc (0 : ℝ) (2 * Real.pi) \ K) := measure_union_le _ _
-      _ ≤ volume K + ENNReal.ofReal (Real.pi / 2) := add_le_add le_rfl hvol_diff
-  have hreal :
-      2 * Real.pi ≤ (volume K).toReal + Real.pi / 2 := by
-    have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hK_ne_top, ENNReal.ofReal_ne_top⟩) hineq
-    rw [ENNReal.toReal_add hK_ne_top ENNReal.ofReal_ne_top,
-      ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity)] at h1
-    exact h1
-  linarith [Real.pi_pos]
-
-private lemma volume_K_toReal_le : (volume K).toReal ≤ 2 * Real.pi := by
-  have hK_le : volume K ≤ ENNReal.ofReal (2 * Real.pi) := by
-    rw [← sub_zero (2 * Real.pi), ← Real.volume_Icc]
-    exact measure_mono K_subset_Icc
-  have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hK_le
-  rwa [ENNReal.toReal_ofReal (by positivity)] at this
-
-/-- Fourier-like orthogonality on `[0, 2π]`: `∫_0^{2π} exp (n * i * t) dt = 0` for nonzero `n : ℤ`. -/
-private lemma setIntegral_exp_int_mul_I_eq_zero {n : ℤ} (hn : n ≠ 0) :
-    ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), Complex.exp ((n : ℂ) * (t : ℂ) * Complex.I) = 0 := by
-  rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
-  set c : ℂ := (n : ℂ) * Complex.I
-  have hc : c ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hn) Complex.I_ne_zero
-  have hderiv : ∀ t ∈ Set.uIcc (0 : ℝ) (2 * Real.pi),
-      HasDerivAt (fun x : ℝ => Complex.exp (c * (x : ℂ)) / c)
-        (Complex.exp ((n : ℂ) * (t : ℂ) * Complex.I)) t := by
-    intro t _
-    have h1 : HasDerivAt (fun x : ℝ => c * (x : ℂ)) c t := by
-      simpa using (Complex.ofRealCLM.hasDerivAt (x := t)).const_mul c
-    have h2 : HasDerivAt (fun x : ℝ => Complex.exp (c * (x : ℂ)))
-        (Complex.exp (c * (t : ℂ)) * c) t := h1.cexp
-    have h3 := h2.div_const c
-    rw [mul_div_cancel_right₀ _ hc] at h3
-    have hmul : c * (t : ℂ) = (n : ℂ) * (t : ℂ) * Complex.I := by
-      dsimp [c]; ring
-    rwa [hmul] at h3
-  have hint : IntervalIntegrable (fun t : ℝ => Complex.exp ((n : ℂ) * (t : ℂ) * Complex.I))
-      volume 0 (2 * Real.pi) :=
-    (Continuous.intervalIntegrable (by fun_prop) 0 (2 * Real.pi))
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-  have h2pi : Complex.exp (c * ((2 * Real.pi : ℝ) : ℂ)) = 1 := by
-    have hmul : c * ((2 * Real.pi : ℝ) : ℂ) = (n : ℂ) * (2 * Real.pi * Complex.I) := by
-      dsimp [c]; push_cast; ring
-    rw [hmul, Complex.exp_int_mul_two_pi_mul_I]
-  rw [h2pi, Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self]
-
-/-- Power-series coefficients of the Herglotz integral associated to `K`. -/
-private noncomputable def coeff (k : ℕ) : ℂ :=
-  if k = 0 then
-    ((1 / (2 * Real.pi) : ℝ) : ℂ) * ∫ _ in K, (1 : ℂ)
-  else
-    ((1 / Real.pi : ℝ) : ℂ) * ∫ t in K, (unitCirclePt t)⁻¹ ^ k
-
-private lemma norm_coeff_le (k : ℕ) : ‖coeff k‖ ≤ 2 := by
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
-  have hvol : (volume K).toReal ≤ 2 * Real.pi := volume_K_toReal_le
-  by_cases hk : k = 0
-  · subst hk
-    simp only [coeff, ↓reduceIte, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (by positivity : (0 : ℝ) < 1 / (2 * Real.pi))]
-    rw [MeasureTheory.setIntegral_const, Complex.real_smul, mul_one,
-      Measure.real, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg ENNReal.toReal_nonneg]
-    have hle : (1 / (2 * Real.pi)) * (volume K).toReal ≤ 1 := by
-      rw [one_div_mul_eq_div, div_le_one (by positivity)]
-      exact hvol
-    linarith
-  · simp only [coeff, hk, ↓reduceIte, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (by positivity : (0 : ℝ) < 1 / Real.pi)]
-    have hint_le : ‖∫ t in K, (unitCirclePt t)⁻¹ ^ k‖ ≤ (volume K).toReal := by
-      calc
-        ‖∫ t in K, (unitCirclePt t)⁻¹ ^ k‖
-          ≤ ∫ t in K, ‖(unitCirclePt t)⁻¹ ^ k‖ := norm_integral_le_integral_norm _
-        _ = ∫ _ in K, (1 : ℝ) := by
-            refine setIntegral_congr_fun measurableSet_K fun t _ => ?_
-            rw [norm_pow, norm_inv, norm_unitCirclePt, inv_one, one_pow]
-        _ = (volume K).toReal := by
-            rw [MeasureTheory.setIntegral_const, smul_eq_mul, mul_one, Measure.real]
-    have hmul : (1 / Real.pi) * ‖∫ t in K, (unitCirclePt t)⁻¹ ^ k‖ ≤
-        (1 / Real.pi) * (2 * Real.pi) :=
-      mul_le_mul_of_nonneg_left (le_trans hint_le hvol) (by positivity)
-    have h2 : (1 / Real.pi) * (2 * Real.pi) = 2 := by
-      field_simp
-    linarith
-
-/-- Formal power series of the Herglotz function `g`. -/
-private noncomputable def herglotzSeries : FormalMultilinearSeries ℂ ℂ ℂ :=
-  FormalMultilinearSeries.ofScalars ℂ coeff
-
-private lemma one_le_herglotzSeries_radius : 1 ≤ herglotzSeries.radius := by
-  have h := herglotzSeries.le_radius_of_bound (r := (1 : NNReal)) 2 (fun n => by
-    unfold herglotzSeries
-    rw [FormalMultilinearSeries.ofScalars_norm, NNReal.coe_one, one_pow, mul_one]
-    exact norm_coeff_le n)
-  simpa using h
-
-/-- Holomorphic Herglotz function `g(z) = ∑ c_k z^k` on the unit disk. -/
-private noncomputable def g : ℂ → ℂ :=
-  herglotzSeries.sum
-
-/-- Harmonic counterexample `u(z) = Re(g(z))`. -/
-private noncomputable def u : ℂ → ℝ :=
-  fun z => (g z).re
-
-private lemma g_eq_tsum (z : ℂ) : g z = ∑' k : ℕ, coeff k * z ^ k := by
-  unfold g herglotzSeries
-  change FormalMultilinearSeries.ofScalarsSum coeff z = _
-  rw [FormalMultilinearSeries.ofScalars_sum_eq]
-  rfl
-
-private lemma harmonicOnNhd_u :
-    InnerProductSpace.HarmonicOnNhd u (Metric.ball (0 : ℂ) 1) := by
-  intro z hz
-  have hmem : z ∈ Metric.eball (0 : ℂ) herglotzSeries.radius := by
-    rw [Metric.mem_eball, edist_zero_right]
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    calc
-      ‖z‖ₑ < ENNReal.ofReal 1 := by
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_lt_ofReal_iff zero_lt_one |>.mpr hz
-      _ = 1 := ENNReal.ofReal_one
-      _ ≤ herglotzSeries.radius := one_le_herglotzSeries_radius
-  exact (herglotzSeries.analyticOnNhd z hmem).harmonicAt_re
-
-/-- Algebraic identity for the Herglotz kernel as a geometric series. -/
-private lemma herglotz_kernel_eq_tsum {w z : ℂ} (hw : ‖w‖ = 1) (hz : ‖z‖ < 1) :
-    (w + z) / (w - z) =
-      (1 : ℂ) + 2 * ∑' k : ℕ, (z * w⁻¹) ^ (k + 1) := by
-  have hw0 : w ≠ 0 := by
-    intro h; rw [h, norm_zero] at hw; norm_num at hw
-  have hzw : ‖z * w⁻¹‖ < 1 := by
-    rw [norm_mul, norm_inv, hw, inv_one, mul_one]
-    exact hz
-  have hwz : w - z ≠ 0 := by
-    intro h
-    have heq : w = z := sub_eq_zero.mp h
-    rw [heq] at hw
-    linarith
-  have h1sub : 1 - z * w⁻¹ ≠ 0 := by
-    intro h
-    have : z * w⁻¹ = 1 := (sub_eq_zero.mp h).symm
-    rw [this, norm_one] at hzw
-    exact lt_irrefl 1 hzw
-  have hgeom : ∑' k : ℕ, (z * w⁻¹) ^ k = (1 - z * w⁻¹)⁻¹ :=
-    tsum_geometric_of_norm_lt_one hzw
-  have hshift : ∑' k : ℕ, (z * w⁻¹) ^ (k + 1) = (z * w⁻¹) * (1 - z * w⁻¹)⁻¹ := by
-    have : (fun k : ℕ => (z * w⁻¹) ^ (k + 1)) = (fun k : ℕ => (z * w⁻¹) * (z * w⁻¹) ^ k) := by
-      funext k; rw [pow_succ']
-    rw [this, tsum_mul_left, hgeom]
-  rw [hshift]
-  field_simp [hw0, hwz, h1sub]
-  ring
-
-/-- Real part of the Herglotz kernel equals the Poisson kernel. -/
-private lemma herglotz_kernel_re {w z : ℂ} (hw : ‖w‖ = 1) :
-    ((w + z) / (w - z)).re = (1 - ‖z‖ ^ 2) / ‖w - z‖ ^ 2 := by
-  rw [Complex.div_re, Complex.normSq_eq_norm_sq]
-  have hwsq : w.re ^ 2 + w.im ^ 2 = 1 := by
-    have := Complex.sq_norm w
-    rw [hw, one_pow, Complex.normSq_apply] at this
-    linarith
-  have hzsq : z.re ^ 2 + z.im ^ 2 = ‖z‖ ^ 2 := by
-    have := Complex.sq_norm z
-    rw [Complex.normSq_apply] at this
-    linarith
-  simp only [Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im]
-  have hnum :
-      (w.re + z.re) * (w.re - z.re) + (w.im + z.im) * (w.im - z.im) = 1 - ‖z‖ ^ 2 := by
-    linarith [hwsq, hzsq]
-  rw [← add_div, hnum]
-
-/-- General Herglotz-series to integral identity on any measurable subset of `[0, 2π]`. -/
-private lemma integral_herglotz_eq_tsum (S : Set ℝ) (hS : MeasurableSet S)
-    (hS_sub : S ⊆ Set.Icc (0 : ℝ) (2 * Real.pi)) {z : ℂ} (hz : ‖z‖ < 1) :
-    ((1 / (2 * Real.pi) : ℝ) : ℂ) * ∫ t in S, (unitCirclePt t + z) / (unitCirclePt t - z) =
-      ∑' k : ℕ,
-        ((if k = 0 then ((1 / (2 * Real.pi) : ℝ) : ℂ) else ((1 / Real.pi : ℝ) : ℂ)) *
-          ∫ t in S, (unitCirclePt t)⁻¹ ^ k) * z ^ k := by
-  have hS_vol : (volume S).toReal ≤ 2 * Real.pi := by
-    have hle : volume S ≤ ENNReal.ofReal (2 * Real.pi) := by
-      rw [← sub_zero (2 * Real.pi), ← Real.volume_Icc]
-      exact measure_mono hS_sub
-    have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
-    rwa [ENNReal.toReal_ofReal (by positivity)] at this
-  have hS_fin : volume S < ⊤ :=
-    lt_of_le_of_lt (measure_mono hS_sub) (by rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top)
-  let c : ℕ → ℂ := fun k =>
-    if k = 0 then ((1 / (2 * Real.pi) : ℝ) : ℂ) else ((1 / Real.pi : ℝ) : ℂ)
-  let F : ℕ → ℝ → ℂ := fun k t => c k * ((unitCirclePt t)⁻¹ ^ k * z ^ k)
-  have hF_int : ∀ k : ℕ, IntegrableOn (F k) S volume := by
-    intro k
-    have hcont : Continuous (F k) := by
-      dsimp [F]
-      refine continuous_const.mul (Continuous.mul ?_ continuous_const)
-      exact (continuous_unitCirclePt.inv₀ unitCirclePt_ne_zero).pow k
-    have hcomp : IsCompact (Set.Icc (0 : ℝ) (2 * Real.pi)) := isCompact_Icc
-    exact (hcont.continuousOn.integrableOn_compact hcomp).mono_set hS_sub
-  have hF_sum : Summable (fun k : ℕ => ∫ t in S, ‖F k t‖) := by
-    have hbound : ∀ k : ℕ, ∫ t in S, ‖F k t‖ ≤ 2 * ‖z‖ ^ k := by
-      intro k
-      have hpt : ∀ t, ‖F k t‖ ≤ (1 / Real.pi) * ‖z‖ ^ k := by
-        intro t
-        dsimp [F, c]
-        rw [norm_mul, norm_mul, norm_pow, norm_inv, norm_unitCirclePt, inv_one, one_pow,
-          one_mul, norm_pow]
-        split_ifs
-        · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-          have h1 : 1 / (2 * Real.pi) ≤ 1 / Real.pi := by
-            have := Real.pi_pos
-            rw [div_le_div_iff₀ (by positivity) (by positivity)]
-            linarith
-          exact mul_le_mul_of_nonneg_right h1 (pow_nonneg (norm_nonneg z) k)
-        · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-      calc
-        ∫ t in S, ‖F k t‖ ≤ ∫ _ in S, ((1 / Real.pi) * ‖z‖ ^ k) :=
-          setIntegral_mono_on (hF_int k).norm (integrableOn_const hS_fin.ne) hS (fun t _ => hpt t)
-        _ = (volume S).toReal * ((1 / Real.pi) * ‖z‖ ^ k) := by
-            rw [MeasureTheory.setIntegral_const, smul_eq_mul, Measure.real]
-        _ ≤ (2 * Real.pi) * ((1 / Real.pi) * ‖z‖ ^ k) :=
-            mul_le_mul_of_nonneg_right hS_vol (by positivity)
-        _ = 2 * ‖z‖ ^ k := by
-            have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-            field_simp
-    exact Summable.of_nonneg_of_le
-      (fun k => setIntegral_nonneg hS fun t _ => norm_nonneg _)
-      hbound
-      ((summable_geometric_of_lt_one (norm_nonneg z) hz).mul_left 2)
-  have htsum_eq := MeasureTheory.integral_tsum_of_summable_integral_norm hF_int hF_sum
-  have hterm : ∀ k : ℕ,
-      ∫ t in S, F k t = (c k * ∫ t in S, (unitCirclePt t)⁻¹ ^ k) * z ^ k := by
-    intro k
-    dsimp [F]
-    rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_mul_const, mul_assoc]
-  have hpointwise : ∀ t : ℝ,
-      ∑' k : ℕ, F k t = ((1 / (2 * Real.pi) : ℝ) : ℂ) * ((unitCirclePt t + z) / (unitCirclePt t - z)) := by
-    intro t
-    have hsumm : Summable (fun k : ℕ => F k t) := by
-      have hgeom := summable_geometric_of_lt_one (norm_nonneg z) hz
-      refine Summable.of_norm_bounded (g := fun k : ℕ => (1 / Real.pi) * ‖z‖ ^ k) (hgeom.mul_left _) ?_
-      intro k
-      dsimp [F, c]
-      rw [norm_mul, norm_mul, norm_pow, norm_inv, norm_unitCirclePt, inv_one, one_pow,
-        one_mul, norm_pow]
-      split_ifs
-      · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-        have h1 : 1 / (2 * Real.pi) ≤ 1 / Real.pi := by
-          have := Real.pi_pos
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          linarith
-        exact mul_le_mul_of_nonneg_right h1 (pow_nonneg (norm_nonneg z) k)
-      · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    rw [hsumm.tsum_eq_zero_add]
-    have h0 : F 0 t = ((1 / (2 * Real.pi) : ℝ) : ℂ) := by
-      simp [F, c]
-    have hsucc : (fun k : ℕ => F (k + 1) t) =
-        fun k : ℕ => ((1 / Real.pi : ℝ) : ℂ) * (z * (unitCirclePt t)⁻¹) ^ (k + 1) := by
-      funext k
-      dsimp [F, c]
-      rw [mul_pow, mul_comm (z ^ (k + 1))]
-    rw [h0, hsucc, tsum_mul_left, herglotz_kernel_eq_tsum (norm_unitCirclePt t) hz]
-    push_cast
-    ring
-  rw [← MeasureTheory.integral_const_mul]
-  calc
-    ∫ t in S, ((1 / (2 * Real.pi) : ℝ) : ℂ) * ((unitCirclePt t + z) / (unitCirclePt t - z))
-      = ∫ t in S, ∑' k : ℕ, F k t :=
-        setIntegral_congr_fun hS fun t _ => (hpointwise t).symm
-    _ = ∑' k : ℕ, ∫ t in S, F k t := htsum_eq.symm
-    _ = ∑' k : ℕ, (c k * ∫ t in S, (unitCirclePt t)⁻¹ ^ k) * z ^ k := by
-        congr 1; funext k; exact hterm k
-
-/-- Integral representation of `u` as the Poisson integral of `1_K`. -/
-private lemma u_eq_poisson_integral {z : ℂ} (hz : ‖z‖ < 1) :
-    u z = (1 / (2 * Real.pi)) * ∫ t in K, (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 := by
-  have hg : g z = ((1 / (2 * Real.pi) : ℝ) : ℂ) *
-      ∫ t in K, (unitCirclePt t + z) / (unitCirclePt t - z) := by
-    rw [g_eq_tsum, integral_herglotz_eq_tsum K measurableSet_K K_subset_Icc hz]
-    congr 1; funext k
-    unfold coeff
-    by_cases hk : k = 0
-    · subst hk
-      simp only [↓reduceIte, pow_zero, mul_one]
-    · simp only [hk, ↓reduceIte]
-  have hcont : Continuous (fun t : ℝ => (unitCirclePt t + z) / (unitCirclePt t - z)) := by
-    refine Continuous.div (continuous_unitCirclePt.add continuous_const)
-      (continuous_unitCirclePt.sub continuous_const) fun t => ?_
-    intro h
-    have heq : unitCirclePt t = z := sub_eq_zero.mp h
-    have h1 := norm_unitCirclePt t
-    rw [heq] at h1
-    linarith
-  have hint : IntegrableOn (fun t : ℝ => (unitCirclePt t + z) / (unitCirclePt t - z)) K volume :=
-    (hcont.continuousOn.integrableOn_compact isCompact_Icc).mono_set K_subset_Icc
-  unfold u
-  rw [hg, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
-  have hre : (∫ t in K, (unitCirclePt t + z) / (unitCirclePt t - z)).re =
-      ∫ t in K, ((unitCirclePt t + z) / (unitCirclePt t - z)).re :=
-    (Complex.reCLM.integral_comp_comm hint).symm
-  rw [hre]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_K fun t _ => ?_
-  exact herglotz_kernel_re (norm_unitCirclePt t)
-
-/-- Full integral of the Poisson kernel on `[0, 2π]` equals `1`. -/
-private lemma poisson_integral_full {z : ℂ} (hz : ‖z‖ < 1) :
-    (1 / (2 * Real.pi)) *
-      ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 = 1 := by
-  have htsum := integral_herglotz_eq_tsum (Set.Icc (0 : ℝ) (2 * Real.pi)) measurableSet_Icc
-    Subset.rfl hz
-  have hvanish : ∀ k : ℕ, k ≠ 0 →
-      ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), (unitCirclePt t)⁻¹ ^ k = 0 := by
-    intro k hk
-    have heq : (fun t : ℝ => (unitCirclePt t)⁻¹ ^ k) =
-        fun t : ℝ => Complex.exp (((-(k : ℤ) : ℤ) : ℂ) * (t : ℂ) * Complex.I) := by
-      funext t
-      unfold unitCirclePt
-      rw [← Complex.exp_neg, ← Complex.exp_nat_mul]
-      congr 1
-      push_cast
-      ring
-    rw [heq]
-    exact setIntegral_exp_int_mul_I_eq_zero (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hk))
-  have hsum_one :
-      ((1 / (2 * Real.pi) : ℝ) : ℂ) *
-        ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), (unitCirclePt t + z) / (unitCirclePt t - z) = 1 := by
-    rw [htsum, tsum_eq_single 0]
-    · simp only [↓reduceIte, pow_zero, mul_one, MeasureTheory.setIntegral_const, Complex.real_smul,
-        Measure.real, Real.volume_Icc, sub_zero,
-        ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
-      push_cast
-      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-      field_simp
-    · intro k hk
-      rw [if_neg hk, hvanish k hk, mul_zero, zero_mul]
-  have hcont : Continuous (fun t : ℝ => (unitCirclePt t + z) / (unitCirclePt t - z)) := by
-    refine Continuous.div (continuous_unitCirclePt.add continuous_const)
-      (continuous_unitCirclePt.sub continuous_const) fun t => ?_
-    intro h
-    have heq : unitCirclePt t = z := sub_eq_zero.mp h
-    have h1 := norm_unitCirclePt t
-    rw [heq] at h1
-    linarith
-  have hint : IntegrableOn (fun t : ℝ => (unitCirclePt t + z) / (unitCirclePt t - z))
-      (Set.Icc (0 : ℝ) (2 * Real.pi)) volume :=
-    hcont.continuousOn.integrableOn_compact isCompact_Icc
-  have hre := congr_arg Complex.re hsum_one
-  rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, Complex.one_re] at hre
-  have hre2 : (∫ t in Set.Icc (0 : ℝ) (2 * Real.pi),
-        (unitCirclePt t + z) / (unitCirclePt t - z)).re =
-      ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi),
-        ((unitCirclePt t + z) / (unitCirclePt t - z)).re :=
-    (Complex.reCLM.integral_comp_comm hint).symm
-  rw [hre2] at hre
-  refine Eq.trans ?_ hre
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Icc fun t _ => ?_
-  exact (herglotz_kernel_re (norm_unitCirclePt t)).symm
-
-private lemma u_nonneg {z : ℂ} (hz : ‖z‖ < 1) : 0 ≤ u z := by
-  rw [u_eq_poisson_integral hz]
-  refine mul_nonneg (by positivity) ?_
-  refine setIntegral_nonneg measurableSet_K fun t _ => ?_
-  have h1 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  exact div_nonneg h1 (sq_nonneg _)
-
-private lemma u_le_one {z : ℂ} (hz : ‖z‖ < 1) : u z ≤ 1 := by
-  have hcont : Continuous (fun t : ℝ => (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2) := by
-    refine Continuous.div continuous_const
-      ((continuous_unitCirclePt.sub continuous_const).norm.pow 2) fun t => ?_
-    refine pow_ne_zero 2 (norm_ne_zero_iff.mpr ?_)
-    intro h
-    have heq : unitCirclePt t = z := sub_eq_zero.mp h
-    have h1 := norm_unitCirclePt t
-    rw [heq] at h1
-    linarith
-  have hint : IntegrableOn (fun t : ℝ => (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2)
-      (Set.Icc (0 : ℝ) (2 * Real.pi)) volume :=
-    hcont.continuousOn.integrableOn_compact isCompact_Icc
-  calc
-    u z = (1 / (2 * Real.pi)) * ∫ t in K, (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 :=
-      u_eq_poisson_integral hz
-    _ ≤ (1 / (2 * Real.pi)) *
-        ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 :=
-      mul_le_mul_of_nonneg_left
-        (setIntegral_mono_set hint
-          (ae_of_all _ fun t => div_nonneg (by nlinarith [norm_nonneg z]) (sq_nonneg _))
-          (Eventually.of_forall K_subset_Icc))
-        (by positivity)
-    _ = 1 := poisson_integral_full hz
-
-private lemma isBounded_u_image : Bornology.IsBounded (u '' Metric.ball (0 : ℂ) 1) := by
-  rw [Metric.isBounded_iff_subset_closedBall 0]
-  refine ⟨1, ?_⟩
-  rintro y ⟨z, hz, rfl⟩
-  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs]
-  rw [Metric.mem_ball, dist_zero_right] at hz
-  rw [abs_of_nonneg (u_nonneg hz)]
-  exact u_le_one hz
-
-/-- Mean value property of `u` on concentric circles `|z| = r < 1`. -/
-private lemma integral_u_circle {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), u ((r : ℂ) * unitCirclePt t) = (volume K).toReal := by
-  let F : ℕ → ℝ → ℂ := fun k t => (coeff k * (r : ℂ) ^ k) * (unitCirclePt t) ^ k
-  have hF_int : ∀ k : ℕ, IntegrableOn (F k) (Set.Icc (0 : ℝ) (2 * Real.pi)) volume := by
-    intro k
-    have hcont : Continuous (F k) := by
-      dsimp [F]
-      exact continuous_const.mul (continuous_unitCirclePt.pow k)
-    exact hcont.continuousOn.integrableOn_compact isCompact_Icc
-  have hF_sum : Summable (fun k : ℕ => ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), ‖F k t‖) := by
-    have hbound : ∀ k : ℕ,
-        ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), ‖F k t‖ ≤ (4 * Real.pi) * r ^ k := by
-      intro k
-      have hpt : ∀ t, ‖F k t‖ ≤ 2 * r ^ k := by
-        intro t
-        dsimp [F]
-        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_unitCirclePt, one_pow, mul_one,
-          Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr0]
-        exact mul_le_mul_of_nonneg_right (norm_coeff_le k) (pow_nonneg hr0 k)
-      calc
-        ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), ‖F k t‖
-          ≤ ∫ _ in Set.Icc (0 : ℝ) (2 * Real.pi), (2 * r ^ k) :=
-            setIntegral_mono_on (hF_int k).norm
-              (integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top))
-              measurableSet_Icc (fun t _ => hpt t)
-        _ = (2 * Real.pi) * (2 * r ^ k) := by
-            rw [MeasureTheory.setIntegral_const, smul_eq_mul, Measure.real,
-              Real.volume_Icc, sub_zero, ENNReal.toReal_ofReal (by positivity)]
-        _ = (4 * Real.pi) * r ^ k := by ring
-    exact Summable.of_nonneg_of_le
-      (fun k => setIntegral_nonneg measurableSet_Icc fun t _ => norm_nonneg _)
-      hbound
-      ((summable_geometric_of_lt_one hr0 hr1).mul_left (4 * Real.pi))
-  have htsum := MeasureTheory.integral_tsum_of_summable_integral_norm hF_int hF_sum
-  have hg_circle : ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), g ((r : ℂ) * unitCirclePt t) =
-      ((volume K).toReal : ℂ) := by
-    have hpt : ∀ t, g ((r : ℂ) * unitCirclePt t) = ∑' k : ℕ, F k t := by
-      intro t
-      rw [g_eq_tsum]
-      congr 1; funext k
-      dsimp [F]
-      rw [mul_pow, mul_assoc]
-    have hvanish : ∀ k : ℕ, k ≠ 0 →
-        ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), F k t = 0 := by
-      intro k hk
-      dsimp [F]
-      rw [MeasureTheory.integral_const_mul]
-      have heq : (fun t : ℝ => (unitCirclePt t) ^ k) =
-          fun t : ℝ => Complex.exp (((k : ℤ) : ℂ) * (t : ℂ) * Complex.I) := by
-        funext t
-        unfold unitCirclePt
-        rw [← Complex.exp_nat_mul]
-        congr 1
-        push_cast
-        ring
-      rw [heq, setIntegral_exp_int_mul_I_eq_zero (Nat.cast_ne_zero.mpr hk), mul_zero]
-    calc
-      ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), g ((r : ℂ) * unitCirclePt t)
-        = ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), ∑' k : ℕ, F k t :=
-          setIntegral_congr_fun measurableSet_Icc fun t _ => hpt t
-      _ = ∑' k : ℕ, ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), F k t := htsum.symm
-      _ = ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), F 0 t :=
-          tsum_eq_single 0 hvanish
-      _ = ((volume K).toReal : ℂ) := by
-          simp only [F, coeff, ↓reduceIte, pow_zero, mul_one,
-            MeasureTheory.setIntegral_const, Complex.real_smul, Measure.real,
-            Real.volume_Icc, sub_zero,
-            ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
-          push_cast
-          have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-          field_simp
-  have hcont_g : Continuous (fun t : ℝ => g ((r : ℂ) * unitCirclePt t)) := by
-    have hcont_on : ContinuousOn g (Metric.ball (0 : ℂ) 1) := by
-      intro z hz
-      have hmem : z ∈ Metric.eball (0 : ℂ) herglotzSeries.radius := by
-        rw [Metric.mem_eball, edist_zero_right]
-        rw [Metric.mem_ball, dist_zero_right] at hz
-        calc
-          ‖z‖ₑ < ENNReal.ofReal 1 := by
-            rw [← ofReal_norm]
-            exact ENNReal.ofReal_lt_ofReal_iff zero_lt_one |>.mpr hz
-          _ = 1 := ENNReal.ofReal_one
-          _ ≤ herglotzSeries.radius := one_le_herglotzSeries_radius
-      exact (herglotzSeries.analyticOnNhd z hmem).continuousAt.continuousWithinAt
-    refine hcont_on.comp_continuous (continuous_const.mul continuous_unitCirclePt) fun t => ?_
-    rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg hr0, norm_unitCirclePt, mul_one]
-    exact hr1
-  have hint_g : IntegrableOn (fun t : ℝ => g ((r : ℂ) * unitCirclePt t))
-      (Set.Icc (0 : ℝ) (2 * Real.pi)) volume :=
-    hcont_g.continuousOn.integrableOn_compact isCompact_Icc
-  have hre := congr_arg Complex.re hg_circle
-  rw [Complex.ofReal_re] at hre
-  have hcomm : (∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), g ((r : ℂ) * unitCirclePt t)).re =
-      ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), u ((r : ℂ) * unitCirclePt t) :=
-    (Complex.reCLM.integral_comp_comm hint_g).symm
-  rw [← hcomm, hre]
-
-/-- At every point `a ∈ openCover ∩ S^1`, `u(z) → 0` as `z → a` within the unit disk. -/
-private lemma tendsto_u_zero_of_mem_openCover {a : ℂ} (ha_norm : ‖a‖ = 1) (ha_open : a ∈ openCover) :
-    Tendsto u (nhdsWithin a (Metric.ball (0 : ℂ) 1)) (nhds 0) := by
-  rcases Metric.isOpen_iff.mp isOpen_openCover a ha_open with ⟨δ, hδ_pos, hball_sub⟩
-  have hupper : Tendsto (fun z : ℂ => (1 - ‖z‖ ^ 2) / (δ / 2) ^ 2)
-      (nhdsWithin a (Metric.ball (0 : ℂ) 1)) (nhds 0) := by
-    have hcont : Continuous (fun z : ℂ => (1 - ‖z‖ ^ 2) / (δ / 2) ^ 2) := by fun_prop
-    have h0 : (1 - ‖a‖ ^ 2) / (δ / 2) ^ 2 = 0 := by rw [ha_norm]; norm_num
-    rw [← h0]
-    exact (hcont.tendsto a).mono_left nhdsWithin_le_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hupper ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with z hz
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    exact u_nonneg hz
-  · have hmem : Metric.ball (0 : ℂ) 1 ∩ Metric.ball a (δ / 2) ∈
-        nhdsWithin a (Metric.ball (0 : ℂ) 1) :=
-      inter_mem_nhdsWithin _ (Metric.ball_mem_nhds a (half_pos hδ_pos))
-    filter_upwards [hmem] with z ⟨hz, hza⟩
-    rw [Metric.mem_ball, dist_eq_norm] at hza
-    rw [Metric.mem_ball, dist_zero_right] at hz
-    rw [u_eq_poisson_integral hz]
-    have hpt : ∀ t ∈ K,
-        (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 ≤ (1 - ‖z‖ ^ 2) / (δ / 2) ^ 2 := by
-      intro t ht
-      have hnot : unitCirclePt t ∉ Metric.ball a δ := fun h => ht.2 (hball_sub h)
-      rw [Metric.mem_ball, dist_eq_norm, not_lt] at hnot
-      have htri : δ / 2 ≤ ‖unitCirclePt t - z‖ := by
-        have h1 : ‖unitCirclePt t - a‖ ≤ ‖unitCirclePt t - z‖ + ‖z - a‖ := by
-          simpa [sub_add_sub_cancel] using norm_add_le (unitCirclePt t - z) (z - a)
-        linarith
-      have hsq : (δ / 2) ^ 2 ≤ ‖unitCirclePt t - z‖ ^ 2 :=
-        pow_le_pow_left₀ (by positivity) htri 2
-      exact div_le_div_of_nonneg_left (by nlinarith [norm_nonneg z]) (by positivity) hsq
-    have hcont : Continuous (fun t : ℝ => (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2) := by
-      refine Continuous.div continuous_const
-        ((continuous_unitCirclePt.sub continuous_const).norm.pow 2) fun t => ?_
-      refine pow_ne_zero 2 (norm_ne_zero_iff.mpr ?_)
-      intro h
-      have heq : unitCirclePt t = z := sub_eq_zero.mp h
-      have h1 := norm_unitCirclePt t
-      rw [heq] at h1
-      linarith
-    have hint : IntegrableOn (fun t : ℝ => (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2) K volume :=
-      (hcont.continuousOn.integrableOn_compact isCompact_Icc).mono_set K_subset_Icc
-    have hK_fin : volume K ≠ ⊤ :=
-      ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := 2 * Real.pi))
-        (by rw [← sub_zero (2 * Real.pi), ← Real.volume_Icc]; exact measure_mono K_subset_Icc)
-    have hint_le :
-        ∫ t in K, (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2 ≤
-          (volume K).toReal * ((1 - ‖z‖ ^ 2) / (δ / 2) ^ 2) := by
-      calc
-        ∫ t in K, (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2
-          ≤ ∫ _ in K, ((1 - ‖z‖ ^ 2) / (δ / 2) ^ 2) :=
-            setIntegral_mono_on hint (integrableOn_const hK_fin) measurableSet_K hpt
-        _ = (volume K).toReal * ((1 - ‖z‖ ^ 2) / (δ / 2) ^ 2) := by
-            rw [MeasureTheory.setIntegral_const, smul_eq_mul, Measure.real]
-    have hnonneg : 0 ≤ (1 - ‖z‖ ^ 2) / (δ / 2) ^ 2 :=
-      div_nonneg (by nlinarith [norm_nonneg z]) (by positivity)
-    calc
-      (1 / (2 * Real.pi)) * ∫ t in K, (1 - ‖z‖ ^ 2) / ‖unitCirclePt t - z‖ ^ 2
-        ≤ (1 / (2 * Real.pi)) * ((volume K).toReal * ((1 - ‖z‖ ^ 2) / (δ / 2) ^ 2)) :=
-          mul_le_mul_of_nonneg_left hint_le (by positivity)
-      _ ≤ (1 / (2 * Real.pi)) * ((2 * Real.pi) * ((1 - ‖z‖ ^ 2) / (δ / 2) ^ 2)) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_right volume_K_toReal_le hnonneg) (by positivity)
-      _ = (1 - ‖z‖ ^ 2) / (δ / 2) ^ 2 := by
-          have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
-          field_simp
-
-/-- The boundary in `OnePoint ℂ` of the open unit disk equals `OnePoint.some '' S^1`. -/
-private lemma frontier_ball_onePoint :
-    frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1) =
-      (OnePoint.some : ℂ → OnePoint ℂ) '' Metric.sphere (0 : ℂ) 1 := by
-  have hopen_img : IsOpen ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1) :=
-    OnePoint.isOpenEmbedding_coe.isOpenMap _ Metric.isOpen_ball
-  have hint : interior ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1) =
-      (OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1 :=
-    hopen_img.interior_eq
-  have hcl : closure ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1) =
-      (OnePoint.some : ℂ → OnePoint ℂ) '' Metric.closedBall (0 : ℂ) 1 := by
-    apply Subset.antisymm
-    · have hclosed : IsClosed ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.closedBall (0 : ℂ) 1) :=
-        ((isCompact_closedBall (0 : ℂ) 1).image OnePoint.continuous_coe).isClosed
-      exact closure_minimal (image_mono Metric.ball_subset_closedBall) hclosed
+private lemma onePoint_frontier_ball_zero_one :
+    frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1) =
+      (OnePoint.some : ℂ → OnePoint ℂ) '' sphere 0 1 := by
+  have h_cl : closure ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1) =
+      (OnePoint.some : ℂ → OnePoint ℂ) '' closedBall 0 1 := by
+    have hc : IsClosed ((OnePoint.some : ℂ → OnePoint ℂ) '' closedBall 0 1) :=
+      ((isCompact_closedBall (0 : ℂ) 1).image OnePoint.isOpenEmbedding_coe.continuous).isClosed
+    refine Subset.antisymm ?_ ?_
+    · exact closure_minimal (image_mono ball_subset_closedBall) hc
     · rw [← closure_ball (0 : ℂ) one_ne_zero]
-      exact image_closure_subset_closure_image OnePoint.continuous_coe
-  rw [frontier, hcl, hint, ← image_sdiff OnePoint.coe_injective, Metric.closedBall_sdiff_ball]
+      exact image_closure_subset_closure_image OnePoint.isOpenEmbedding_coe.continuous
+  have h_open : IsOpen ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1) :=
+    OnePoint.isOpenEmbedding_coe.isOpenMap _ isOpen_ball
+  rw [frontier, h_cl, h_open.interior_eq]
+  ext x
+  simp only [mem_sdiff, mem_image, mem_closedBall, mem_ball, mem_sphere]
+  constructor
+  · rintro ⟨⟨z, hz, rfl⟩, hnot⟩
+    refine ⟨z, le_antisymm hz ?_, rfl⟩
+    by_contra! hlt
+    exact hnot ⟨z, hlt, rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    refine ⟨⟨z, hz.le, rfl⟩, ?_⟩
+    rintro ⟨w, hw, hw_eq⟩
+    have hzw : w = z := Option.some.inj hw_eq
+    subst hzw
+    linarith [hw, hz]
 
-/-- On finite boundary points `OnePoint.some w`, the `OnePoint` approach filter equals `nhdsWithin w U`. -/
-private lemma comap_some_nhdsWithin (w : ℂ) (U : Set ℂ) :
+private lemma comap_some_nhdsWithin_ball (w : ℂ) :
     Filter.comap (OnePoint.some : ℂ → OnePoint ℂ)
-      (nhdsWithin (OnePoint.some w) ((OnePoint.some : ℂ → OnePoint ℂ) '' U)) =
-      nhdsWithin w U := by
+      (nhdsWithin (OnePoint.some w) ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1)) =
+      nhdsWithin w (ball 0 1) := by
+  have h_pre : (OnePoint.some : ℂ → OnePoint ℂ) ⁻¹'
+      ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1) = ball 0 1 :=
+    preimage_image_eq _ (fun _ _ h => Option.some.inj h)
   rw [nhdsWithin, Filter.comap_inf, Filter.comap_principal,
-    OnePoint.coe_injective.preimage_image,
-    ← OnePoint.isOpenEmbedding_coe.isInducing.nhds_eq_comap]
+    ← OnePoint.isOpenEmbedding_coe.isInducing.nhds_eq_comap, h_pre]
   rfl
-
-/-- Density of `{unitCirclePt (theta n)}` (hence of `openCover ∩ S^1`) in the unit circle. -/
-private lemma dense_theta_sphere (w : ℂ) (hw : w ∈ Metric.sphere (0 : ℂ) 1) :
-    ∀ ε > 0, ∃ n : ℕ, ‖unitCirclePt (theta n) - w‖ < ε := by
-  intro ε hε
-  have hw_norm : ‖w‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hw
-  have hw_eq : unitCirclePt (Complex.arg w) = w := by
-    have h := Complex.norm_mul_exp_arg_mul_I w
-    rw [hw_norm, Complex.ofReal_one, one_mul] at h
-    exact h
-  set φ : ℝ := Int.fract (Complex.arg w / (2 * Real.pi)) * (2 * Real.pi)
-  have hφ_eq : unitCirclePt φ = w := by
-    rw [← hw_eq]
-    unfold unitCirclePt φ
-    have hfract : Int.fract (Complex.arg w / (2 * Real.pi)) =
-        Complex.arg w / (2 * Real.pi) - ⌊Complex.arg w / (2 * Real.pi)⌋ := rfl
-    rw [hfract]
-    have hexp :
-        (((Complex.arg w / (2 * Real.pi) - ⌊Complex.arg w / (2 * Real.pi)⌋) *
-          (2 * Real.pi) : ℝ) : ℂ) * Complex.I =
-        (Complex.arg w : ℂ) * Complex.I +
-          ((-(⌊Complex.arg w / (2 * Real.pi)⌋ : ℤ) : ℂ) * (2 * Real.pi * Complex.I)) := by
-      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-      push_cast
-      field_simp
-      ring
-    rw [hexp, Complex.exp_add, ← Int.cast_neg, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have hcont_at : ContinuousAt unitCirclePt φ := continuous_unitCirclePt.continuousAt
-  rcases Metric.continuousAt_iff.mp hcont_at ε hε with ⟨δ, hδ_pos, hδ⟩
-  have hφ0 : 0 ≤ Int.fract (Complex.arg w / (2 * Real.pi)) := Int.fract_nonneg _
-  have hφ1 : Int.fract (Complex.arg w / (2 * Real.pi)) < 1 := Int.fract_lt_one _
-  set a : ℝ := Int.fract (Complex.arg w / (2 * Real.pi))
-  set b : ℝ := min 1 (a + δ / (2 * Real.pi))
-  have hab : a < b := lt_min hφ1 (by linarith [show 0 < δ / (2 * Real.pi) by positivity])
-  rcases exists_rat_btwn hab with ⟨q, hqa, hqb⟩
-  rcases ratSeq_surjective q with ⟨n, hn⟩
-  refine ⟨n, ?_⟩
-  have hq0 : 0 ≤ (q : ℝ) := le_trans hφ0 (le_of_lt hqa)
-  have hq1 : (q : ℝ) < 1 := lt_of_lt_of_le hqb (min_le_left _ _)
-  have hfract_q : Int.fract (q : ℝ) = (q : ℝ) := Int.fract_eq_self.mpr ⟨hq0, hq1⟩
-  have htheta_n : theta n = (q : ℝ) * (2 * Real.pi) := by
-    unfold theta
-    rw [hn, hfract_q]
-  have hdist : dist (theta n) φ < δ := by
-    rw [htheta_n, Real.dist_eq]
-    have hdiff : (q : ℝ) * (2 * Real.pi) - φ = ((q : ℝ) - a) * (2 * Real.pi) := by
-      dsimp [φ, a]; ring
-    rw [hdiff, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi),
-      abs_of_pos (by linarith : 0 < (q : ℝ) - a)]
-    have hqb2 : (q : ℝ) < a + δ / (2 * Real.pi) := lt_of_lt_of_le hqb (min_le_right _ _)
-    have hpi : 0 < 2 * Real.pi := by positivity
-    calc
-      ((q : ℝ) - a) * (2 * Real.pi) < (δ / (2 * Real.pi)) * (2 * Real.pi) :=
-        mul_lt_mul_of_pos_right (by linarith) hpi
-      _ = δ := div_mul_cancel₀ δ (ne_of_gt hpi)
-  have := hδ hdist
-  rwa [hφ_eq, dist_eq_norm] at this
-
-end MO65911Disproof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_65911.main) := by
   intro hmain
-  open Set Filter Topology MeasureTheory MO65911Disproof in
-  let U : Set ℂ := Metric.ball (0 : ℂ) 1
-  have hU_open : IsOpen U := Metric.isOpen_ball
-  have hU_conn : IsConnected U :=
-    (convex_ball (0 : ℂ) 1).isConnected (Metric.nonempty_ball.mpr zero_lt_one)
-  let B := frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' U)
+  obtain ⟨q, hq⟩ := TopologicalSpace.exists_dense_seq ℝ
+  let V : Set ℝ := ⋃ n : ℕ, ball (q n) ((1 / 2 : ℝ) ^ (n + 2))
+  have hV_open : IsOpen V := isOpen_iUnion (fun _ => isOpen_ball)
+  have hV_dense : Dense V := by
+    rw [Metric.dense_iff]
+    intro x r hr
+    obtain ⟨n, hn⟩ := Metric.denseRange_iff.1 hq x r hr
+    exact ⟨q n, by simpa [mem_ball, dist_comm] using hn,
+      mem_iUnion.2 ⟨n, mem_ball_self (by positivity)⟩⟩
+  let S : Set ℝ := V ∩ Ioo 0 (2 * π)
+  have hS_open : IsOpen S := hV_open.inter isOpen_Ioo
+  let K : Set ℝ := Icc 0 (2 * π) \ S
+  have hK_compact : IsCompact K := isCompact_Icc.diff hS_open
+  let K_c : Set ℂ := circleMap 0 1 '' K
+  have hK_c_compact : IsCompact K_c := hK_compact.image (continuous_circleMap 0 1)
+  have hK_c_meas : MeasurableSet K_c := hK_c_compact.isClosed.measurableSet
+  let g : ℂ → ℝ := K_c.indicator (fun _ => 1)
+  have hg_meas : Measurable g := measurable_const.indicator hK_c_meas
+  have hg_nonneg : ∀ z, 0 ≤ g z := fun z => indicator_nonneg (fun _ _ => zero_le_one) z
+  have hg_le_one : ∀ z, g z ≤ 1 := fun z => indicator_le' (fun _ _ => le_rfl) (fun _ _ => zero_le_one) z
+  let G : ℂ → ℂ := fun z => (g z : ℂ)
+  have hG_int : CircleIntegrable G 0 1 := by
+    rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+    refine IntegrableOn.of_bound measure_Ioc_lt_top ?_ 1 ?_
+    · exact (Complex.continuous_ofReal.measurable.comp
+        (hg_meas.comp (continuous_circleMap 0 1).measurable)).aestronglyMeasurable
+    · filter_upwards with θ
+      rw [Complex.norm_real, Real.norm_of_nonneg (hg_nonneg _)]
+      exact hg_le_one _
+  have hg_int : CircleIntegrable g 0 1 := by
+    rw [CircleIntegrable, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+    refine IntegrableOn.of_bound measure_Ioc_lt_top ?_ 1 ?_
+    · exact (hg_meas.comp (continuous_circleMap 0 1).measurable).aestronglyMeasurable
+    · filter_upwards with θ
+      rw [Real.norm_of_nonneg (hg_nonneg _)]
+      exact hg_le_one _
+  let F : ℂ → ℂ := fun w => Real.circleAverage (fun ζ => herglotzRieszKernel 0 w ζ • G ζ) 0 1
+  let u : ℂ → ℝ := fun w => (F w).re
+  have hF_analytic : AnalyticOnNhd ℂ F (ball 0 1) :=
+    analyticOnNhd_circleAverage_herglotzRieszKernel_smul hG_int
+  have hu_harm : HarmonicOnNhd u (ball 0 1) :=
+    fun w hw => (hF_analytic w hw).harmonicAt_re
+  have hu_eq : ∀ w ∈ ball 0 1,
+      u w = Real.circleAverage (fun ζ => poissonKernel 0 w ζ * g ζ) 0 1 := by
+    intro w hw
+    have hint : CircleIntegrable (herglotzRieszKernel 0 w • G) 0 1 :=
+      hG_int.continuousOn_smul (continuousOn_herglotzRieszKernel_sphere hw)
+    dsimp [u, F]
+    have hcomp := Complex.reCLM.circleAverage_comp_comm hint
+    rw [← Complex.reCLM_apply]
+    change Complex.reCLM (Real.circleAverage (herglotzRieszKernel 0 w • G) 0 1) = _
+    rw [← hcomp]
+    refine Real.circleAverage_congr_sphere (fun ζ _ => ?_)
+    simp only [Function.comp_apply, Complex.reCLM_apply, Pi.mul_apply, smul_eq_mul,
+      G, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
+      poissonKernel_eq_re_herglotzRieszKernel]
+  have hpk_nonneg : ∀ w ∈ ball (0 : ℂ) 1, ∀ ζ ∈ sphere (0 : ℂ) 1, 0 ≤ poissonKernel 0 w ζ := by
+    intro w hw ζ hζ
+    rw [poissonKernel_eq_re_herglotzRieszKernel, Function.comp_apply]
+    have hle := le_re_herglotzRieszKernel hζ hw
+    have hw_lt : ‖w - 0‖ < 1 := mem_ball_iff_norm.1 hw
+    have hpos : (0 : ℝ) ≤ (1 - ‖w - 0‖) / (1 + ‖w - 0‖) := by
+      apply div_nonneg <;> linarith [norm_nonneg (w - 0)]
+    simpa [herglotzRieszKernel_def] using hpos.trans hle
+  have hu_bounds : ∀ w ∈ ball (0 : ℂ) 1, 0 ≤ u w ∧ u w ≤ 1 := by
+    intro w hw
+    rw [hu_eq w hw]
+    have h_cont_re : ContinuousOn (fun ζ => (herglotzRieszKernel 0 w ζ).re) (sphere 0 |1|) :=
+      Complex.continuous_re.comp_continuousOn (continuousOn_herglotzRieszKernel_sphere hw)
+    have hint_pk : CircleIntegrable (fun ζ => poissonKernel 0 w ζ) 0 1 := by
+      simpa [poissonKernel_eq_re_herglotzRieszKernel] using h_cont_re.circleIntegrable'
+    have hint_prod : CircleIntegrable (fun ζ => poissonKernel 0 w ζ * g ζ) 0 1 := by
+      have := hg_int.continuousOn_smul h_cont_re
+      change CircleIntegrable (fun ζ => poissonKernel 0 w ζ * g ζ) 0 1
+      convert this using 1
+      ext ζ
+      simp [poissonKernel_eq_re_herglotzRieszKernel]
+    refine ⟨?_, ?_⟩
+    · refine Real.circleAverage_nonneg_of_nonneg (fun ζ hζ => ?_)
+      simp only [abs_one] at hζ
+      exact mul_nonneg (hpk_nonneg w hw ζ hζ) (hg_nonneg ζ)
+    · have h1 : Real.circleAverage (fun ζ => poissonKernel 0 w ζ) 0 1 = 1 := by
+        have hh : HarmonicOnNhd (fun _ : ℂ => (1 : ℝ)) (closedBall 0 1) :=
+          harmonicOnNhd_const (c := (1 : ℝ)) (s := closedBall 0 1)
+        have hpa := hh.circleAverage_poissonKernel_smul hw
+        simpa [Pi.smul_def, Pi.mul_def, smul_eq_mul, mul_one] using hpa
+      calc Real.circleAverage (fun ζ => poissonKernel 0 w ζ * g ζ) 0 1
+        _ ≤ Real.circleAverage (fun ζ => poissonKernel 0 w ζ) 0 1 := by
+            refine Real.circleAverage_mono hint_prod hint_pk (fun ζ hζ => ?_)
+            simp only [abs_one] at hζ
+            exact mul_le_of_le_one_right (hpk_nonneg w hw ζ hζ) (hg_le_one ζ)
+        _ = 1 := h1
+  have hu_bounded : Bornology.IsBounded (u '' ball 0 1) := by
+    refine isBounded_Icc (0 : ℝ) 1 |>.subset ?_
+    rintro _ ⟨w, hw, rfl⟩
+    exact hu_bounds w hw
+  have hu_zero_pos : 0 < u 0 := by
+    rw [hu_eq 0 (mem_ball_self one_pos)]
+    have hpk0 : ∀ ζ ∈ sphere (0 : ℂ) 1, poissonKernel 0 0 ζ = 1 := by
+      intro ζ hζ
+      simp only [poissonKernel_def, sub_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+        not_false_eq_true, zero_pow, sub_zero]
+      have hn : ‖ζ‖ = 1 := by simpa using hζ
+      rw [hn, one_pow, div_one]
+    have h_avg : Real.circleAverage (fun ζ => poissonKernel 0 0 ζ * g ζ) 0 1 =
+        Real.circleAverage g 0 1 := by
+      refine Real.circleAverage_congr_sphere (fun ζ hζ => ?_)
+      simp only [abs_one] at hζ
+      rw [hpk0 ζ hζ, one_mul]
+    rw [h_avg, Real.circleAverage_def, smul_eq_mul]
+    have hV_vol : volume V ≤ 1 := by
+      calc volume V
+        _ ≤ ∑' n : ℕ, volume (ball (q n) ((1 / 2 : ℝ) ^ (n + 2))) := measure_iUnion_le _
+        _ = ∑' n : ℕ, ENNReal.ofReal (2 * (1 / 2 : ℝ) ^ (n + 2)) := by
+            congr 1; ext n; rw [Real.volume_ball]
+        _ = ∑' n : ℕ, (1 / 2 : ENNReal) ^ (n + 1) := by
+            congr 1; ext n
+            have h2 : (2 : ℝ) * (1 / 2 : ℝ) ^ (n + 2) = (1 / 2 : ℝ) ^ (n + 1) := by ring
+            rw [h2, ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos two_pos,
+              ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
+        _ = 1 := by
+            simp_rw [pow_succ', one_div]
+            rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two]
+            exact ENNReal.inv_mul_cancel (by simp) (by simp)
+    have h_ind_int : IntervalIntegrable (fun θ => 1 - V.indicator (fun _ => (1 : ℝ)) θ)
+        volume 0 (2 * π) := by
+      refine intervalIntegrable_const.sub ?_
+      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+      refine IntegrableOn.of_bound measure_Ioc_lt_top ?_ 1 ?_
+      · exact (measurable_const.indicator hV_open.measurableSet).aestronglyMeasurable
+      · filter_upwards with θ
+        rw [Real.norm_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one) θ)]
+        exact indicator_le' (fun _ _ => le_rfl) (fun _ _ => zero_le_one) θ
+    have h_le_g : ∀ θ ∈ Ioo 0 (2 * π),
+        1 - V.indicator (fun _ => (1 : ℝ)) θ ≤ g (circleMap 0 1 θ) := by
+      intro θ hθ
+      by_cases hθV : θ ∈ V
+      · simp [hθV, hg_nonneg]
+      · have hθS : θ ∉ S := fun h => hθV h.1
+        have hθK : θ ∈ K := ⟨Ioo_subset_Icc_self hθ, hθS⟩
+        have hmem : circleMap 0 1 θ ∈ K_c := ⟨θ, hθK, rfl⟩
+        have hg1 : g (circleMap 0 1 θ) = 1 := indicator_of_mem hmem _
+        simp [hθV, hg1]
+    have h_int_ge : 2 * π - 1 ≤ ∫ θ in (0 : ℝ)..2 * π, g (circleMap 0 1 θ) := by
+      have h1 := intervalIntegral.integral_mono_on_of_le_Ioo two_pi_pos.le h_ind_int hg_int h_le_g
+      have h2 : ∫ θ in (0 : ℝ)..2 * π, (1 - V.indicator (fun _ => (1 : ℝ)) θ) =
+          (2 * π : ℝ) - ∫ θ in (0 : ℝ)..2 * π, V.indicator (fun _ => (1 : ℝ)) θ := by
+        rw [intervalIntegral.integral_sub intervalIntegrable_const ?_,
+          intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one]
+        rw [intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
+        refine IntegrableOn.of_bound measure_Ioc_lt_top
+          (measurable_const.indicator hV_open.measurableSet).aestronglyMeasurable 1 ?_
+        filter_upwards with θ
+        rw [Real.norm_of_nonneg (indicator_nonneg (fun _ _ => zero_le_one) θ)]
+        exact indicator_le' (fun _ _ => le_rfl) (fun _ _ => zero_le_one) θ
+      have h3 : ∫ θ in (0 : ℝ)..2 * π, V.indicator (fun _ => (1 : ℝ)) θ ≤ 1 := by
+        rw [intervalIntegral.integral_of_le two_pi_pos.le,
+          setIntegral_indicator hV_open.measurableSet, setIntegral_const, smul_eq_mul, mul_one]
+        have h_le_vol : volume (Ioc 0 (2 * π) ∩ V) ≤ volume V := measure_mono inter_subset_right
+        have h_fin : volume V ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top hV_vol
+        calc volume.real (Ioc 0 (2 * π) ∩ V)
+          _ ≤ volume.real V := ENNReal.toReal_mono h_fin h_le_vol
+          _ ≤ (1 : ENNReal).toReal := ENNReal.toReal_mono ENNReal.one_ne_top hV_vol
+          _ = 1 := by simp
+      linarith
+    have h_pos_num : 0 < 2 * π - 1 := by linarith [Real.pi_gt_three]
+    exact mul_pos (inv_pos.2 two_pi_pos) (lt_of_lt_of_le h_pos_num h_int_ge)
+  let B : Set (OnePoint ℂ) := frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1)
   let f : B → ℝ := fun _ => 0
-  have hf : Continuous f := continuous_const
-  let D : Set B := {a : B | a.1 ∈ (OnePoint.some : ℂ → OnePoint ℂ) '' openCover}
+  let D : Set B := {a : B | ∃ θ ∈ S, a.1 = OnePoint.some (circleMap 0 1 θ)}
   have hD_dense : Dense D := by
     rw [dense_iff_inter_open]
-    intro s hs_open ⟨x, hxs⟩
-    rcases isOpen_induced_iff.mp hs_open with ⟨V, hV_open, rfl⟩
-    have hxB : x.1 ∈ (OnePoint.some : ℂ → OnePoint ℂ) '' Metric.sphere (0 : ℂ) 1 := by
-      rw [← frontier_ball_onePoint]
-      exact x.2
-    rcases hxB with ⟨w, hw_sph, hwx⟩
-    have hw_pre : w ∈ (OnePoint.some : ℂ → OnePoint ℂ) ⁻¹' V := by
-      change OnePoint.some w ∈ V
-      rw [hwx]
-      exact hxs
-    have hpre_open : IsOpen ((OnePoint.some : ℂ → OnePoint ℂ) ⁻¹' V) :=
-      hV_open.preimage OnePoint.continuous_coe
-    rcases Metric.isOpen_iff.mp hpre_open w hw_pre with ⟨ε, hε_pos, hball_sub⟩
-    rcases dense_theta_sphere w hw_sph ε hε_pos with ⟨n, hn⟩
-    have hpt_sph : unitCirclePt (theta n) ∈ Metric.sphere (0 : ℂ) 1 := by
-      rw [Metric.mem_sphere, dist_zero_right]
-      exact norm_unitCirclePt (theta n)
-    have hpt_B : OnePoint.some (unitCirclePt (theta n)) ∈ B := by
-      change OnePoint.some (unitCirclePt (theta n)) ∈
-        frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1)
-      rw [frontier_ball_onePoint]
-      exact ⟨unitCirclePt (theta n), hpt_sph, rfl⟩
-    have hpt_V : OnePoint.some (unitCirclePt (theta n)) ∈ V := by
-      have hmem_ball : unitCirclePt (theta n) ∈ Metric.ball w ε := by
-        rw [Metric.mem_ball, dist_eq_norm]
-        exact hn
-      exact hball_sub hmem_ball
-    have hpt_open : unitCirclePt (theta n) ∈ openCover :=
-      mem_iUnion.mpr ⟨n, Metric.mem_ball_self (rad_pos n)⟩
-    refine ⟨⟨OnePoint.some (unitCirclePt (theta n)), hpt_B⟩, hpt_V, ?_⟩
-    exact ⟨unitCirclePt (theta n), hpt_open, rfl⟩
-  have hD_lim :
-      ∀ a ∈ D,
-        Filter.Tendsto u
-          (Filter.comap OnePoint.some
-            (nhdsWithin a.1 ((OnePoint.some : ℂ → OnePoint ℂ) '' U)))
-          (nhds (f a)) := by
-    intro a haD
-    rcases haD with ⟨w, hw_open, hwa⟩
-    have hw_sph : w ∈ Metric.sphere (0 : ℂ) 1 := by
-      have haB : a.1 ∈ (OnePoint.some : ℂ → OnePoint ℂ) '' Metric.sphere (0 : ℂ) 1 := by
-        rw [← frontier_ball_onePoint]
-        exact a.2
-      rcases haB with ⟨w', hw', hw'a⟩
-      have heq : w = w' := OnePoint.coe_injective (hwa.trans hw'a.symm)
-      rwa [heq]
-    have hw_norm : ‖w‖ = 1 := by
-      simpa [Metric.mem_sphere, dist_zero_right] using hw_sph
-    rw [← hwa, comap_some_nhdsWithin w U]
-    exact tendsto_u_zero_of_mem_openCover hw_norm hw_open
-  have hall := hmain U hU_open hU_conn u harmonicOnNhd_u isBounded_u_image f hf D hD_dense hD_lim
-  let r : ℕ → ℝ := fun n => 1 - 1 / ((n : ℝ) + 2)
-  have hr0 : ∀ n : ℕ, 0 ≤ r n := by
-    intro n
-    dsimp [r]
-    have h2 : (1 : ℝ) ≤ (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
-    have hle : 1 / ((n : ℝ) + 2) ≤ 1 := div_le_one_of_le₀ h2 (by positivity)
-    linarith
-  have hr1 : ∀ n : ℕ, r n < 1 := by
-    intro n
-    dsimp [r]
-    have : 0 < 1 / ((n : ℝ) + 2) := by positivity
-    linarith
-  have hr_lim : Tendsto r atTop (nhds 1) := by
-    have hinv : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 2)) atTop (nhds 0) := by
-      have hadd : Tendsto (fun n : ℕ => (n : ℝ) + 2) atTop atTop :=
-        tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-      simpa [one_div, Function.comp_def] using tendsto_inv_atTop_zero.comp hadd
-    simpa [r] using tendsto_const_nhds.sub hinv
-  let F : ℕ → ℝ → ℝ := fun n t => u ((r n : ℂ) * unitCirclePt t)
-  have hF_meas : ∀ n : ℕ,
-      AEStronglyMeasurable (F n) (volume.restrict (Set.Icc (0 : ℝ) (2 * Real.pi))) := by
-    intro n
-    have hcont : Continuous (F n) := by
-      refine harmonicOnNhd_u.continuousOn.comp_continuous
-        (continuous_const.mul continuous_unitCirclePt) fun t => ?_
-      rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg (hr0 n), norm_unitCirclePt, mul_one]
-      exact hr1 n
-    exact hcont.aestronglyMeasurable
-  have hF_bound : ∀ n : ℕ,
-      ∀ᵐ t ∂(volume.restrict (Set.Icc (0 : ℝ) (2 * Real.pi))), ‖F n t‖ ≤ (1 : ℝ) := by
-    intro n
-    refine ae_of_all _ fun t => ?_
-    have hz : ‖(r n : ℂ) * unitCirclePt t‖ < 1 := by
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hr0 n),
-        norm_unitCirclePt, mul_one]
-      exact hr1 n
-    rw [Real.norm_eq_abs, abs_of_nonneg (u_nonneg hz)]
-    exact u_le_one hz
-  have hF_lim :
-      ∀ᵐ t ∂(volume.restrict (Set.Icc (0 : ℝ) (2 * Real.pi))),
-        Tendsto (fun n : ℕ => F n t) atTop (nhds 0) := by
-    refine ae_of_all _ fun t => ?_
-    have hw_sph : unitCirclePt t ∈ Metric.sphere (0 : ℂ) 1 := by
-      rw [Metric.mem_sphere, dist_zero_right]
-      exact norm_unitCirclePt t
-    have haB : OnePoint.some (unitCirclePt t) ∈ B := by
-      change OnePoint.some (unitCirclePt t) ∈
-        frontier ((OnePoint.some : ℂ → OnePoint ℂ) '' Metric.ball (0 : ℂ) 1)
-      rw [frontier_ball_onePoint]
-      exact ⟨unitCirclePt t, hw_sph, rfl⟩
-    have hlim_a := hall ⟨OnePoint.some (unitCirclePt t), haB⟩
-    rw [comap_some_nhdsWithin (unitCirclePt t) U] at hlim_a
-    have hseq : Tendsto (fun n : ℕ => (r n : ℂ) * unitCirclePt t) atTop
-        (nhdsWithin (unitCirclePt t) U) := by
-      rw [tendsto_nhdsWithin_iff]
-      refine ⟨?_, Eventually.of_forall fun n => ?_⟩
-      · have h1 : Tendsto (fun n : ℕ => (r n : ℂ)) atTop (nhds (1 : ℂ)) := by
-          simpa [Function.comp_def] using (Complex.continuous_ofReal.tendsto 1).comp hr_lim
-        simpa using h1.mul_const (unitCirclePt t)
-      · rw [Metric.mem_ball, dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonneg (hr0 n), norm_unitCirclePt, mul_one]
-        exact hr1 n
-    exact hlim_a.comp hseq
-  have hbound_int :
-      Integrable (fun _ : ℝ => (1 : ℝ)) (volume.restrict (Set.Icc (0 : ℝ) (2 * Real.pi))) :=
-    integrableOn_const (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
-  have hint_lim :=
-    MeasureTheory.tendsto_integral_of_dominated_convergence (fun _ : ℝ => (1 : ℝ))
-      hF_meas hbound_int hF_bound hF_lim
-  simp only [integral_zero] at hint_lim
-  have hconst : (fun n : ℕ => ∫ t in Set.Icc (0 : ℝ) (2 * Real.pi), F n t) =
-      fun _ => (volume K).toReal := by
-    funext n
-    exact integral_u_circle (hr0 n) (hr1 n)
-  rw [hconst] at hint_lim
-  have hzero : (volume K).toReal = 0 := tendsto_nhds_unique tendsto_const_nhds hint_lim
-  linarith [volume_K_pos]
+    intro U' hU'_open hU'_ne
+    obtain ⟨⟨a, haB⟩, haU'⟩ := hU'_ne
+    have ha_sphere : a ∈ (OnePoint.some : ℂ → OnePoint ℂ) '' sphere 0 1 := by
+      rwa [← onePoint_frontier_ball_zero_one]
+    obtain ⟨w, hw_sph, rfl⟩ := ha_sphere
+    have hU'_emb := isOpen_induced_iff.1 hU'_open
+    obtain ⟨W, hW_open, hW_eq⟩ := hU'_emb
+    have hw_W : OnePoint.some w ∈ W := by
+      have : (⟨OnePoint.some w, haB⟩ : B) ∈ Subtype.val ⁻¹' W := by rwa [hW_eq]
+      exact this
+    let W_c : Set ℂ := OnePoint.some ⁻¹' W
+    have hW_c_open : IsOpen W_c := hW_open.preimage OnePoint.isOpenEmbedding_coe.continuous
+    have hw_Wc : w ∈ W_c := hw_W
+    let θ₀ : ℝ := w.arg
+    have hθ₀_eq : circleMap 0 1 θ₀ = w := by
+      have hw_norm : ‖w‖ = 1 := by simpa using hw_sph
+      have harg := Complex.norm_mul_exp_arg_mul_I w
+      rw [hw_norm, Complex.ofReal_one, one_mul] at harg
+      simpa [circleMap, θ₀] using harg
+    have h_cont : Continuous (fun θ : ℝ => circleMap 0 1 θ) := continuous_circleMap 0 1
+    have h_pre_open : IsOpen ((fun θ => circleMap 0 1 θ) ⁻¹' W_c) := hW_c_open.preimage h_cont
+    have hS_dense_Icc : ∀ x ∈ Icc 0 (2 * π), ∀ ε > 0, ∃ y ∈ S, |y - x| < ε := by
+      intro x hx ε hε
+      rcases eq_or_lt_of_le hx.1 with rfl | hx1
+      · obtain ⟨y, hy_dist, hyV⟩ :=
+          Metric.dense_iff.1 hV_dense (min ε (2 * π) / 2) (min ε (2 * π) / 2)
+            (by positivity [two_pi_pos])
+        rw [mem_ball, Real.dist_eq] at hy_dist
+        have hy_pos : 0 < y := by linarith [abs_lt.1 hy_dist, lt_min hε two_pi_pos]
+        have hy_lt : y < 2 * π := by linarith [abs_lt.1 hy_dist, min_le_right ε (2 * π)]
+        have hy_eps : |y - 0| < ε := by
+          rw [sub_zero, abs_of_pos hy_pos]
+          linarith [abs_lt.1 hy_dist, min_le_left ε (2 * π)]
+        exact ⟨y, ⟨hyV, hy_pos, hy_lt⟩, hy_eps⟩
+      · rcases eq_or_lt_of_le hx.2 with rfl | hx2
+        · obtain ⟨y, hy_dist, hyV⟩ :=
+            Metric.dense_iff.1 hV_dense (2 * π - min ε (2 * π) / 2) (min ε (2 * π) / 2)
+              (by positivity [two_pi_pos])
+          rw [mem_ball, Real.dist_eq] at hy_dist
+          have hy_pos : 0 < y := by linarith [abs_lt.1 hy_dist, min_le_right ε (2 * π)]
+          have hy_lt : y < 2 * π := by linarith [abs_lt.1 hy_dist, lt_min hε two_pi_pos]
+          have hy_eps : |y - 2 * π| < ε := by
+            rw [abs_sub_comm, abs_of_pos (by linarith)]
+            linarith [abs_lt.1 hy_dist, min_le_left ε (2 * π)]
+          exact ⟨y, ⟨hyV, hy_pos, hy_lt⟩, hy_eps⟩
+        · obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.1 isOpen_Ioo x ⟨hx1, hx2⟩
+          obtain ⟨y, hy_dist, hyV⟩ :=
+            Metric.dense_iff.1 hV_dense x (min ε δ) (lt_min hε hδ_pos)
+          rw [mem_ball] at hy_dist
+          have hy_Ioo : y ∈ Ioo 0 (2 * π) :=
+            hδ_sub (mem_ball.2 (lt_of_lt_of_le hy_dist (min_le_right _ _)))
+          exact ⟨y, ⟨hyV, hy_Ioo⟩,
+            by rw [← Real.dist_eq]; exact lt_of_lt_of_le hy_dist (min_le_left _ _)⟩
+    -- Pick θ₁ in [0, 2π] with circleMap 0 1 θ₁ = w
+    have h_periodic : ∃ θ₁ ∈ Icc 0 (2 * π), circleMap 0 1 θ₁ = w := by
+      let k : ℤ := -Int.floor (θ₀ / (2 * π))
+      have hk1 : (Int.floor (θ₀ / (2 * π)) : ℝ) ≤ θ₀ / (2 * π) := Int.floor_le _
+      have hk2 : θ₀ / (2 * π) < (Int.floor (θ₀ / (2 * π)) : ℝ) + 1 := Int.lt_floor_add_one _
+      have h_mem : (k : ℝ) * (2 * π) + θ₀ ∈ Icc 0 (2 * π) := by
+        dsimp [k]
+        rw [Int.cast_neg, mem_Icc]
+        have h_mul1 : (Int.floor (θ₀ / (2 * π)) : ℝ) * (2 * π) ≤ θ₀ :=
+          (le_div_iff₀ two_pi_pos).1 hk1
+        have h_mul2 : θ₀ < ((Int.floor (θ₀ / (2 * π)) : ℝ) + 1) * (2 * π) :=
+          (div_lt_iff₀ two_pi_pos).1 hk2
+        constructor <;> linarith
+      refine ⟨(k : ℝ) * (2 * π) + θ₀, h_mem, ?_⟩
+      rw [← hθ₀_eq]
+      simp only [circleMap, zero_add, Complex.ofReal_one, one_mul, Complex.ofReal_add, add_mul,
+        Complex.exp_add]
+      have hexp : cexp (↑((k : ℝ) * (2 * π)) * I) = 1 := by
+        rw [Complex.exp_eq_one_iff]
+        exact ⟨k, by push_cast; ring⟩
+      rw [hexp, one_mul]
+    obtain ⟨θ₁, hθ₁_Icc, hθ₁_eq⟩ := h_periodic
+    have hθ₁_mem : θ₁ ∈ (fun θ => circleMap 0 1 θ) ⁻¹' W_c := by
+      change circleMap 0 1 θ₁ ∈ W_c
+      rwa [hθ₁_eq]
+    obtain ⟨ε, hε_pos, hε_sub⟩ := Metric.isOpen_iff.1 h_pre_open θ₁ hθ₁_mem
+    obtain ⟨θ₂, hθ₂_S, hθ₂_dist⟩ := hS_dense_Icc θ₁ hθ₁_Icc ε hε_pos
+    have hθ₂_Wc : circleMap 0 1 θ₂ ∈ W_c := hε_sub (by simpa [Real.dist_eq] using hθ₂_dist)
+    have hθ₂_B : OnePoint.some (circleMap 0 1 θ₂) ∈ B := by
+      dsimp [B]
+      rw [onePoint_frontier_ball_zero_one]
+      exact ⟨circleMap 0 1 θ₂, circleMap_mem_sphere (0 : ℂ) one_pos.le θ₂, rfl⟩
+    have hθ₂_U' : (⟨OnePoint.some (circleMap 0 1 θ₂), hθ₂_B⟩ : B) ∈ U' := by
+      rw [← hW_eq]
+      exact hθ₂_Wc
+    exact ⟨⟨OnePoint.some (circleMap 0 1 θ₂), hθ₂_B⟩, hθ₂_U', ⟨θ₂, hθ₂_S, rfl⟩⟩
+  have hu_tendsto_D : ∀ a ∈ D,
+      Filter.Tendsto u
+        (Filter.comap OnePoint.some (nhdsWithin a.1 ((OnePoint.some : ℂ → OnePoint ℂ) '' ball 0 1)))
+        (nhds (f a)) := by
+    rintro ⟨a, haB⟩ ⟨θ₀, hθ₀_S, rfl⟩
+    rw [comap_some_nhdsWithin_ball]
+    dsimp [f]
+    obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.isOpen_iff.1 hS_open θ₀ hθ₀_S
+    let K_δ : Set ℝ := Icc 0 (2 * π) \ ball θ₀ δ
+    have hK_δ_comp : IsCompact K_δ := isCompact_Icc.diff isOpen_ball
+    let w₀ : ℂ := circleMap 0 1 θ₀
+    have h_pos_dist : ∃ c > 0, ∀ θ ∈ K_δ, c ≤ ‖circleMap 0 1 θ - w₀‖ := by
+      by_cases hne : K_δ.Nonempty
+      · obtain ⟨θm, hθm_mem, hθm_min⟩ :=
+          hK_δ_comp.exists_isMinOn hne (by fun_prop : Continuous fun θ => ‖circleMap 0 1 θ - w₀‖).continuousOn
+        have hne_pt : circleMap 0 1 θm ≠ w₀ := by
+          intro heq
+          have h_eq := exp_theta_I_inj_Ioo hθ₀_S.2 hθm_mem.1 (by simpa [w₀, circleMap] using heq.symm)
+          exact hθm_mem.2 (h_eq ▸ mem_ball_self hδ_pos)
+        refine ⟨‖circleMap 0 1 θm - w₀‖, norm_pos_iff.2 (sub_ne_zero.2 hne_pt), fun θ hθ => hθm_min hθ⟩
+      · exact ⟨1, one_pos, fun θ hθ => (hne ⟨θ, hθ⟩).elim⟩
+    obtain ⟨c, hc_pos, hc_bound⟩ := h_pos_dist
+    rw [Metric.tendsto_nhdsWithin_nhds]
+    intro ε hε
+    have hc2_pos : 0 < (c / 2) ^ 2 := by positivity
+    have h_norm_tendsto : Filter.Tendsto (fun w : ℂ => 1 - ‖w‖ ^ 2) (nhds w₀) (nhds 0) := by
+      have hw0 : ‖w₀‖ = 1 := by simp [w₀]
+      simpa [hw0] using
+        ((tendsto_const_nhds (x := (1 : ℝ))).sub
+          ((continuous_norm.continuousAt (x := w₀)).tendsto.pow 2))
+    obtain ⟨η₁, hη₁_pos, hη₁_bound⟩ :=
+      Metric.tendsto_nhds_nhds.1 h_norm_tendsto (ε * (c / 2) ^ 2) (mul_pos hε hc2_pos)
+    refine ⟨min (c / 2) η₁, lt_min (half_pos hc_pos) hη₁_pos, fun w hw_ball hw_dist => ?_⟩
+    have hw_c2 : dist w w₀ < c / 2 := lt_of_lt_of_le hw_dist (min_le_left _ _)
+    have hw_η1 : dist w w₀ < η₁ := lt_of_lt_of_le hw_dist (min_le_right _ _)
+    have h_1_sub : |1 - ‖w‖ ^ 2 - 0| < ε * (c / 2) ^ 2 := hη₁_bound hw_η1
+    rw [sub_zero, abs_of_nonneg (by nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w])] at h_1_sub
+    have hu_bound_w : u w ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := by
+      rw [hu_eq w hw_ball]
+      have h_le_const : ∀ ζ ∈ sphere (0 : ℂ) |1|,
+          poissonKernel 0 w ζ * g ζ ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := by
+        intro ζ hζ
+        by_cases hζ_K : ζ ∈ K_c
+        · obtain ⟨θ, hθK, rfl⟩ := hζ_K
+          have hθ_Kδ : θ ∈ K_δ := by
+            refine ⟨hθK.1, fun hball => hθK.2 (hδ_sub hball)⟩
+          have hc_le : c ≤ ‖circleMap 0 1 θ - w₀‖ := hc_bound θ hθ_Kδ
+          have hc2_le : c / 2 ≤ ‖circleMap 0 1 θ - w‖ := by
+            have htri : ‖circleMap 0 1 θ - w₀‖ ≤ ‖circleMap 0 1 θ - w‖ + ‖w - w₀‖ := by
+              simpa [sub_eq_add_neg, add_assoc] using
+                norm_add_le (circleMap 0 1 θ - w) (w - w₀)
+            rw [← dist_eq_norm w w₀] at htri
+            linarith
+          have hpk_le : poissonKernel 0 w (circleMap 0 1 θ) ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := by
+            rw [poissonKernel_def, sub_zero, sub_zero, norm_circleMap_zero, abs_one, one_pow]
+            apply div_le_div_of_nonneg_left
+            · nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w]
+            · exact hc2_pos
+            · exact pow_le_pow_left₀ (half_pos hc_pos).le hc2_le 2
+          calc poissonKernel 0 w (circleMap 0 1 θ) * g (circleMap 0 1 θ)
+            _ ≤ poissonKernel 0 w (circleMap 0 1 θ) * 1 := by
+                apply mul_le_mul_of_nonneg_left (hg_le_one _)
+                exact hpk_nonneg w hw_ball _ (circleMap_mem_sphere 0 one_pos.le θ)
+            _ = poissonKernel 0 w (circleMap 0 1 θ) := mul_one _
+            _ ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := hpk_le
+        · have hg0 : g ζ = 0 := indicator_of_notMem hζ_K _
+          rw [hg0, mul_zero]
+          apply div_nonneg (by nlinarith [mem_ball_zero_iff.1 hw_ball, norm_nonneg w]) hc2_pos.le
+      refine Real.circleAverage_mono_on_of_le_circle ?_ h_le_const
+      have h_cont_re : ContinuousOn (fun ζ => (herglotzRieszKernel 0 w ζ).re) (sphere 0 |1|) :=
+        Complex.continuous_re.comp_continuousOn (continuousOn_herglotzRieszKernel_sphere hw_ball)
+      have := hg_int.continuousOn_smul h_cont_re
+      change CircleIntegrable (fun ζ => poissonKernel 0 w ζ * g ζ) 0 1
+      convert this using 1
+      ext ζ
+      simp [poissonKernel_eq_re_herglotzRieszKernel]
+    have hu_nn : 0 ≤ u w := (hu_bounds w hw_ball).1
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg hu_nn]
+    calc u w
+      _ ≤ (1 - ‖w‖ ^ 2) / (c / 2) ^ 2 := hu_bound_w
+      _ < ε := (div_lt_iff₀ hc2_pos).2 h_1_sub
+  have h_all := hmain (ball 0 1) isOpen_ball
+    ((convex_ball 0 1).isConnected (nonempty_ball.2 one_pos))
+    u hu_harm hu_bounded f (by fun_prop) D hD_dense hu_tendsto_D
+  -- By compactness of sphere 0 1 and the limit 0 on sphere 0 1, u < u 0 / 2 near sphere 0 1.
+  have h_near_sph : ∀ z ∈ sphere (0 : ℂ) 1,
+      ∃ δ > 0, ∀ w ∈ ball 0 1, dist w z < δ → u w < u 0 / 2 := by
+    intro z hz
+    have hzB : OnePoint.some z ∈ B := by
+      dsimp [B]
+      rw [onePoint_frontier_ball_zero_one]
+      exact ⟨z, hz, rfl⟩
+    have ht := h_all ⟨OnePoint.some z, hzB⟩
+    rw [comap_some_nhdsWithin_ball] at ht
+    dsimp [f] at ht
+    obtain ⟨δ, hδ_pos, hδ_lt⟩ := Metric.tendsto_nhdsWithin_nhds.1 ht (u 0 / 2) (half_pos hu_zero_pos)
+    refine ⟨δ, hδ_pos, fun w hw_ball hw_dist => ?_⟩
+    have := hδ_lt hw_ball hw_dist
+    rw [Real.dist_eq, sub_zero] at this
+    exact lt_of_le_of_lt (le_abs_self _) this
+  have h_exist_R : ∃ R ∈ Ioo (0 : ℝ) 1, ∀ w ∈ sphere (0 : ℂ) R, u w < u 0 / 2 := by
+    by_contra! hno
+    have hseq : ∀ n : ℕ, ∃ w : ℂ, ‖w‖ = 1 - 1 / ((n : ℝ) + 2) ∧ u 0 / 2 ≤ u w := by
+      intro n
+      have hRn : 1 - 1 / ((n : ℝ) + 2) ∈ Ioo (0 : ℝ) 1 := by
+        refine ⟨?_, ?_⟩
+        · have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 := by
+            apply one_div_le_one_div_of_le (by norm_num) (by linarith)
+          linarith
+        · have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+          linarith
+      obtain ⟨w, hw_sph, hw_ge⟩ := hno (1 - 1 / ((n : ℝ) + 2)) hRn
+      exact ⟨w, by simpa using hw_sph, hw_ge⟩
+    choose w hw_norm hw_ge using hseq
+    have hw_mem : ∀ n, w n ∈ closedBall (0 : ℂ) 1 := fun n => by
+      rw [mem_closedBall_zero_iff, hw_norm n]
+      have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+      linarith
+    obtain ⟨z, hz_cb, φ, hφ_strict, hφ_tend⟩ :=
+      (isCompact_closedBall (0 : ℂ) 1).tendsto_subseq hw_mem
+    have hz_norm : ‖z‖ = 1 := by
+      have h1 : Filter.Tendsto (fun n => ‖w (φ n)‖) Filter.atTop (nhds ‖z‖) :=
+        continuous_norm.continuousAt.tendsto.comp hφ_tend
+      have h2 : Filter.Tendsto (fun n => (1 : ℝ) - 1 / (((φ n : ℕ) : ℝ) + 2)) Filter.atTop (nhds 1) := by
+        have h_inv : Filter.Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 2)) Filter.atTop (nhds 0) :=
+          tendsto_const_nhds.div_atTop
+            (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+        simpa using tendsto_const_nhds.sub (h_inv.comp hφ_strict.tendsto_atTop)
+      have h_eq : (fun n => ‖w (φ n)‖) = (fun n => 1 - 1 / (((φ n : ℕ) : ℝ) + 2)) := by
+        ext n; exact hw_norm (φ n)
+      rw [h_eq] at h1
+      exact tendsto_nhds_unique h1 h2
+    have hz_sph : z ∈ sphere (0 : ℂ) 1 := by simpa using hz_norm
+    obtain ⟨δ, hδ_pos, hδ_prop⟩ := h_near_sph z hz_sph
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hφ_tend δ hδ_pos
+    have hwN_ball : w (φ N) ∈ ball (0 : ℂ) 1 := by
+      rw [mem_ball_zero_iff, hw_norm]
+      have : (0 : ℝ) < 1 / (((φ N : ℕ) : ℝ) + 2) := by positivity
+      linarith
+    have hwN_lt := hδ_prop (w (φ N)) hwN_ball (hN N le_rfl)
+    linarith [hw_ge (φ N)]
+  obtain ⟨R, hR_Ioo, hR_bound⟩ := h_exist_R
+  have h_harm_R : HarmonicOnNhd u (closedBall 0 |R|) := by
+    rw [abs_of_pos hR_Ioo.1]
+    exact hu_harm.mono (closedBall_subset_ball hR_Ioo.2)
+  have h_mean : Real.circleAverage u 0 R = u 0 :=
+    h_harm_R.circleAverage_eq (c := 0) (R := R)
+  have hu_cont_R : ContinuousOn u (closedBall 0 |R|) :=
+    fun x hx => (h_harm_R x hx).1.continuousAt.continuousWithinAt
+  have h_circle_int_u : CircleIntegrable u 0 R :=
+    (hu_cont_R.mono sphere_subset_closedBall).circleIntegrable'
+  have h_avg_lt : Real.circleAverage u 0 R ≤ u 0 / 2 := by
+    refine Real.circleAverage_mono_on_of_le_circle h_circle_int_u (fun w hw => ?_)
+    simp only [abs_of_pos hR_Ioo.1] at hw
+    exact (hR_bound w hw).le
+  linarith

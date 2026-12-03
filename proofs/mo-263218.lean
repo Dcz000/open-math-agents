@@ -50,31 +50,25 @@ lemma noFam (C : Set (Finset (Fin 90)))
     (hC : ∀ X : Finset (Fin 90), ∃! S, S ∈ C ∧ sd X S ≤ 2) (h0 : (∅ : Finset (Fin 90)) ∈ C) :
     False := by
   classical
-  let a : Fin 90 := 0
-  let b : Fin 90 := 1
-  let T : Fin 90 → Finset (Fin 90) := fun j => {a, b, j}
-  let f : Fin 90 → Finset (Fin 90) := fun j => Classical.choose (hC (T j))
+  let A : Finset (Fin 90) := {0, 1}
+  let J := Finset.univ \ A
+  let T := fun j => insert j A
+  let f := fun j => Classical.choose (hC (T j))
   have hf : ∀ j, f j ∈ C ∧ sd (T j) (f j) ≤ 2 := fun j => (Classical.choose_spec (hC (T j))).1
   have hfu : ∀ j S, S ∈ C ∧ sd (T j) S ≤ 2 → S = f j :=
     fun j => (Classical.choose_spec (hC (T j))).2
-  let J : Finset (Fin 90) := (Finset.univ \ {a, b})
+  have hA : A.card = 2 := by decide
   have hJ : J.card = 88 := by decide
-  have hTc : ∀ j ∈ J, (T j).card = 3 := by
-    intro j hj
-    have : j ≠ a ∧ j ≠ b := by simpa [J] using hj
-    simp [T, Finset.card_insert_of_notMem, a, b, this.1.symm, this.2.symm]
+  have hTc ⦃j⦄ (hj : j ∈ J) : (T j).card = 3 := by
+    rw [Finset.card_insert_of_notMem (Finset.mem_sdiff.mp hj).2, hA]
   have hk : ∀ j ∈ J, T j ⊆ f j ∧ (f j).card = 5 := fun j hj =>
-    key C hC h0 (T j) (f j) (hTc j hj) (hf j).1 (hf j).2
+    key C hC h0 (T j) (f j) (hTc hj) (hf j).1 (hf j).2
   have fib : ∀ S ∈ J.image f, (J.filter (fun j => f j = S)).card = 3 := by
     intro S hS
     obtain ⟨j0, hj0, rfl⟩ := Finset.mem_image.mp hS
     obtain ⟨hsub, hcard⟩ := hk j0 hj0
-    have hab : {a, b} ⊆ f j0 := by
-      intro x hx
-      apply hsub
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl <;> simp [T]
-    have : J.filter (fun j => f j = f j0) = f j0 \ {a, b} := by
+    have hab : A ⊆ f j0 := (Finset.subset_insert _ _).trans hsub
+    have : J.filter (fun j => f j = f j0) = f j0 \ A := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_sdiff]
       constructor
@@ -87,16 +81,8 @@ lemma noFam (C : Set (Finset (Fin 90)))
         symm
         apply hfu j
         refine ⟨(hf j0).1, ?_⟩
-        have hsub' : T j ⊆ f j0 := by
-          intro x hx
-          simp only [T, Finset.mem_insert, Finset.mem_singleton] at hx
-          rcases hx with rfl | rfl | rfl
-          · exact hab (by simp)
-          · exact hab (by simp)
-          · exact hj
-        rw [sd_sub hsub', hcard, hTc j hjJ]
-    rw [this, Finset.card_sdiff_of_subset hab, hcard]
-    decide
+        rw [sd_sub (Finset.insert_subset_iff.mpr ⟨hj, hab⟩), hcard, hTc hjJ]
+    rw [this, Finset.card_sdiff_of_subset hab, hcard, hA]
   have hsum := Finset.card_eq_sum_card_image f J
   rw [Finset.sum_congr rfl fib, Finset.sum_const, hJ, smul_eq_mul] at hsum
   omega

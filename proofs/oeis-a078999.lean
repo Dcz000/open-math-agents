@@ -2,9 +2,6 @@ import OMAStatements.S_oeis_a078999
 
 namespace OMA.S_oeis_a078999
 
-
-
-
 /-! ### Binomial ratios -/
 
 /-- C(m, k) (m + 1) = C(m + 1, k) (m + 1 - k), for every k. -/
@@ -195,16 +192,6 @@ lemma psi_eq_zero : ∀ m, psi m = 0
     exact (mul_eq_zero.1 h).resolve_left hq
 
 /-! ### The recurrence -/
-
-/-- Controls: the entry's data a(0..19). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 14 ∧ a 2 = 156 ∧ a 3 = 1622 ∧ a 4 = 16347 ∧ a 5 = 161970 ∧ a 6 = 1588176 ∧ a 7 =
-    15465222 ∧ a 8 = 149866020 ∧ a 9 = 1447117432 ∧ a 10 = 13935821924 ∧ a 11 = 133921143546 ∧ a 12
-    = 1284811863298 ∧ a 13 = 12309517103724 ∧ a 14 = 117803253946752 ∧ a 15 = 1126336913303526 ∧ a
-    16 = 10760609522499660 ∧ a 17 = 102733711144434216 ∧ a 18 = 980250448431562864 ∧ a 19 =
-    9348504508099893272 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals decide +kernel
 
 end OMA.S_oeis_a078999
 

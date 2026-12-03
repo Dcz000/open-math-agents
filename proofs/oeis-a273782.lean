@@ -15,23 +15,6 @@ lemma step_gen (code t : ℕ) (f g : ℤ → ℤ → Bool)
   rw [hf, hf, hf, hf, hf]
   exact (h i j).symm
 
-lemma win (g : ℤ → ℕ) (r : ℕ) (hg : ∀ x : ℤ, (x < -(r : ℤ) ∨ (r : ℤ) < x) → g x = 0) (m : ℕ) :
-    ∑ i ∈ Finset.range (2 * (r + m) + 1), g ((i : ℤ) - ((r + m : ℕ) : ℤ)) =
-      ∑ i ∈ Finset.range (2 * r + 1), g ((i : ℤ) - (r : ℤ)) := by
-  induction m with
-  | zero => simp
-  | succ k ih =>
-    rw [show 2 * (r + (k + 1)) + 1 = (2 * (r + k) + 1) + 1 + 1 by ring, Finset.sum_range_succ,
-      Finset.sum_range_succ', ← ih]
-    have e1 : g (((2 * (r + k) + 1 + 1 : ℕ) : ℤ) - ((r + (k + 1) : ℕ) : ℤ)) = 0 :=
-      hg _ (by push_cast; omega)
-    have e2 : g (((0 : ℕ) : ℤ) - ((r + (k + 1) : ℕ) : ℤ)) = 0 := hg _ (by push_cast; omega)
-    rw [e1, e2, add_zero, add_zero]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    congr 1
-    push_cast
-    ring
-
 def p0 (i j : ℤ) : Bool :=
   decide ((i = 0 ∧ j = 0))
 def p1 (i j : ℤ) : Bool :=
@@ -235,10 +218,6 @@ lemma oq5 : (onCount 929 5 : ℚ) = 121 := by
 open OMA.S_oeis_a273782 in
 lemma oq6 : (onCount 929 6 : ℚ) = 169 := by
   rw [onQ 6 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a273782 in
-lemma oq7 : (onCount 929 7 : ℚ) = 225 := by
-  rw [onQ 7 (by norm_num)]; norm_num
 
 open OMA.S_oeis_a273782 in
 

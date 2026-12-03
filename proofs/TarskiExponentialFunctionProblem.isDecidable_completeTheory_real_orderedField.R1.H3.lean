@@ -26,15 +26,9 @@ lemma oma_isRecursive_of_finite_union_range {L : Language} [Encodable (Σ n, L.F
   refine ⟨_, hP.to_comp, ?_⟩
   intro φ
   simp only [decide_eq_true_iff, hcl, Set.mem_union, Set.mem_range]
-  constructor
-  · rintro (⟨ψ, hψ, hψφ⟩ | ⟨k, hk, hkφ⟩)
-    · have : ψ = φ := Encodable.encode_injective hψφ
-      exact Or.inl (this ▸ hψ)
-    · have : ax k = φ := Encodable.encode_injective hkφ
-      exact Or.inr ⟨k, this⟩
-  · rintro (hφ | ⟨k, rfl⟩)
-    · exact Or.inl ⟨φ, hφ, rfl⟩
-    · exact Or.inr ⟨k, Nat.lt_succ_of_le (hb k), rfl⟩
+  simp [Encodable.encode_inj]
+  exact or_congr Iff.rfl
+    ⟨fun ⟨k, _, h⟩ => ⟨k, h⟩, fun ⟨k, h⟩ => ⟨k, h ▸ hb k, h⟩⟩
 
 lemma oma_encode_list_nat {β : Type*} [Encodable β] (l : List β) :
     encode l = encode (l.map encode) := by
@@ -76,17 +70,22 @@ lemma oma_sentence_encode {L : Language} [Encodable (Σ n, L.Functions n)]
   rw [← oma_encode_list_nat]
   rfl
 
-lemma oma_rcf_code (k : ℕ) : let r := fun (n : ℕ) (t : Language.ring.Term (Empty ⊕ Fin n)) =>
+private def oddRootAxiom (k : ℕ) : (Language.ring.sum Language.order).Sentence :=
+  let r := fun (n : ℕ) (t : Language.ring.Term (Empty ⊕ Fin n)) =>
     (LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.order).onTerm t
-  encode (BoundedFormula.alls (∃' ((r (2 * k + 1 + 1)
+  BoundedFormula.alls (∃' ((r (2 * k + 1 + 1)
       ((List.finRange (2 * k + 1)).foldr (fun i t => Term.var (Sum.inr i.castSucc) +
-        Term.var (Sum.inr (Fin.last (2 * k + 1))) * t) 1)) =' (r (2 * k + 1 + 1) 0))) :
-      (Language.ring.sum Language.order).Sentence) =
-    encode (List.replicate (2 * k + 1) 7 ++ [3, 7, 3,
+        Term.var (Sum.inr (Fin.last (2 * k + 1))) * t) 1)) =' (r (2 * k + 1 + 1) 0)))
+
+private def axiomCodeData (k : ℕ) : List ℕ :=
+  List.replicate (2 * k + 1) 7 ++ [3, 7, 3,
       2 * Nat.pair (2 * k + 2) (encode ((List.range (2 * k + 1)).flatMap
         (fun i => [1, 2 * (2 * i + 1), 5, 2 * (2 * (2 * k + 1) + 1)]) ++ [17])),
       2 * Nat.pair (2 * k + 2) (encode [13]),
-      2 * (2 * (2 * k + 4) + 1) + 1, 2 * (2 * (2 * k + 3) + 1) + 1]) := by
+      2 * (2 * (2 * k + 4) + 1) + 1, 2 * (2 * (2 * k + 3) + 1) + 1]
+
+lemma oma_rcf_code (k : ℕ) : encode (oddRootAxiom k) = encode (axiomCodeData k) := by
+  unfold oddRootAxiom axiomCodeData
   dsimp only
   rw [oma_sentence_encode, oma_alls_listEncode]
   simp only [Term.bdEqual, BoundedFormula.listEncode]
@@ -99,12 +98,8 @@ lemma oma_rcf_code (k : ℕ) : let r := fun (n : ℕ) (t : Language.ring.Term (E
 lemma oma_lin (a b : ℕ) : Primrec fun k : ℕ => a * k + b :=
   Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const a) Primrec.id) (Primrec.const b)
 
-lemma oma_codes_primrec : Primrec fun k : ℕ =>
-    encode (List.replicate (2 * k + 1) 7 ++ [3, 7, 3,
-      2 * Nat.pair (2 * k + 2) (encode ((List.range (2 * k + 1)).flatMap
-        (fun i => [1, 2 * (2 * i + 1), 5, 2 * (2 * (2 * k + 1) + 1)]) ++ [17])),
-      2 * Nat.pair (2 * k + 2) (encode [13]),
-      2 * (2 * (2 * k + 4) + 1) + 1, 2 * (2 * (2 * k + 3) + 1) + 1]) := by
+lemma oma_codes_primrec : Primrec fun k => encode (axiomCodeData k) := by
+  unfold axiomCodeData
   have hrep : Primrec fun k : ℕ => List.replicate (2 * k + 1) 7 :=
     (Primrec.list_map (Primrec.list_range.comp (oma_lin 2 1))
       ((Primrec.const 7).comp Primrec.fst).to₂).of_eq fun k => by simp
@@ -140,24 +135,14 @@ lemma oma_length_le_encode (l : List ℕ) : l.length ≤ encode l := by
     exact Nat.succ_le_succ (ih.trans (Nat.right_le_pair _ _))
 
 /-- The Goedel codes of the odd-degree root axioms are primitive recursive in the index. -/
-lemma oma_rcf_family_primrec : let r := fun (n : ℕ) (t : Language.ring.Term (Empty ⊕ Fin n)) =>
-    (LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.order).onTerm t
-  Primrec fun k : ℕ => Encodable.encode (BoundedFormula.alls (∃' ((r (2 * k + 1 + 1)
-      ((List.finRange (2 * k + 1)).foldr (fun i t => Term.var (Sum.inr i.castSucc) +
-        Term.var (Sum.inr (Fin.last (2 * k + 1))) * t) 1)) =' (r (2 * k + 1 + 1) 0))) :
-      (Language.ring.sum Language.order).Sentence) := by
+lemma oma_rcf_family_primrec : Primrec fun k => encode (oddRootAxiom k) := by
   exact oma_codes_primrec.of_eq fun k => (oma_rcf_code k).symm
 
 /-- The Goedel code of the odd-degree root axiom of index `k` is at least `k`. -/
-lemma oma_rcf_family_ge : let r := fun (n : ℕ) (t : Language.ring.Term (Empty ⊕ Fin n)) =>
-    (LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.order).onTerm t
-  ∀ k : ℕ, k ≤ Encodable.encode (BoundedFormula.alls (∃' ((r (2 * k + 1 + 1)
-      ((List.finRange (2 * k + 1)).foldr (fun i t => Term.var (Sum.inr i.castSucc) +
-        Term.var (Sum.inr (Fin.last (2 * k + 1))) * t) 1)) =' (r (2 * k + 1 + 1) 0))) :
-      (Language.ring.sum Language.order).Sentence) := by
-  intro r k
+lemma oma_rcf_family_ge (k : ℕ) : k ≤ encode (oddRootAxiom k) := by
   rw [oma_rcf_code]
   refine le_trans ?_ (oma_length_le_encode _)
+  unfold axiomCodeData
   simp
   omega
 

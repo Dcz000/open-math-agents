@@ -1,22 +1,25 @@
 import OMAStatements.S_oeis_a347855
+-- Credit: @LordMike. Shortened from the proof by @xor2k.
 import Mathlib
+open Finset Real
+
 
 namespace OMA.P_oeis_a347855
 
 open Nat
 
 /-- P n = (n + 3) (n + 6) ... (4 n); Gamma(4n/3 + 1) = Gamma(n/3 + 1) * P n / 3^n. -/
-def P (n : ℕ) : ℕ := ∏ j ∈ Finset.Icc 1 n, (n + 3 * j)
+def P (n : ℕ) : ℕ := ∏ j ∈ Icc 1 n, (n + 3 * j)
 
 lemma P_ne_zero (n : ℕ) : P n ≠ 0 := by
   unfold P
-  rw [Finset.prod_ne_zero_iff]
+  rw [prod_ne_zero_iff]
   intro j hj
-  rw [Finset.mem_Icc] at hj
+  rw [mem_Icc] at hj
   omega
 
 lemma cnt_window (q n a l : ℕ) (hq : Nat.Coprime q 3) (hl : l ≤ q) :
-    (Finset.filter (fun j => q ∣ n + 3 * j) (Finset.Ico a (a + l))).card ≤ 1 := by
+    (filter (fun j => q ∣ n + 3 * j) (Ico a (a + l))).card ≤ 1 := by
   have key : ∀ x y : ℕ, x < y → y < x + q → q ∣ n + 3 * x → q ∣ n + 3 * y → False := by
     intro x y hxy hyq hx hy
     have h1 : q ∣ (n + 3 * y) - (n + 3 * x) := Nat.dvd_sub hy hx
@@ -24,50 +27,50 @@ lemma cnt_window (q n a l : ℕ) (hq : Nat.Coprime q 3) (hl : l ≤ q) :
     have h2 : q ∣ y - x := hq.dvd_of_dvd_mul_right h1
     have h3 := Nat.le_of_dvd (by omega) h2
     omega
-  rw [Finset.card_le_one]
+  rw [card_le_one]
   intro x hx y hy
-  simp only [Finset.mem_filter, Finset.mem_Ico] at hx hy
+  simp only [mem_filter, mem_Ico] at hx hy
   by_contra hne
   rcases Nat.lt_or_gt_of_ne hne with h | h
   · exact key x y h (by omega) hx.2 hy.2
   · exact key y x h (by omega) hy.2 hx.2
 
 lemma cnt_blocks (q n : ℕ) (hq : Nat.Coprime q 3) (A a : ℕ) :
-    (Finset.filter (fun j => q ∣ n + 3 * j) (Finset.Ico a (a + q * A))).card ≤ A := by
+    (filter (fun j => q ∣ n + 3 * j) (Ico a (a + q * A))).card ≤ A := by
   induction A with
   | zero => simp
   | succ A ih =>
-    have hsplit : Finset.Ico a (a + q * (A + 1)) =
-        Finset.Ico a (a + q * A) ∪ Finset.Ico (a + q * A) (a + q * A + q) := by
-      rw [Finset.Ico_union_Ico_eq_Ico (by omega) (by omega)]
+    have hsplit : Ico a (a + q * (A + 1)) =
+        Ico a (a + q * A) ∪ Ico (a + q * A) (a + q * A + q) := by
+      rw [Ico_union_Ico_eq_Ico (by omega) (by omega)]
       congr 1
       ring
-    rw [hsplit, Finset.filter_union]
-    exact (Finset.card_union_le _ _).trans (Nat.add_le_add ih (cnt_window q n _ q hq le_rfl))
+    rw [hsplit, filter_union]
+    exact (card_union_le _ _).trans (Nat.add_le_add ih (cnt_window q n _ q hq le_rfl))
 
 lemma cnt_le (q A r : ℕ) (hq : Nat.Coprime q 3) (hr : r < q) :
-    (Finset.filter (fun j => q ∣ (q * A + r) + 3 * j) (Finset.Icc 1 (q * A + r))).card ≤
+    (filter (fun j => q ∣ (q * A + r) + 3 * j) (Icc 1 (q * A + r))).card ≤
       A + (if q ≤ 4 * r then 1 else 0) := by
-  have hsplit : Finset.Icc 1 (q * A + r) =
-      Finset.Ico 1 (1 + q * A) ∪ Finset.Ico (1 + q * A) (1 + q * A + r) := by
-    rw [Finset.Ico_union_Ico_eq_Ico (by omega) (by omega)]
+  have hsplit : Icc 1 (q * A + r) =
+      Ico 1 (1 + q * A) ∪ Ico (1 + q * A) (1 + q * A + r) := by
+    rw [Ico_union_Ico_eq_Ico (by omega) (by omega)]
     ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    simp only [mem_Icc, mem_Ico]
     omega
-  rw [hsplit, Finset.filter_union]
-  refine (Finset.card_union_le _ _).trans (Nat.add_le_add (cnt_blocks q _ hq A 1) ?_)
+  rw [hsplit, filter_union]
+  refine (card_union_le _ _).trans (Nat.add_le_add (cnt_blocks q _ hq A 1) ?_)
   split_ifs with h
   · exact cnt_window q _ _ r hq hr.le
-  · rw [Nat.le_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  · rw [Nat.le_zero, Finset.card_eq_zero, filter_eq_empty_iff]
     intro x hx hd
-    rw [Finset.mem_Ico] at hx
+    rw [mem_Ico] at hx
     have e : q * (4 * A) = 4 * (q * A) := by ring
     have h1 : q ∣ (q * A + r + 3 * x) - q * (4 * A) := Nat.dvd_sub hd (dvd_mul_right _ _)
     have h3 := Nat.le_of_dvd (by omega) h1
     omega
 
 lemma floor_cop (q n : ℕ) (hq : Nat.Coprime q 3) (hq0 : 0 < q) :
-    2 * n / q + n / q + (Finset.filter (fun j => q ∣ n + 3 * j) (Finset.Icc 1 n)).card ≤
+    2 * n / q + n / q + (filter (fun j => q ∣ n + 3 * j) (Icc 1 n)).card ≤
       4 * n / q := by
   obtain ⟨A, r, hr, rfl⟩ : ∃ A r, r < q ∧ n = q * A + r :=
     ⟨n / q, n % q, Nat.mod_lt _ hq0, (Nat.div_add_mod n q).symm⟩
@@ -94,15 +97,15 @@ lemma floor_cop (q n : ℕ) (hq : Nat.Coprime q 3) (hq0 : 0 < q) :
 
 lemma floor_p (p i n : ℕ) (hp : p.Prime) (h3 : n % 3 ≠ 0) :
     2 * n / p ^ i + n / p ^ i +
-      (Finset.filter (fun j => p ^ i ∣ n + 3 * j) (Finset.Icc 1 n)).card ≤ 4 * n / p ^ i := by
+      (filter (fun j => p ^ i ∣ n + 3 * j) (Icc 1 n)).card ≤ 4 * n / p ^ i := by
   have hq0 : 0 < p ^ i := pow_pos hp.pos i
   by_cases hc : Nat.Coprime (p ^ i) 3
   · exact floor_cop (p ^ i) n hc hq0
   · have h3d : 3 ∣ p ^ i := by
       rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_three, not_not] at hc
       exact hc
-    have hz : (Finset.filter (fun j => p ^ i ∣ n + 3 * j) (Finset.Icc 1 n)).card = 0 := by
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    have hz : (filter (fun j => p ^ i ∣ n + 3 * j) (Icc 1 n)).card = 0 := by
+      rw [Finset.card_eq_zero, filter_eq_empty_iff]
       intro j _ hd
       have : 3 ∣ n + 3 * j := dvd_trans h3d hd
       omega
@@ -110,7 +113,7 @@ lemma floor_p (p i n : ℕ) (hp : p.Prime) (h3 : n % 3 ≠ 0) :
     exact Nat.div_add_div_le_add_div.trans (Nat.div_le_div_right (by omega))
 
 lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
-    (n !).factorization p = ∑ i ∈ Finset.Ico 1 B, n / p ^ i := by
+    (n !).factorization p = ∑ i ∈ Ico 1 B, n / p ^ i := by
   have := Fact.mk hp
   rw [Nat.factorization_def _ hp]
   exact padicValNat_factorial (lt_of_le_of_lt (Nat.log_le_self _ _) h)
@@ -120,19 +123,19 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
   rw [Nat.factorization_mul ha hb]; rfl
 
 lemma P_val (p n B : ℕ) (hp : p.Prime) (h : 4 * n < B) :
-    (P n).factorization p = ∑ i ∈ Finset.Ico 1 B,
-      (Finset.filter (fun j => p ^ i ∣ n + 3 * j) (Finset.Icc 1 n)).card := by
-  have key : ∀ j ∈ Finset.Icc 1 n, (n + 3 * j).factorization p =
-      ∑ i ∈ Finset.Ico 1 B, if p ^ i ∣ n + 3 * j then 1 else 0 := by
+    (P n).factorization p = ∑ i ∈ Ico 1 B,
+      (filter (fun j => p ^ i ∣ n + 3 * j) (Icc 1 n)).card := by
+  have key : ∀ j ∈ Icc 1 n, (n + 3 * j).factorization p =
+      ∑ i ∈ Ico 1 B, if p ^ i ∣ n + 3 * j then 1 else 0 := by
     intro j hj
-    rw [Finset.mem_Icc] at hj
+    rw [mem_Icc] at hj
     have hB : B < p ^ B := lt_of_lt_of_le (Nat.lt_pow_self (by norm_num : 1 < 2))
       (Nat.pow_le_pow_left hp.two_le B)
-    rw [Nat.factorization_eq_card_pow_dvd_of_lt (b := B) hp (by omega) (by omega), Finset.card_filter]
+    rw [Nat.factorization_eq_card_pow_dvd_of_lt (b := B) hp (by omega) (by omega), card_filter]
   unfold P
-  rw [Nat.factorization_prod (fun j hj => by rw [Finset.mem_Icc] at hj; omega),
-    Finsupp.finsetSum_apply, Finset.sum_congr rfl key, Finset.sum_comm]
-  simp only [Finset.card_filter]
+  rw [Nat.factorization_prod (fun j hj => by rw [mem_Icc] at hj; omega),
+    Finsupp.finsetSum_apply, sum_congr rfl key, sum_comm]
+  simp only [card_filter]
 
 lemma dvd_gen (n : ℕ) (h3 : n % 3 ≠ 0) : (2 * n)! * (n)! * P n ∣ (4 * n)! := by
   have f := Nat.factorial_ne_zero
@@ -143,22 +146,22 @@ lemma dvd_gen (n : ℕ) (h3 : n % 3 ≠ 0) : (2 * n)! * (n)! * P n ∣ (4 * n)! 
   · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) hP, fmul _ _ p (f _) (f _)]
     rw [fact_val p _ (4 * n + 1) hp (by omega), fact_val p _ (4 * n + 1) hp (by omega),
       fact_val p _ (4 * n + 1) hp (by omega), P_val p n (4 * n + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_p p i n hp h3)
+    simp only [← sum_add_distrib]
+    exact sum_le_sum (fun i _ => floor_p p i n hp h3)
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma gamma_shift (x : ℝ) (hx : 0 ≤ x) (k : ℕ) :
-    Real.Gamma (x + k + 1) = Real.Gamma (x + 1) * ∏ j ∈ Finset.Icc 1 k, (x + j) := by
+    Gamma (x + k + 1) = Gamma (x + 1) * ∏ j ∈ Icc 1 k, (x + j) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_Icc_succ_top (by omega), ← mul_assoc, ← ih]
+    rw [prod_Icc_succ_top (by omega), ← mul_assoc, ← ih]
     push_cast
-    rw [show x + (k + 1 : ℝ) + 1 = (x + k + 1) + 1 by ring, Real.Gamma_add_one (by positivity)]
+    rw [show x + (k + 1 : ℝ) + 1 = (x + k + 1) + 1 by ring, Gamma_add_one (by positivity)]
     ring
 
 lemma gamma_third (n : ℕ) :
-    Real.Gamma (4 * (n : ℝ) / 3 + 1) = Real.Gamma ((n : ℝ) / 3 + 1) * ((P n : ℝ) / 3 ^ n) := by
+    Gamma (4 * (n : ℝ) / 3 + 1) = Gamma ((n : ℝ) / 3 + 1) * ((P n : ℝ) / 3 ^ n) := by
   have h := gamma_shift ((n : ℝ) / 3) (by positivity) n
   rw [show (n : ℝ) / 3 + n + 1 = 4 * (n : ℝ) / 3 + 1 by ring] at h
   rw [h]
@@ -166,7 +169,7 @@ lemma gamma_third (n : ℕ) :
   have e : ∀ j : ℕ, (n : ℝ) / 3 + j = ((n : ℝ) + 3 * j) / 3 := by intro j; ring
   unfold P
   simp only [e]
-  rw [Finset.prod_div_distrib, Finset.prod_const, Nat.card_Icc]
+  rw [prod_div_distrib, prod_const, Nat.card_Icc]
   push_cast
   simp
 
@@ -179,9 +182,9 @@ lemma a_gen (n : ℕ) (h3 : n % 3 ≠ 0) : ∃ z : ℤ, OMA.S_oeis_a347855.a n =
   have e1 : (2 * (n : ℝ) + 1) = ((2 * n : ℕ) : ℝ) + 1 := by push_cast; ring
   have e2 : (3 * (n : ℝ) + 1) = ((3 * n : ℕ) : ℝ) + 1 := by push_cast; ring
   rw [e0, e1]
-  simp only [Real.Gamma_nat_eq_factorial]
+  simp only [Gamma_nat_eq_factorial]
   have hc' : (((4 * n)! : ℕ) : ℝ) = (((2 * n)! * (n)! * P n * c : ℕ) : ℝ) := by rw [hc]
-  have hg : Real.Gamma ((n : ℝ) / 3 + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have hg : Gamma ((n : ℝ) / 3 + 1) ≠ 0 := (Gamma_pos_of_pos (by positivity)).ne'
   have hP : (P n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (P_ne_zero n)
   rw [hc']
   push_cast
@@ -224,8 +227,8 @@ lemma dvd_three (m : ℕ) :
       fact_val p _ (12 * m + 1) hp (by omega),
       fact_val p _ (12 * m + 1) hp (by omega),
       fact_val p _ (12 * m + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun i _ => floor_three m (p ^ i))
+    simp only [← sum_add_distrib]
+    exact sum_le_sum (fun i _ => floor_three m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma a_three (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347855.a (3 * m) = (z : ℝ) := by
@@ -238,7 +241,7 @@ lemma a_three (m : ℕ) : ∃ z : ℤ, OMA.S_oeis_a347855.a (3 * m) = (z : ℝ) 
   have e3 : (((3 * m : ℕ) : ℝ) + 1) = ((3 * m : ℕ) : ℝ) + 1 := by push_cast; ring
   have e4 : (4 * ((3 * m : ℕ) : ℝ) / 3 + 1) = ((4 * m : ℕ) : ℝ) + 1 := by push_cast; ring
   rw [e0, e1, e2, e3, e4]
-  simp only [Real.Gamma_nat_eq_factorial]
+  simp only [Gamma_nat_eq_factorial]
   have hc' : ((((12 * m)! * (m)! : ℕ) : ℝ)) =
       ((((6 * m)! * (3 * m)! * (4 * m)! * c : ℕ) : ℝ)) := by rw [hc]
   rw [div_eq_iff (by positivity)]

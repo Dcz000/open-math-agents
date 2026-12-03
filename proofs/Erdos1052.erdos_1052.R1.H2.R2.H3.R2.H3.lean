@@ -32,54 +32,11 @@ lemma disj (n : ℕ) :
   intro p _ h1 h2
   exact h2.2 h1.2
 
-lemma prod_split {M : Type*} [CommMonoid M] (n : ℕ) (f : ℕ → M) :
-    ∏ p ∈ n.primeFactors.erase 2, f p =
-      (∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), f q) *
-        ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), f p := by
-  rw [split n, prod_union (disj n), mul_comm]
-
 lemma sum_split (n : ℕ) (f : ℕ → ℕ) :
     ∑ p ∈ n.primeFactors.erase 2, f p =
       (∑ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), f q) +
         ∑ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), f p := by
   rw [split n, sum_union (disj n), add_comm]
-
-lemma prod_S_pow (n : ℕ) :
-    ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p ^ n.factorization p =
-      ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p :=
-  prod_congr rfl (fun p hp => by rw [(mem_filter.mp hp).2.2, pow_one])
-
-lemma prod_S_one_add (n : ℕ) :
-    ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1),
-        (1 + p ^ n.factorization p) =
-      ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p) :=
-  prod_congr rfl (fun p hp => by rw [(mem_filter.mp hp).2.2, pow_one])
-
-lemma two_mem {n : ℕ} (hn0 : n ≠ 0) (ha : 1 ≤ padicValNat 2 n) : 2 ∈ n.primeFactors := by
-  refine Nat.mem_primeFactors.mpr ⟨Nat.prime_two, ?_, hn0⟩
-  by_contra h
-  rw [padicValNat.eq_zero_of_not_dvd h] at ha
-  omega
-
-/-- `n = 2 ^ a * ((∏_R q ^ e_q) * ∏_S p)` (via `prod_primeFactors_pow_self` of reduction R1). -/
-lemma n_eq {n : ℕ} (hn0 : n ≠ 0) (h2 : 2 ∈ n.primeFactors) :
-    n = 2 ^ padicValNat 2 n *
-      ((∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1),
-          q ^ n.factorization q) *
-        ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p) := by
-  have h := OMA.R_Erdos1052_erdos_1052_R1.prod_primeFactors_pow_self hn0
-  rw [← mul_prod_erase _ _ h2, prod_split, prod_S_pow, Nat.factorization_def n Nat.prime_two] at h
-  exact h.symm
-
-/-- `∏_{p ∣ n} (1 + p ^ e_p) = (1 + 2 ^ a) * ∏_R (1 + q ^ e_q) * ∏_S (1 + p)`. -/
-lemma prod_eq {n : ℕ} (h2 : 2 ∈ n.primeFactors) :
-    ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) =
-      (1 + 2 ^ padicValNat 2 n) *
-        (∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1),
-          (1 + q ^ n.factorization q)) *
-        ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), (1 + p) := by
-  rw [← mul_prod_erase _ _ h2, prod_split, prod_S_one_add, Nat.factorization_def n Nat.prime_two,
-    mul_assoc]
 
 end Erdos1052OddSplit
 

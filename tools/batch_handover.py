@@ -35,7 +35,7 @@ def checkpoint_rows(path, repo, floor, runs=None):
     pending = {run: {} for run in runs} if runs is not None else {}
     base = re.escape(f"https://github.com/{repo}/actions/runs/")
     link = re.compile(base + r"([1-9][0-9]{0,18})#pr-([1-9][0-9]*)-([0-9a-f]{12})")
-    for line in path.read_text().splitlines():
+    for line in path.read_text(errors="replace").splitlines():
         fields = line.split("\t")
         if len(fields) != 8:
             continue
@@ -48,27 +48,68 @@ def checkpoint_rows(path, repo, floor, runs=None):
         if (mode != "batch" or attempt != "3" or conclusion not in ("success", "failure")
                 or not re.fullmatch(prefix + r"(?:-r[1-9][0-9]*)?", vid)
                 or not source or (runs is not None and source[1] not in runs)
-                or source.groups()[1:] != (pr[1], head[:12]) or when >= boundary):
+                or source.groups()[1:] != (pr[1], head[:12])
+                or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", when)
+                or when >= boundary):
             continue
         pending.setdefault(source[1], {})[line] = (vid, int(pr[1]), head)
     return pending
 
 
-def historical_sources(root, repo, floor, heads, merges):
-    control = root / "base/.github/merger-batch-recovery"
-    if not control.is_file() or not (root / "restored-queue.tsv").is_file():
-        return
-    settings = control.read_text().splitlines()
-    if not 1 <= len(settings) <= 8 or (root / "budget_low").exists():
-        return
+def recovery_runs(control):
+    try:
+        settings = control.read_text(errors="replace").splitlines()
+    except (FileNotFoundError, IsADirectoryError):
+        return {}
+    if not 1 <= len(settings) <= 8:
+        return {}
     runs = {}
     for line in settings:
         setting = re.fullmatch(r"([1-9][0-9]{0,18}) ([1-9][0-9]{9})", line.strip())
         if not setting or setting[1] in runs:
-            return
+            return {}
         runs[setting[1]] = int(setting[2])
     now = time.time()
-    runs = {run: expiry for run, expiry in runs.items() if expiry > now}
+    return {run: expiry for run, expiry in runs.items() if expiry > now}
+
+
+def carry_recovery_rows(root, checkpoint, repo):
+    """Keep an outstanding archive target when a hold removed it from the live queue."""
+    runs = recovery_runs(root / "base/.github/merger-batch-recovery")
+    if not runs:
+        return
+    # The successor sets its own three-hour floor. A selected run can age past it during handover.
+    archived = checkpoint_rows(root / "restored-queue.tsv", repo, int(time.time()) + 1, runs)
+    targets = [(row, vid, pr, head) for run_rows in archived.values() for row, (vid, pr, head) in run_rows.items()]
+    waiting = {(vid, head) for _, vid, _, head in targets}
+    if not waiting:
+        return
+    queue = checkpoint / "queue.tsv"
+    terminated = True
+    with queue.open(errors="replace") as queued:
+        for line in queued:
+            terminated = line.endswith("\n")
+            fields = line.split("\t", 3)
+            if len(fields) == 4 and fields[2] == "3":
+                waiting.discard((fields[0], fields[1]))
+    if not waiting:
+        return
+    missing = [(row, vid + ".3", f"pr.{pr}.{head}") for row, vid, pr, head in targets if (vid, head) in waiting]
+    receipts = {key for _, run_key, head_key in missing for key in (run_key, head_key)}
+    with (checkpoint / "done.list").open() as listed:
+        given = receipts.intersection(line.rstrip("\n") for line in listed)
+    rows = [row for row, run_key, head_key in missing if run_key not in given and head_key not in given]
+    if rows:
+        with queue.open("a") as output:
+            if not terminated:
+                output.write("\n")
+            output.writelines(row + "\n" for row in rows)
+
+
+def historical_sources(root, repo, floor, heads, merges):
+    if not (root / "restored-queue.tsv").is_file() or (root / "budget_low").exists():
+        return
+    runs = recovery_runs(root / "base/.github/merger-batch-recovery")
     if not runs:
         return
     restored = checkpoint_rows(root / "restored-queue.tsv", repo, floor, runs)
@@ -199,16 +240,23 @@ def recovery_report(checkpoint, refs, repo, floor):
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Rank historical batch runs using local checkpoint and Git ref files.")
+    parser = argparse.ArgumentParser(description="Inspect and preserve historical batch targets in a local checkpoint.")
     parser.add_argument("checkpoint", type=Path, help="directory containing queue.tsv and done.list from the same commit")
     parser.add_argument("--repo", required=True, help="owner/repository from the original Actions links")
-    parser.add_argument("--refs", type=Path, required=True, help="git ls-remote listing of refs/pull/*/head and refs/pull/*/merge")
-    parser.add_argument("--floor", type=int, required=True, help="Unix timestamp below which a verdict needs recovery")
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--refs", type=Path, help="git ls-remote listing of refs/pull/*/head and refs/pull/*/merge")
+    action.add_argument("--carry-from", type=Path, help="merger directory with the previously restored queue")
+    parser.add_argument("--floor", type=int, help="Unix timestamp below which a verdict needs recovery for the report")
     args = parser.parse_args()
+    if args.refs is not None and args.floor is None:
+        parser.error("--refs requires --floor")
     try:
-        rows = recovery_report(args.checkpoint, args.refs, args.repo, args.floor)
+        if args.carry_from is not None:
+            carry_recovery_rows(args.carry_from, args.checkpoint, args.repo)
+        else:
+            rows = recovery_report(args.checkpoint, args.refs, args.repo, args.floor)
+            print("run", "checkpoint_rows", "eligible_rows", "accepted_rows", sep="\t")
+            for row in rows:
+                print(*row, sep="\t")
     except (OSError, ValueError, OverflowError) as error:
         parser.error(str(error))
-    print("run", "checkpoint_rows", "eligible_rows", "accepted_rows", sep="\t")
-    for row in rows:
-        print(*row, sep="\t")

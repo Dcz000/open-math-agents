@@ -66,14 +66,6 @@ theorem X_finite (k N h y : ℕ) : (X k N h y).Finite := by
   have hi := i.isLt
   omega
 
-theorem X_top (k L h y : ℕ) (hy : h + L < y) : X k (L + 1) h y = ∅ := by
-  ext s
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hs
-  have e1 : s ⟨L, by omega⟩ ≤ h + L := step_le k (L + 1) h y s hs L (by omega)
-  rw [hs.2.1 ⟨L, by omega⟩ (by simp)] at e1
-  omega
-
 theorem X_one (k h y : ℕ) : (X k 1 h y).ncard = if y = h then 1 else 0 := by
   split_ifs with hy
   · have : X k 1 h y = {fun _ => h} := by
@@ -173,9 +165,6 @@ noncomputable def x (k L h y : ℕ) : ℕ := (X k (L + 1) h y).ncard
 
 theorem x_len0 (k h y : ℕ) : x k 0 h y = if y = h then 1 else 0 := X_one k h y
 
-theorem x_top (k L h y : ℕ) (hy : h + L < y) : x k L h y = 0 := by
-  unfold x; rw [X_top k L h y hy, Set.ncard_empty]
-
 theorem xr0 (k L h : ℕ) (hk : k < L + 1) : x k (L + 1) h 0 = x k L h 0 + x k L h 1 := by
   unfold x
   rw [X_zero k L h hk, Set.ncard_union_eq (disj k L h 0 0 1 (by omega))
@@ -265,12 +254,6 @@ theorem x0_closed (L : ℕ) : ∀ (h y : ℕ) (a b : ℤ), a = (y : ℤ) - h →
         ih h (y + 2) (a + 1) (b + 1) (by omega) (by omega), T_succ L a, T_succ L b]
       ring
 
-theorem TU (l : ℕ) : T (l + 1) 0 = T l 0 + 2 * T l 1 := by
-  rw [T_succ' l 0 (-1) 1 (by norm_num) (by norm_num), T_symm' l 1 (-1) (by norm_num)]; ring
-
-theorem TV (l : ℕ) : T (l + 1) 1 = T l 0 + T l 1 + T l 2 :=
-  T_succ' l 1 0 2 (by norm_num) (by norm_num)
-
 theorem T_relZ (l : ℕ) (L : ℤ) (hL : L = l) (c d e : ℤ) (hd : d = c + 1) (he : e = c - 1) :
     (L + c + 1) * T l d + c * T l c - (L - c + 1) * T l e = 0 := by
   subst hL; exact T_rel' l c d e hd he
@@ -328,7 +311,6 @@ theorem recurrence_certificate (m : ℕ) :
     + ((-2) * (1 + (m : ℤ))) * r11
     + (2 + (m : ℤ)) * r12
 
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a026327.main := by
   intro n hn
   obtain ⟨m,rfl⟩ : ∃ m, n = m+4 := ⟨n-4,by omega⟩
@@ -339,4 +321,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026327.main := by
   rw [h1,h2,h3,h4]
   simp only [a_closed,Nat.cast_add,Nat.cast_ofNat]
   linear_combination recurrence_certificate m
-

@@ -209,90 +209,7 @@ theorem sum_inv_sq_units_zero (p k : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1
   push_cast at hz
   exact hz
 
-/-- For a unit `a` of `ZMod N`, `((-a)⁻¹)^2 = (a⁻¹)^2`. -/
-theorem neg_inv_sq {N : ℕ} (a : ZMod N) (ha : IsUnit a) : ((-a)⁻¹) ^ 2 = (a⁻¹) ^ 2 := by
-  have h1 : (-a) * (-a)⁻¹ = 1 := ZMod.mul_inv_of_unit (-a) ha.neg
-  have h2 : (-a) * (-(a⁻¹)) = 1 := by
-    rw [neg_mul_neg]
-    exact ZMod.mul_inv_of_unit a ha
-  have h3 : (-a)⁻¹ = -(a⁻¹) := ha.neg.mul_left_cancel (h1.trans h2.symm)
-  rw [h3, neg_sq]
 
-/-- Lemma 3 in `ZMod (p^k)`: the half sum of inverse squares vanishes. -/
-theorem sum_inv_sq_half_zero (p k : ℕ) (hp : p.Prime) (hp5 : 5 ≤ p) (hk : 1 ≤ k) :
-    ∑ u ∈ (Icc 1 ((p ^ k - 1) / 2)).filter (fun u => ¬ p ∣ u), ((u : ZMod (p ^ k))⁻¹) ^ 2 = 0 := by
-  have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  have hodd : Odd (p ^ k) := (hp.odd_of_ne_two (by omega)).pow
-  obtain ⟨n, hn⟩ := hodd
-  have hn' : (p ^ k - 1) / 2 = n := by omega
-  rw [hn']
-  have hpN : p ∣ p ^ k := dvd_pow_self p (by omega)
-  -- the full sum, split at `n`
-  have hV := sum_inv_sq_units_zero p k hp hp5 hk
-  rw [← sum_filter_add_sum_filter_not ((range (p ^ k)).filter (fun v => ¬ p ∣ v))
-    (fun v => v ≤ n)] at hV
-  have hV1 : ((range (p ^ k)).filter (fun v => ¬ p ∣ v)).filter (fun v => v ≤ n)
-      = (Icc 1 n).filter (fun u => ¬ p ∣ u) := by
-    ext v
-    simp only [mem_filter, mem_range, mem_Icc]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      refine ⟨⟨?_, h3⟩, h2⟩
-      rcases Nat.eq_zero_or_pos v with rfl | h
-      · exact absurd (dvd_zero p) h2
-      · exact h
-    · rintro ⟨⟨h1, h3⟩, h2⟩
-      exact ⟨⟨by omega, h2⟩, h3⟩
-  have hV2 : ((range (p ^ k)).filter (fun v => ¬ p ∣ v)).filter (fun v => ¬ v ≤ n)
-      = ((Icc 1 n).filter (fun u => ¬ p ∣ u)).image (fun u => p ^ k - u) := by
-    ext v
-    simp only [mem_filter, mem_range, mem_Icc, mem_image]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      refine ⟨p ^ k - v, ⟨⟨by omega, by omega⟩, ?_⟩, by omega⟩
-      intro hd
-      apply h2
-      have : v = p ^ k - (p ^ k - v) := by omega
-      rw [this]
-      exact Nat.dvd_sub hpN hd
-    · rintro ⟨u, ⟨⟨h1, h2⟩, h3⟩, rfl⟩
-      refine ⟨⟨by omega, ?_⟩, by omega⟩
-      intro hd
-      apply h3
-      have : u = p ^ k - (p ^ k - u) := by omega
-      rw [this]
-      exact Nat.dvd_sub hpN hd
-  rw [hV1, hV2] at hV
-  have hinj : Set.InjOn (fun u => p ^ k - u) ↑((Icc 1 n).filter (fun u => ¬ p ∣ u)) := by
-    intro x hx y hy hxy
-    simp only [coe_filter, mem_Icc, Set.mem_setOf_eq] at hx hy
-    simp only at hxy
-    omega
-  rw [sum_image hinj] at hV
-  have hsame : ∀ u ∈ (Icc 1 n).filter (fun u => ¬ p ∣ u),
-      (((p ^ k - u : ℕ) : ZMod (p ^ k))⁻¹) ^ 2 = ((u : ZMod (p ^ k))⁻¹) ^ 2 := by
-    intro u hu
-    simp only [mem_filter, mem_Icc] at hu
-    have hcop : Nat.Coprime u (p ^ k) :=
-      Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hp).mpr hu.2).symm
-    have hunit : IsUnit (u : ZMod (p ^ k)) := (ZMod.isUnit_iff_coprime u (p ^ k)).mpr hcop
-    have hcast : ((p ^ k - u : ℕ) : ZMod (p ^ k)) = -(u : ZMod (p ^ k)) := by
-      rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
-    rw [hcast]
-    exact neg_inv_sq _ hunit
-  rw [sum_congr rfl hsame] at hV
-  -- hV : S + S = 0 ; 2 is a unit
-  have h2unit : IsUnit (2 : ZMod (p ^ k)) := by
-    have hcop : Nat.Coprime 2 (p ^ k) := by
-      apply Nat.Coprime.pow_right
-      exact (Nat.coprime_primes Nat.prime_two hp).mpr (by omega)
-    have := (ZMod.isUnit_iff_coprime 2 (p ^ k)).mpr hcop
-    simpa using this
-  have h2 : (2 : ZMod (p ^ k)) * ∑ u ∈ (Icc 1 n).filter (fun u => ¬ p ∣ u),
-      ((u : ZMod (p ^ k))⁻¹) ^ 2 = 0 := by
-    rw [two_mul]
-    exact hV
-  exact (h2unit.mul_right_eq_zero).mp h2
 
 end Bala
 
@@ -945,13 +862,7 @@ theorem check_b : ∀ k, k < 30 → k / 5 + k / 6 + (if 10 ≤ k then 1 else 0) 
 theorem check_vas : ∀ k, k < 60 → k / 5 + k / 6 + k / 30 + k / 20 ≤ k / 3 + k / 10 + k / 60 := by
   decide
 
-theorem check_a : ∀ k, k < 30 → k / 10 + k / 15 + (if 6 ≤ k then 1 else 0) ≤ k / 5 := by
-  decide
 
-theorem check_vas_a : ∀ k, k < 90 → k / 10 + k / 15 + k / 18 ≤ k / 5 + k / 45 := by
-  decide
-
-/-- the floor inequality for A364178: `⌊6x⌋ + ⌊5x⌋ + [x ≥ 1/3] ≤ ⌊10x⌋ + ⌊3x⌋` on `[0,1)` -/
 theorem floor_ineq_b (Q ρ : ℕ) (hQ : 0 < Q) (hρ : ρ < Q) :
     6 * ρ / Q + 5 * ρ / Q + (if Q ≤ 3 * ρ then 1 else 0) ≤ 10 * ρ / Q + 3 * ρ / Q := by
   have h10 : 10 * ρ / Q = 30 * ρ / Q / 3 := by

@@ -1,8 +1,5 @@
 import OMAStatements.S_mo_357664
-import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
+import Mathlib
 
 open OMA.S_mo_357664
 
@@ -25,7 +22,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_357664.main) := by
     unfold geometric
     rw [show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num, div_one, Real.one_rpow, mul_one,
       Real.rpow_div_two_eq_sqrt 1 (by norm_num), Real.rpow_one, hroot]
-  have hH : harmonic 4 1 (1 / 2) (1 / 2) = 8 / 5 := by norm_num [harmonic]
+  have hH : S_mo_357664.harmonic 4 1 (1 / 2) (1 / 2) = 8 / 5 := by unfold S_mo_357664.harmonic; norm_num
   rw [hG, hH, equal_cost _ (by norm_num), equal_cost _ (by norm_num)] at hle
   have hlog := Real.self_sub_one_lt_mul_log (x := (4 / 5 : ℝ)) (by norm_num) (by norm_num)
   norm_num at hle hlog

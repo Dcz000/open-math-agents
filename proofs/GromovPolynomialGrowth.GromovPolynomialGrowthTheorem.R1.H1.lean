@@ -835,41 +835,6 @@ theorem quotient_degree_drop {B : Type*} [Group B] (f : G →* B) (hf : Function
   apply (mul_le_mul_iff_of_pos_right (show (0:ℝ) < n by exact_mod_cast hn)).mp
   nlinarith [show (0:ℝ) ≤ GrowthFunction T n by positivity]
 
-/-- At arbitrarily large radii even a prescribed fixed dilation has bounded growth. -/
-theorem arbitrarily_large_doubling {d : ℕ} (h : GrowthAtMost G d)
-    {S : Set G} (hS : S.Finite) (q : ℕ) (hq : 0 < q) (m : ℕ) :
-    ∃ r ≥ m, 0 < r ∧ GrowthFunction S (q*r) ≤ 2 * q^d * GrowthFunction S r := by
-  by_contra! hn
-  let b := m+1
-  have hb (n : ℕ) : b ≤ q^n*b := Nat.le_mul_of_pos_left _ (pow_pos hq _)
-  have lower (n : ℕ) : (2*q^d)^n ≤ GrowthFunction S (q^n*b) := by
-    induction n with
-    | zero =>
-      simp only [pow_zero, one_mul, GrowthFunction]
-      exact (Set.ncard_pos (cayleyBall_finite hS b)).mpr ⟨1, one_mem_cayleyBall ..⟩
-    | succ n ih =>
-      have hbn := hb n
-      have hl := hn (q^n*b) ((Nat.le_succ _).trans hbn) ((Nat.succ_pos _).trans_le hbn)
-      rw [pow_succ', pow_succ' q]
-      rw [mul_assoc q]
-      exact (Nat.mul_le_mul_left _ ih).trans hl.le
-  obtain ⟨C, _, hC⟩ := h S hS
-  obtain ⟨n, _, hn⟩ := exists_nat_pow_near (le_max_left 1 (C*(b:ℝ)^d))
-    (by norm_num : (1:ℝ) < 2)
-  let k := n+1
-  have hpos : 0 < q^k*b := Nat.mul_pos (pow_pos hq _) (Nat.succ_pos _)
-  have hh := (show (((2*q^d)^k : ℕ) : ℝ) ≤ GrowthFunction S (q^k*b) by
-    exact_mod_cast lower k).trans (hC _ hpos)
-  push_cast at hh
-  rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul, Nat.mul_comm d k] at hh
-  have hfac : 0 < (q:ℝ)^(k*d) := by positivity
-  have hle : (2:ℝ)^k ≤ C * (b:ℝ)^d := by
-    apply (mul_le_mul_iff_of_pos_right hfac).mp
-    linarith only [hh]
-  exact (not_lt_of_ge (hle.trans (le_max_right ..))) hn
-
-/-- On the logarithmic scale, linear growth gives two small one-step increments
-with controlled separation and controlled total rise (Kleiner, section 3). -/
 theorem paired_good_scales (h : ℕ → ℝ) (hmono : Monotone h) (A D a : ℝ)
     (hub : ∀ i, h i ≤ A + D*i) (ha : 3*D < a) (w N : ℕ) (hw : 0 < w) :
     ∃ i ≥ N, ∃ j, i+w < j ∧ j < i+3*w ∧ h (j+1)-h i < w*a ∧
@@ -1590,12 +1555,6 @@ theorem virtually_nilpotent_of_finite_conjugation [Group.IsNilpotent B] (f : G �
   apply mul_inv_eq_iff_eq_mul.mp
   exact congrArg Subtype.val he
 
-/-- Extensions of a nilpotent group by a cyclic kernel are virtually nilpotent. -/
-theorem virtually_nilpotent_of_cyclic_kernel [Group.IsNilpotent B] (f : G →* B)
-    [IsCyclic f.ker] : Group.IsVirtuallyNilpotent G := by
-  have := (IsCyclic.mulAutMulEquiv f.ker).toEquiv.finite_iff.mpr
-    (inferInstance : Finite (ZMod (Nat.card f.ker))ˣ)
-  exact virtually_nilpotent_of_finite_conjugation f
 
 private theorem nilpotent_of_injective {A B : Type*} [Group A] [Group B] [Group.IsNilpotent B]
     (f : A →* B) (hf : Function.Injective f) : Group.IsNilpotent A :=
@@ -1702,45 +1661,6 @@ theorem virtual_integer_quotient_of_virtually_solvable [Group.FG G] [Infinite G]
   rw [Subgroup.index_map_subtype]
   exact Nat.mul_ne_zero hi.index_ne_zero V.index_ne_zero_of_finite
 
-/-- An infinite finitely generated nilpotent group surjects onto the integers. -/
-theorem integer_quotient_of_nilpotent [Group.FG G] [Infinite G] [Group.IsNilpotent G] :
-    ∃ q : G →* Multiplicative ℤ, Function.Surjective q := by
-  suffices aux : ∀ c (A : Type u) [Group A] [Group.FG A] [Infinite A] [Group.IsNilpotent A],
-      Group.nilpotencyClass A ≤ c → ∃ q : A →* Multiplicative ℤ, Function.Surjective q by
-    exact aux _ G le_rfl
-  intro c
-  induction c with
-  | zero =>
-    intro A _ _ _ _ hc
-    have := Group.nilpotencyClass_zero_iff_subsingleton.mp (Nat.le_zero.mp hc)
-    exact (not_finite A).elim
-  | succ c ih =>
-    intro A _ _ _ _ hc
-    let Z := Subgroup.center A
-    cases finite_or_infinite (A ⧸ Z) with
-    | inr hi =>
-      have hclass : Group.nilpotencyClass (A ⧸ Z) ≤ c := by
-        rw [Group.nilpotencyClass_quotient_center]
-        omega
-      obtain ⟨q, hq⟩ := ih (A ⧸ Z) hclass
-      exact ⟨q.comp (QuotientGroup.mk' Z), hq.comp QuotientGroup.mk_surjective⟩
-    | inl hf =>
-      have hZ : Z.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-      let : CommGroup Z := { Z.toGroup with
-        mul_comm := fun a b => Subtype.ext (Subgroup.mem_center_iff.mp b.property a) }
-      let τ := MonoidHom.transferCenterPow A
-      apply integer_quotient_of_abelian_image (A := Z) τ
-      by_contra! hfin
-      let P := (powMonoidHom (α := Z) Z.index).range
-      have hP : P.FiniteIndex :=
-        Subgroup.finiteIndex_range_powMonoidHom_of_fg Z hZ.index_ne_zero
-      have hle : P ≤ τ.range := by
-        rintro _ ⟨x, rfl⟩
-        exact ⟨x.val, Subtype.ext (MonoidHom.transferCenterPow_apply _)⟩
-      have : Finite P := Finite.of_injective (Subgroup.inclusion hle) (Subgroup.inclusion_injective _)
-      have : Finite Z := (Subgroup.finite_iff_finite_and_finiteIndex P).mpr ⟨this, hP⟩
-      have : Finite A := (Subgroup.finite_iff_finite_and_finiteIndex Z).mpr ⟨this, hZ⟩
-      exact not_finite A
 
 private theorem central_power [Group.FG G] (x : G)
     (hx : QuotientGroup.mk' (Subgroup.center G) x ∈ Subgroup.center (G ⧸ Subgroup.center G))
@@ -2057,89 +1977,8 @@ theorem cyclic_extension [Group.FG G] (hg : HasPolynomialGrowth G)
     obtain ⟨H,hI,z,hz,hqz,hinf'⟩ := central_element_surjective hd q hq
     exact ⟨H, hI, z, hz, (show (z:A) ∈ p.ker from hk ▸ (show (z:A) ∈ q.ker from hqz)), hinf'⟩
 
-/-- The forward implication of Gromov's theorem for finitely generated solvable
-groups (the Milnor–Wolf theorem), by descent on the growth degree. -/
-theorem virtually_nilpotent_of_solvable_polynomial [Group.FG G] [Group.IsSolvable G]
-    (hg : HasPolynomialGrowth G) : Group.IsVirtuallyNilpotent G := by
-  obtain ⟨d,hd⟩ := exists_growth_degree hg
-  suffices aux : ∀ d (A : Type u) [Group A] [Group.FG A] [Group.IsSolvable A],
-      GrowthAtMost A d → Group.IsVirtuallyNilpotent A by exact aux d G hd
-  intro n
-  induction n with
-  | zero =>
-    intro A _ _ _ h
-    have := finite_of_degree_zero h
-    exact finite_case.2
-  | succ n ih =>
-    intro A _ _ _ h
-    cases finite_or_infinite A with
-    | inl hfin => exact finite_case.2
-    | inr hinf =>
-      obtain ⟨H,hI,f,hf⟩ := virtual_integer_quotient_of_solvable (G := A)
-      have hH := subgroup_degree H h
-      have := kernel_fg hH f hf
-      exact virtually_nilpotent_over_finite_index H (cyclic_extension (polynomial_of_degree hH) f hf
-        (ih f.ker (kernel_degree_drop f hf hH)))
 
-/-- Gromov's equivalence holds for every finitely generated virtually solvable group. -/
-theorem polynomial_iff_virtually_nilpotent_of_virtually_solvable [Group.FG G]
-    (V : Subgroup G) [V.FiniteIndex] [Group.IsSolvable V] :
-    HasPolynomialGrowth G ↔ Group.IsVirtuallyNilpotent G := by
-  refine ⟨fun hg => ?_, polynomial_of_virtually_nilpotent⟩
-  obtain ⟨d,hd⟩ := exists_growth_degree hg
-  exact virtually_nilpotent_over_finite_index V (virtually_nilpotent_of_solvable_polynomial
-    (polynomial_of_degree (subgroup_degree V hd)))
 
-/-- A polynomial-growth group contains no free subgroup on two generators. -/
-theorem no_free_subgroup {d : ℕ} (h : GrowthAtMost G d) (f : FreeGroup Bool →* G) :
-    ¬ Function.Injective f := by
-  intro hf
-  let S := Set.range (fun b : Bool => f (FreeGroup.of b))
-  let letters (l : List Bool) := l.map (fun b => (b,true))
-  have red (l : List Bool) : FreeGroup.reduce (letters l) = letters l := by
-    induction l with
-    | nil => rfl
-    | cons a l ih =>
-      change FreeGroup.reduce ((a,true) :: letters l) = _
-      rw [FreeGroup.reduce.cons, ih]
-      cases l <;> simp [letters]
-  let word (l : List Bool) := f (FreeGroup.mk (letters l))
-  have hw : Function.Injective word := by
-    intro l k he
-    have hh := congrArg FreeGroup.toWord (hf he)
-    simp only [FreeGroup.toWord_mk, red] at hh
-    simpa [letters, List.map_map, Function.comp_def] using congrArg (List.map Prod.fst) hh
-  have ball (l : List Bool) : word l ∈ CayleyBall S l.length := by
-    induction l with
-    | nil => simpa [word, letters, ← FreeGroup.one_eq_mk] using one_mem_cayleyBall S 0
-    | cons a l ih =>
-      have he : word (a::l) = f (FreeGroup.of a)*word l := by rw [← map_mul]; rfl
-      rw [he]
-      simpa [Nat.add_comm] using cayleyBall_mul S
-        (mem_cayleyBall_one_of_mem (show f (FreeGroup.of a) ∈ S from ⟨a,rfl⟩)) ih
-  apply no_binary_packing h (S := S) (Set.finite_range _) (k := 1) (by decide)
-  intro n
-  let w (v : Fin n → Bool) := word (List.ofFn v)
-  have hj : Function.Injective w := hw.comp List.ofFn_injective
-  have hs : Set.range w ⊆ CayleyBall S n := by
-    rintro _ ⟨v,rfl⟩
-    simpa [w] using ball (List.ofFn v)
-  simpa [Set.ncard_range_of_injective hj, GrowthFunction, Nat.card_fun] using
-    Set.ncard_le_ncard hs (cayleyBall_finite (Set.finite_range _) _)
-
-/-- The Tits alternative for the matrix image suffices for the integer-quotient step. -/
-theorem virtual_integer_quotient_of_alternative [Group.FG G] [Infinite G]
-    (hg : HasPolynomialGrowth G)
-    (alternative : (∃ V : Subgroup G, V.FiniteIndex ∧ Group.IsSolvable V) ∨
-      ∃ f : FreeGroup Bool →* G, Function.Injective f) :
-    ∃ H : Subgroup G, H.FiniteIndex ∧ ∃ f : H →* Multiplicative ℤ, Function.Surjective f := by
-  rcases alternative with ⟨V,hI,hV⟩ | ⟨f,hf⟩
-  · exact virtual_integer_quotient_of_virtually_solvable V
-  · obtain ⟨d, hd⟩ := exists_growth_degree hg
-    exact (no_free_subgroup hd f hf).elim
-
-/-- After the cyclic extension theorem, the outstanding inputs are the infinite
-linear representation and an integer quotient for its infinite matrix image. -/
 theorem solution_of_representation_and_linear_quotient
     (representation : ∀ (A : Type u) [Group A] [Group.FG A] [Infinite A],
       HasPolynomialGrowth A → ∃ (n : ℕ) (ρ : A →* Matrix.GeneralLinearGroup (Fin n) ℝ),
@@ -2152,128 +1991,7 @@ theorem solution_of_representation_and_linear_quotient
   solution_of_representation_and_extensions representation linearQuotient
     (fun _ _ _ hg f hf hv => cyclic_extension hg f hf hv)
 
-/-- Kleiner's harmonic-function input and the Tits alternative together imply
-the target via the cyclic extension theorem above. -/
-theorem solution_of_harmonic_functions_and_tits
-    (harmonic : ∀ (A : Type u) [Group A] [Group.FG A] [Infinite A], HasPolynomialGrowth A →
-      ∃ S : Finset A, (∀ s ∈ S, s⁻¹ ∈ S) ∧ Subgroup.closure (S : Set A) = ⊤ ∧
-        Module.Finite ℝ (lipschitzHarmonic S) ∧
-        ∃ f : lipschitzHarmonic S, ∃ x y, f.val x ≠ f.val y)
-    (tits : ∀ (n : ℕ) (L : Subgroup (Matrix.GeneralLinearGroup (Fin n) ℝ)), Group.FG L →
-      (∃ V : Subgroup L, V.FiniteIndex ∧ Group.IsSolvable V) ∨
-        ∃ f : FreeGroup Bool →* L, Function.Injective f) :
-    type_of% @GromovPolynomialGrowth.GromovPolynomialGrowthTheorem.{u} := by
-  apply solution_of_representation_and_linear_quotient
-  · intro A _ _ _ hg
-    obtain ⟨S,hs,hgen,hfin,f,hf⟩ := harmonic A hg
-    exact representation_of_lipschitz_harmonic S hs hgen f hf
-  · intro n L hfg _ hg _
-    exact virtual_integer_quotient_of_alternative hg (tits n L hfg)
 
-/-- The maximum principle with zero exterior data on a finite Cayley domain. -/
-private theorem nonpos_of_dirichlet [Infinite G] (S D : Finset G)
-    (hsym : ∀ s ∈ S, s⁻¹ ∈ S) (hgen : Subgroup.closure (S : Set G) = ⊤)
-    (f : G → ℝ) (hout : ∀ x ∉ D, f x = 0)
-    (hh : ∀ x ∈ D, ∑ s ∈ S, f (s*x) = S.card * f x) (x : G) : f x ≤ 0 := by
-  classical
-  by_contra! hp
-  have hx : x ∈ D := by by_contra hn; simp [hout x hn] at hp
-  obtain ⟨z,hz,hm⟩ := D.exists_max_image f ⟨x,hx⟩
-  have hpos := hp.trans_le (hm x hx)
-  have upper (a : G) : f a ≤ f z := by
-    by_cases ha : a ∈ D
-    · exact hm a ha
-    · simpa [hout a ha] using hpos.le
-  have step (a : G) (ha : f a = f z) (s : G) (hs : s ∈ S) : f (s*a) = f z := by
-    have hin : a ∈ D := by by_contra hn; linarith [hout a hn]
-    by_contra hne
-    have hlt := Finset.sum_lt_sum (s := S) (f := fun t => f (t*a))
-      (g := fun _ => f z) (fun t _ => upper _) ⟨s,hs,lt_of_le_of_ne (upper _) hne⟩
-    simp [hh a hin, ha] at hlt
-  have word (l : List G) (hl : ∀ s ∈ l, s ∈ S) : f (l.prod*z) = f z := by
-    induction l with
-    | nil => simp
-    | cons s l ih =>
-      simpa [mul_assoc] using step (l.prod*z) (ih fun t ht => hl t (by simp [ht]))
-        s (hl s (by simp))
-  obtain ⟨y,hy⟩ := D.exists_notMem
-  obtain ⟨_,l,_,hl,he⟩ := exists_cayleyBall_mem_of_closure_eq_top hgen (y*z⁻¹)
-  have heq := word l (fun s hs => (hl s hs).elim id (fun h => by simpa using hsym _ h))
-  exact hpos.ne (by simpa [he,hout y hy] using heq)
-
-/-- On any finite subset of an infinite Cayley graph, arbitrary exterior data
-have a unique harmonic extension. -/
-theorem existsUnique_dirichlet_extension [Infinite G] (S D : Finset G)
-    (hsym : ∀ s ∈ S, s⁻¹ ∈ S) (hgen : Subgroup.closure (S : Set G) = ⊤) (φ : G → ℝ) :
-    ∃! f : G → ℝ, (∀ x ∉ D, f x = φ x) ∧
-      ∀ x ∈ D, ∑ s ∈ S, f (s*x) = S.card * f x := by
-  classical
-  let ext (v : D → ℝ) (x : G) := if h : x ∈ D then v ⟨x,h⟩ else 0
-  let Δ : (G → ℝ) →ₗ[ℝ] (D → ℝ) := {
-    toFun := fun f x => (∑ s ∈ S, f (s*x)) - S.card * f x
-    map_add' := by intro f g; ext x; simp [Finset.sum_add_distrib, mul_add]; ring
-    map_smul' := by intro c f; ext x; simp [← Finset.mul_sum]; ring }
-  let E : (D → ℝ) →ₗ[ℝ] (G → ℝ) := {
-    toFun := ext
-    map_add' := by intro f g; ext x; by_cases h : x ∈ D <;> simp [ext,h]
-    map_smul' := by intro c f; ext x; by_cases h : x ∈ D <;> simp [ext,h] }
-  have trivial (f : G → ℝ) (ho : ∀ x ∉ D, f x = 0) (hd : Δ f = 0) : f = 0 := by
-    have le (g : G → ℝ) (h : ∀ x ∉ D, g x = 0) (h' : Δ g = 0) (x : G) : g x ≤ 0 :=
-      nonpos_of_dirichlet S D hsym hgen g h (fun y hy =>
-        sub_eq_zero.mp (congrFun h' ⟨y,hy⟩)) x
-    funext x
-    apply le_antisymm (le f ho hd x)
-    simpa using le (-f) (by intro y hy; simp [ho y hy]) (by simp [hd]) x
-  have inj : Function.Injective (Δ.comp E) := by
-    apply (LinearMap.ker_eq_bot).mp
-    rw [Submodule.eq_bot_iff]
-    intro v hv
-    have he := trivial (E v) (by intro x hx; simp [E,ext,hx]) hv
-    funext x
-    simpa [E,ext] using congrFun he (x : G)
-  obtain ⟨v,hv⟩ := LinearMap.surjective_of_injective inj (-Δ φ)
-  have hΔ : Δ (E v + φ) = 0 := by simp only [map_add, ← LinearMap.comp_apply (f := Δ) (g := E), hv, neg_add_cancel]
-  refine ⟨E v + φ, ⟨?_, ?_⟩, ?_⟩
-  · intro x hx
-    simp [E,ext,hx]
-  · intro x hx
-    exact sub_eq_zero.mp (congrFun hΔ ⟨x,hx⟩)
-  · rintro f ⟨ho,hh⟩
-    apply sub_eq_zero.mp
-    apply trivial
-    · intro x hx
-      simp [E,ext,hx,ho x hx]
-    · rw [map_sub,hΔ,sub_zero]
-      funext x
-      exact sub_eq_zero.mpr (hh x x.2)
-
-/-- A harmonic extension minimizes the symmetric Dirichlet energy among
-functions with its exterior values. Only vertices where the competitor differs
-from the extension enter the harmonicity hypothesis. -/
-theorem dirichlet_energy_minimal {X : Type*} (D : Finset X) (w : X → X → ℝ)
-    (sym : ∀ x y, w x y = w y x) (pos : ∀ x y, 0 ≤ w x y) (u v : X → ℝ)
-    (harm : ∀ x ∈ D, v x ≠ u x → ∑ y ∈ D, w x y * (u x - u y) = 0) :
-    ∑ x ∈ D, ∑ y ∈ D, w x y * (u x - u y)^2 ≤
-      ∑ x ∈ D, ∑ y ∈ D, w x y * (v x - v y)^2 := by
-  let h (x : X) := v x - u x
-  let B (x y : X) := h x * (w x y * (u x - u y))
-  have vanish : ∑ x ∈ D, ∑ y ∈ D, B x y = 0 := Finset.sum_eq_zero fun x hx => by
-    simp only [B,← Finset.mul_sum]
-    by_cases he : v x = u x
-    · simp [h,he]
-    · simp [harm x hx he]
-  have flip : ∑ x ∈ D, ∑ y ∈ D, B y x = 0 := Finset.sum_comm.trans vanish
-  have point (x y : X) : w x y * (v x - v y)^2 =
-      w x y * (u x - u y)^2 + w x y * (h x - h y)^2 + 2 * (B x y + B y x) := by
-    dsimp [B,h]
-    rw [← sym x y]
-    ring
-  simp only [point,Finset.sum_add_distrib,← Finset.mul_sum,vanish,flip,
-    add_zero,mul_zero,le_add_iff_nonneg_right]
-  exact Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => mul_nonneg (pos x y) (sq_nonneg _)
-
-/-- Caccioppoli's inequality on Cayley balls. The unscaled cutoff equals R
-on the inner ball and its neighbors, and decreases by at most one per edge. -/
 theorem cayley_caccioppoli (S : Finset G) (hsym : ∀ s ∈ S, s⁻¹ ∈ S)
     (hgen : Subgroup.closure (S : Set G) = ⊤) (f : G → ℝ)
     (harm : ∀ x, ∑ s ∈ S, f (s*x) = S.card * f x) (R : ℕ) :

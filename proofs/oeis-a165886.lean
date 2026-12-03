@@ -52,24 +52,17 @@ private theorem binary_step (n : ℕ) :
     ((2 : ℕ).digits n).sum + 1 by omega, pow_succ]
   omega
 
-theorem result : type_of% @OMA.S_oeis_a165886.main := by
-  intro n
-  have hA : 0 < A091137 n := Finset.prod_pos fun p hp =>
-    pow_pos ((mem_filter.mp hp).2.pos) _
-  have hB : 0 < A141459 (n+1) := Finset.prod_pos fun p hp => (mem_filter.mp hp).2.1.pos
-  have hC : 0 < A001316 n := by unfold A001316; positivity
-  have hD : 0 < A006519 (n+1) := by unfold A006519; positivity
-  have ha : (A091137 n : ℚ) ≠ 0 := by exact_mod_cast hA.ne'
-  have hb : (A141459 (n+1) : ℚ) ≠ 0 := by exact_mod_cast hB.ne'
-  have hc : (A001316 n : ℚ) ≠ 0 := by exact_mod_cast hC.ne'
-  have hd : (A006519 (n+1) : ℚ) ≠ 0 := by exact_mod_cast hD.ne'
-  have hq : (A001316 (n+1) : ℚ) = 2 * A001316 n / A006519 (n+1) := by
-    apply (eq_div_iff hd).2
-    exact_mod_cast binary_step n
-  rw [a, A165641, A165641, hirzebruch_step, hq]
-  push_cast
-  field_simp
-
 end HirzebruchRatios
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a165886.main := HirzebruchRatios.result
+open OMA.S_oeis_a165886 HirzebruchRatios in
+theorem OMA.solution : type_of% @OMA.S_oeis_a165886.main := by
+  intro n
+  have hA : 0 < A091137 n := Finset.prod_pos fun p hp =>
+    pow_pos (Finset.mem_filter.mp hp).2.pos _
+  have hB : 0 < A141459 (n+1) := Finset.prod_pos fun p hp => (Finset.mem_filter.mp hp).2.1.pos
+  have h := binary_step n
+  rw [a, A165641, A165641, hirzebruch_step]
+  push_cast
+  unfold A001316 at h ⊢
+  field_simp (disch := positivity)
+  exact_mod_cast h.symm

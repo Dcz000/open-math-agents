@@ -1,9 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R3_H2_R1_H2_R4_H2_R3
-
 -- Step Erdos101.erdos_101.R2.H1.R3.H2.R1.H2.R4.H2.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R2.H1.R3.H2.R1.H2.R4.H2.R3
 -- Credit: @josusanmartin
 -- Repeatedly deleting every vertex of degree below eta0 |S| / 6 in some coordinate removes at most 3 |S| times that many triples, and the barycentric relation with nonzero weights keeps the x coordinates distinct.
-
 lemma oma_remove {E W : Type*} [DecidableEq E] [DecidableEq W] (π : E → W) (T : Finset E) (x : W)
     (hx : x ∈ T.image π) :
     T.filter (fun e => π e ≠ x) ⊂ T ∧
@@ -24,19 +22,9 @@ lemma oma_remove {E W : Type*} [DecidableEq E] [DecidableEq W] (π : E → W) (T
     omega
   · rw [add_comm]
     exact Finset.card_filter_add_card_filter_not (fun e' => π e' = π e)
-
 def oma_phi {X Y Z : Type*} [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
     (T : Finset (X × Y × Z)) : ℕ :=
   (T.image (fun e => e.1)).card + (T.image (fun e => e.2.1)).card + (T.image (fun e => e.2.2)).card
-
-lemma oma_phi_mono {X Y Z : Type*} [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
-    {T T' : Finset (X × Y × Z)} (h : T' ⊆ T) : oma_phi T' ≤ oma_phi T := by
-  unfold oma_phi
-  have h1 := Finset.card_le_card (Finset.image_subset_image (f := fun e : X × Y × Z => e.1) h)
-  have h2 := Finset.card_le_card (Finset.image_subset_image (f := fun e : X × Y × Z => e.2.1) h)
-  have h3 := Finset.card_le_card (Finset.image_subset_image (f := fun e : X × Y × Z => e.2.2) h)
-  omega
-
 lemma oma_prune {X Y Z : Type*} [DecidableEq X] [DecidableEq Y] [DecidableEq Z] (t : ℝ) (ht : 0 ≤ t)
     (T : Finset (X × Y × Z)) :
     ∃ T' ⊆ T, (∀ x ∈ T'.image (fun e => e.1), t ≤ ((T'.filter (fun e => e.1 = x)).card : ℝ)) ∧
@@ -87,7 +75,6 @@ lemma oma_prune {X Y Z : Type*} [DecidableEq X] [DecidableEq Y] [DecidableEq Z] 
       unfold oma_phi; omega
     push_neg at h1 h2 h3
     exact ⟨T, subset_rfl, h1, h2, h3, by simp⟩
-
 lemma oma_coord (A B x y z : ℝ) (hs : A + B = 1) (h0 : A * x + B * y = z) (hA : A ≠ 0)
     (hB : B ≠ 0) (hxy : x ≠ y) : x ≠ z ∧ y ≠ z := by
   constructor
@@ -101,7 +88,6 @@ lemma oma_coord (A B x y z : ℝ) (hs : A + B = 1) (h0 : A * x + B * y = z) (hA 
     rcases mul_eq_zero.mp this with h | h
     · exact hA h
     · exact hxy (by linarith)
-
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R3_H2_R1_H2_R4_H2_R3.H1 := by
   intro η₀ hη₀ S T₁ _ hT₁ hne a b d hab
   obtain ⟨T', hT', g1, g2, g3, hb⟩ := oma_prune (η₀ / 6 * S.card) (by positivity) T₁
